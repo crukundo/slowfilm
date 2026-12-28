@@ -147,6 +147,11 @@ final class LiveFilmView: MTKView, MTKViewDelegate {
         didSet {
             guard look != oldValue else { return }
             if let look, look.switching != (oldValue?.switching ?? false) { setSwitching(look.switching) }
+            if let look, let oldValue, look.stock != oldValue.stock || look.filmOn != oldValue.filmOn {
+                // A change of film fades in. The old look is drawn under the new one for a moment.
+                fadeFrom = oldValue
+                fadeStart = nil
+            }
             markDirty()
         }
     }
@@ -173,6 +178,10 @@ final class LiveFilmView: MTKView, MTKViewDelegate {
     // Animated values. Only touched while drawing, on the main thread.
     private var cover = 0.0
     private var shownZoom: Double?
+    /// The look being faded out after a change of film, and when the fade began.
+    private var fadeFrom: Look?
+    private var fadeStart: CFTimeInterval?
+    private static let fadeTime = 0.3
     /// The picture last drawn, before any cover. A still is made from it.
     private var shown: CIImage?
     private var lastDraw: CFTimeInterval = 0
@@ -316,14 +325,39 @@ final class LiveFilmView: MTKView, MTKViewDelegate {
             .transformed(by: CGAffineTransform(scaleX: scale, y: scale).translatedBy(x: -rect.minX, y: -rect.minY))
             .cropped(to: bounds)
 
-        if look.filmOn {
+        // A new grain pattern each frame, as film has when it moves.
+        frameNumber &+= 1
+        let seed = frameNumber
+        let scene = image
+        func developed(as look: Look) -> CIImage {
+            guard look.filmOn else { return scene }
             var settings = DevelopSettings()
             // The camera has already set exposure for the live feed.
             settings.autoExposure = false
-            // A new grain pattern each frame, as film has when it moves.
-            frameNumber &+= 1
-            settings.seed = frameNumber
-            image = developer.develop(developer.liveSource(image), stock: look.stock, settings: settings)
+            settings.seed = seed
+            return developer.develop(developer.liveSource(scene), stock: look.stock, settings: settings)
+        }
+        image = developed(as: look)
+
+        if let from = fadeFrom {
+            // The clock starts here, after the new film's colour table exists.
+            // A film's first use builds that table, and the fade must not run out while it is built.
+            let start = fadeStart ?? CACurrentMediaTime()
+            fadeStart = start
+            let progress = max(0, now - start) / Self.fadeTime
+            if progress >= 1 {
+                fadeFrom = nil
+            } else {
+                // Each frame is developed twice during the fade, once for each film.
+                let eased = progress * progress * (3 - 2 * progress)
+                image = developed(as: from)
+                    .applyingFilter("CIDissolveTransition", parameters: [
+                        kCIInputTargetImageKey: image,
+                        kCIInputTimeKey: eased,
+                    ])
+                    .cropped(to: bounds)
+                markDirty()
+            }
         }
 
         shown = image.cropped(to: bounds)
