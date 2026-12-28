@@ -292,7 +292,7 @@ private struct RollSection: View {
                 ForEach(shown, id: \.self) { place in
                     if let frame = places[place] {
                         NavigationLink(value: frame.id) {
-                            FrameImage(frame: frame, maxPixel: 480) {
+                            FrameImage(frame: frame, maxPixel: 480, trimsBorder: true) {
                                 SheetCell(frame: frame, image: $0, showsName: largerFrames, zoom: zoom,
                                           showsNegative: showsNegatives, developDelay: delay(for: place))
                             }
@@ -336,12 +336,14 @@ private struct RollSection: View {
     private func export() {
         isExporting = true
         let frames = roll.frames
-        let urls = frames.map { ($0.id, store.thumbnailURL($0)) }
+        let urls = frames.map { ($0.id, store.thumbnailURL($0), $0.finish?.border) }
         Task {
             defer { isExporting = false }
             let images = await Task.detached(priority: .userInitiated) {
                 var loaded: [UUID: UIImage] = [:]
-                for (id, url) in urls { loaded[id] = Darkroom.downsample(url: url, maxPixel: 600) }
+                for (id, url, border) in urls {
+                    loaded[id] = Darkroom.downsample(url: url, maxPixel: 600).map { Darkroom.trimmed($0, of: border) }
+                }
                 return loaded
             }.value
 

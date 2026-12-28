@@ -96,6 +96,8 @@ final class CameraModel {
     private(set) var filmPreview: Bool
     /// Saves selfies flipped left to right, as the viewfinder shows them.
     private(set) var mirrorSelfies: Bool
+    /// The light leak, border and date stamp that new photos get.
+    private(set) var finish: Finish
     var notice: String?
 
     var isFront: Bool { lens?.isFront ?? false }
@@ -119,6 +121,7 @@ final class CameraModel {
         showGrid = defaults.bool(forKey: "showGrid")
         filmPreview = defaults.object(forKey: "filmPreview") as? Bool ?? true
         mirrorSelfies = defaults.object(forKey: "mirrorSelfies") as? Bool ?? true
+        finish = defaults.data(forKey: "finish").flatMap { try? JSONDecoder().decode(Finish.self, from: $0) } ?? Finish()
 
         let film = FilmDeveloper(context: FilmDeveloper.makeContext(device: MTLCreateSystemDefaultDevice()))
         self.film = film
@@ -275,6 +278,11 @@ final class CameraModel {
         defaults.set(enabled, forKey: "mirrorSelfies")
     }
 
+    func setFinish(_ new: Finish) {
+        finish = new
+        defaults.set(try? JSONEncoder().encode(new), forKey: "finish")
+    }
+
     func setShowGrid(_ enabled: Bool) {
         showGrid = enabled
         defaults.set(enabled, forKey: "showGrid")
@@ -332,6 +340,8 @@ final class CameraModel {
         // What the viewfinder shows at this instant. The photo is developed to the same brightness.
         let viewfinder = viewfinderReading(zoom: lens.zoom)
         let mirrored = lens.isFront && mirrorSelfies
+        let finish = finish
+        let date = Date()
 
         Task {
             // The negative leaves the screen when the last photo in hand is ready, or has failed.
@@ -363,9 +373,10 @@ final class CameraModel {
                 let photo = try await darkroom.develop(
                     negative: negative.data, isRAW: negative.isRAW, stock: stock, zoom: lens.zoom,
                     exposure: fallback, matching: viewfinder, mirrored: mirrored,
+                    finish: finish, date: date,
                     seed: seed, focalLength: lens.focalLength)
                 let frame = Frame(
-                    id: UUID(), date: Date(), stockID: stock.id,
+                    id: UUID(), date: date, stockID: stock.id,
                     focalLength: lens.focalLength, nativeFocalLength: lens.nativeFocalLength, zoom: lens.zoom,
                     isRAW: negative.isRAW, negativeKind: negative.kind,
                     iso: reading?.iso ?? 0, shutter: reading?.shutter ?? 0, aperture: reading?.aperture ?? 0,
@@ -373,7 +384,8 @@ final class CameraModel {
                     pixelWidth: photo.pixelWidth, pixelHeight: photo.pixelHeight, seed: seed,
                     number: store.nextNumber, isFront: lens.isFront,
                     fixedExposure: photo.fixedExposure ? true : nil, mirrored: mirrored ? true : nil,
-                    highlightSoftness: photo.highlightSoftness)
+                    highlightSoftness: photo.highlightSoftness,
+                    finish: finish.isPlain ? nil : finish)
                 let added = try await store.add(frame, negative: negative.data, thumbnail: photo.thumbnail)
                 try await PhotoLibrary.save(photo.heic)
                 // The negative and its fade are only seen. This tells VoiceOver the photo is ready.
@@ -430,21 +442,21 @@ final class CameraModel {
 
     // MARK: Developing again
 
-    /// A quick look at a frame in another stock.
-    func preview(_ frame: Frame, stock: FilmStock) async throws -> UIImage {
+    /// A quick look at a frame in another stock, or with another finish.
+    func preview(_ frame: Frame, stock: FilmStock, finish: Finish) async throws -> UIImage {
         let negative = try await negativeData(frame)
         let photo = try await darkroom.develop(
             negative: negative, isRAW: frame.isRAW, stock: stock, zoom: frame.zoom,
             exposure: frame.developExposure, metered: frame.fixedExposure != true,
             highlightSoftness: frame.highlightSoftness,
-            mirrored: frame.mirrored == true,
+            mirrored: frame.mirrored == true, finish: finish, date: frame.date,
             seed: frame.seed, focalLength: frame.focalLength, maxLongEdge: 1400)
         guard let image = UIImage(data: photo.thumbnail) else { throw DarkroomError.thumbnailFailed }
         return image
     }
 
     /// Develops a frame again at full size, saves it to Photos and updates the roll.
-    func redevelop(_ frame: Frame, stock: FilmStock) async throws {
+    func redevelop(_ frame: Frame, stock: FilmStock, finish: Finish) async throws {
         let negative = try await negativeData(frame)
         developing += 1
         defer { developing -= 1 }
@@ -452,10 +464,11 @@ final class CameraModel {
             negative: negative, isRAW: frame.isRAW, stock: stock, zoom: frame.zoom,
             exposure: frame.developExposure, metered: frame.fixedExposure != true,
             highlightSoftness: frame.highlightSoftness,
-            mirrored: frame.mirrored == true,
+            mirrored: frame.mirrored == true, finish: finish, date: frame.date,
             seed: frame.seed, focalLength: frame.focalLength)
         var updated = frame
         updated.stockID = stock.id
+        updated.finish = finish.isPlain ? nil : finish
         updated.pixelWidth = photo.pixelWidth
         updated.pixelHeight = photo.pixelHeight
         try store.update(updated, thumbnail: photo.thumbnail)

@@ -1,3 +1,4 @@
+import FilmKit
 import SwiftUI
 
 struct CameraScreen: View {
@@ -153,6 +154,15 @@ struct CameraScreen: View {
             if !CameraModel.isSimulated {
                 Toggle("ProRAW", isOn: Binding(get: { camera.proRAW }, set: { camera.setProRAW($0) }))
             }
+            // These change the saved photo, not the viewfinder.
+            Section("Finish for new photos") {
+                Toggle("Light leak", isOn: finish(\.lightLeak))
+                Toggle("Date stamp", isOn: finish(\.dateStamp))
+                Picker("Border", selection: finish(\.border)) {
+                    ForEach(Finish.Border.allCases, id: \.self) { Text(Format.border($0)).tag($0) }
+                }
+                .pickerStyle(.menu)
+            }
         } label: {
             // The mark is 40 points across. The tap area around it is 44.
             Image(systemName: "slider.horizontal.3")
@@ -161,9 +171,32 @@ struct CameraScreen: View {
                 .foregroundStyle(Theme.text)
                 .frame(width: 40, height: 40)
                 .background(Theme.scrim, in: Circle())
+                // A dot says a finish is on. The viewfinder does not show finishes, so nothing else would.
+                .overlay(alignment: .topTrailing) {
+                    if !camera.finish.isPlain {
+                        Circle()
+                            .fill(Theme.accent)
+                            .frame(width: 8, height: 8)
+                            .padding(3)
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                }
+                .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: camera.finish.isPlain)
                 .touchTarget()
+                // The symbol is decoration. The button below carries the name.
+                .accessibilityHidden(true)
         }
         .accessibilityLabel("Options")
+        .accessibilityValue(camera.finish.isPlain ? "" : "New photos get a \(Format.finish(camera.finish))")
+    }
+
+    /// One part of the finish for new photos, as a value a menu control can change.
+    private func finish<Value>(_ part: WritableKeyPath<Finish, Value>) -> Binding<Value> {
+        Binding(get: { camera.finish[keyPath: part] }, set: {
+            var finish = camera.finish
+            finish[keyPath: part] = $0
+            camera.setFinish(finish)
+        })
     }
 
     @ViewBuilder

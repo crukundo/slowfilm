@@ -14,10 +14,13 @@ This repository holds 3 things:
 
 1. Decodes a RAW file without Apple's tone curve, local tone mapping or heavy sharpening.
 2. Meters the frame and sets exposure.
-3. Adds lens vignette, halation and diffusion to the scene light.
-4. Applies the film stock's colour and tone response.
-5. Adds grain sized to a 36 mm frame.
-6. Saves a Display P3 HEIC or JPEG with the capture details and the stock name.
+3. Adds lens vignette to the scene light.
+4. Adds a light leak and a date stamp to the scene light, if you ask for them. The stock then colours them.
+5. Adds halation and diffusion to the scene light.
+6. Applies the film stock's colour and tone response.
+7. Adds grain sized to a 36 mm frame.
+8. Adds a white or black border, if you ask for one.
+9. Saves a Display P3 HEIC or JPEG with the capture details and the stock name.
 
 JPEG and HEIC photos also work as input. RAW gives better results.
 
@@ -30,6 +33,7 @@ swift build -c release
 .build/release/slowfilm stocks
 .build/release/slowfilm sheet Samples/iphone12pro.dng
 .build/release/slowfilm develop Samples/iphonexs.dng --stock newsprint-400
+.build/release/slowfilm develop Samples/iphonexs.dng --leak --date --border white --seed 4
 swift test
 ```
 
@@ -64,6 +68,11 @@ The project file is generated from `App/project.yml`. After adding or removing s
 - lets you swipe from frame to frame, with each frame's lens, ISO, shutter, aperture and light level under the photo
 - lays frames out as contact sheets, 36 to a roll, in the order you shot them
 - shows a whole roll at once, or larger frames when you pinch out
+- adds a finish to new photos if you turn one on: a light leak, a date stamp, or a white or black border
+- gives every photo its own light leak, and keeps that leak each time you develop the frame again
+- stamps the date in the order your region writes it, in the corner, as a compact camera does
+- lets you add, change or remove a frame's finish later, because the negative has none
+- shows contact sheets without borders, as a sheet shows the film and not the print
 - marks a finished roll: when you open its contact sheet, all 36 frames develop from negatives
 - works with VoiceOver: every control has a spoken name, and the app says when a photo is saved or a roll is finished
 

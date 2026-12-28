@@ -37,6 +37,8 @@ struct Frame: Codable, Identifiable, Hashable {
     var mirrored: Bool?
     /// The highlight roll-off used when the frame was developed. Nil means none.
     var highlightSoftness: Double?
+    /// The light leak, border and date stamp on the saved photo. Nil means none.
+    var finish: Finish?
 
     enum Rating: String, Codable {
         case pick
@@ -44,7 +46,16 @@ struct Frame: Codable, Identifiable, Hashable {
     }
 
     var stock: FilmStock { Stocks.find(stockID) ?? Stocks.all[0] }
-    var megapixels: Double { Double(pixelWidth * pixelHeight) / 1_000_000 }
+    /// The size of the picture itself. A border adds pixels that are not part of the negative.
+    var megapixels: Double {
+        var width = Double(pixelWidth), height = Double(pixelHeight)
+        if let border = finish?.border, border != .none {
+            let edge = Double(Finish.Border.width(within: CGSize(width: width, height: height)))
+            width -= 2 * edge
+            height -= 2 * edge
+        }
+        return width * height / 1_000_000
+    }
 }
 
 /// 36 frames in shooting order, like one roll of 35 mm film.

@@ -14,10 +14,12 @@ struct FrameScreen: View {
     /// The page the photo strip rests on. It is nil for a moment while the strip moves.
     @State private var pageID: UUID?
     @State private var choice: FilmStock?
-    /// The frame developed in the stock being tried. It sits over the saved photo.
+    /// The finish being tried. Nil means the saved one.
+    @State private var finishChoice: Finish?
+    /// The frame developed in the stock and finish being tried. It sits over the saved photo.
     @State private var preview: UIImage?
-    /// The stock `preview` was developed in. A new stock is a new picture, so one fades into the other.
-    @State private var previewStock: String?
+    /// The stock and finish `preview` was developed in. A new choice is a new picture, so one fades into the other.
+    @State private var previewKey: String?
     /// The picture `preview` replaced. It stays underneath during a fade,
     /// so the fade goes from one stock to the next and never dips back to the saved photo.
     @State private var outgoing: UIImage?
@@ -55,12 +57,13 @@ struct FrameScreen: View {
 
     private func content(_ frame: Frame) -> some View {
         let stock = choice ?? frame.stock
-        let changed = stock.id != frame.stockID
+        let finish = finishChoice ?? frame.finish ?? Finish()
+        let changed = isChanged(stock, finish, from: frame)
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 photos(showing: frame, stock: stock)
                 readout(frame)
-                develop(frame, stock: stock, changed: changed)
+                develop(frame, stock: stock, finish: finish, changed: changed)
                     .padding(.top, Theme.Space.medium)
                 details(frame)
                     .padding(.horizontal, Theme.Space.large)
@@ -85,7 +88,8 @@ struct FrameScreen: View {
             frameID = page
             onShow(page)
             choice = nil
-            show(nil, in: nil, fading: false)
+            finishChoice = nil
+            show(nil, as: nil, fading: false)
             savedNote = false
         }
         .confirmationDialog("Delete this frame's negative?", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -157,7 +161,7 @@ struct FrameScreen: View {
             .overlay {
                 if isShown, let preview {
                     Image(uiImage: preview).resizable().scaledToFit()
-                        .id(previewStock)
+                        .id(previewKey)
                         .transition(.opacity)
                 }
             }
@@ -165,13 +169,13 @@ struct FrameScreen: View {
     }
 
     /// Puts a development over the saved photo, or takes it away when `image` is nil.
-    private func show(_ image: UIImage?, in stock: FilmStock?, fading: Bool = true) {
+    private func show(_ image: UIImage?, as key: String?, fading: Bool = true) {
         // The picture on show now goes underneath, where it looks the same, then the new one fades in over it.
         // With nothing new to show, the picture on top fades out to the saved photo.
         outgoing = image == nil ? nil : preview
         withAnimation(fading ? .easeInOut(duration: 0.35) : nil) {
             preview = image
-            previewStock = stock?.id
+            previewKey = key
         }
     }
 
@@ -207,7 +211,7 @@ struct FrameScreen: View {
 
     // MARK: Developing again
 
-    private func develop(_ frame: Frame, stock: FilmStock, changed: Bool) -> some View {
+    private func develop(_ frame: Frame, stock: FilmStock, finish: Finish, changed: Bool) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.small) {
             // The save button sits beside the heading, close to the labels.
             // The row keeps its height, so the labels never move under your finger.
@@ -215,7 +219,7 @@ struct FrameScreen: View {
                 SectionLabel("Develop again")
                 Spacer(minLength: Theme.Space.small)
                 if changed {
-                    Button("Save to Photos") { save(frame, stock: stock) }
+                    Button("Save to Photos") { save(frame, stock: stock, finish: finish) }
                         .buttonStyle(CompactButtonStyle())
                         .disabled(isWorking)
                         .transition(.opacity)
@@ -229,14 +233,18 @@ struct FrameScreen: View {
             .frame(minHeight: CompactButtonStyle.height)
             .padding(.horizontal, Theme.Space.large)
 
-            FilmPicker(selection: stock) { choose($0, for: frame) }
+            FilmPicker(selection: stock) { tryOut($0, finish, on: frame) }
+
+            // Above the notes, which grow and shrink. The controls never move under your finger.
+            finishControls(finish) { tryOut(stock, $0, on: frame) }
+                .padding(.horizontal, Theme.Space.large)
 
             VStack(alignment: .leading, spacing: Theme.Space.small) {
                 Text(stock.note)
                     .font(Theme.body)
                     .foregroundStyle(Theme.text)
                 if changed {
-                    Text("Not saved yet. This frame is still \(frame.stock.name).")
+                    Text(stock.id == frame.stockID ? "Not saved yet." : "Not saved yet. This frame is still \(frame.stock.name).")
                         .font(Theme.caption)
                         .foregroundStyle(Theme.dim)
                 }
@@ -246,22 +254,67 @@ struct FrameScreen: View {
         }
     }
 
-    private func choose(_ stock: FilmStock, for frame: Frame) {
+    /// The light leak, the date stamp and the border, each a control that shows its state.
+    private func finishControls(_ finish: Finish, change: @escaping (Finish) -> Void) -> some View {
+        func toggled(_ part: WritableKeyPath<Finish, Bool>) -> Finish {
+            var next = finish
+            next[keyPath: part].toggle()
+            return next
+        }
+        let leak = Button("Light leak") { change(toggled(\.lightLeak)) }
+            .buttonStyle(ChipButtonStyle(isOn: finish.lightLeak))
+            .accessibilityAddTraits(finish.lightLeak ? .isSelected : [])
+        let stamp = Button("Date stamp") { change(toggled(\.dateStamp)) }
+            .buttonStyle(ChipButtonStyle(isOn: finish.dateStamp))
+            .accessibilityAddTraits(finish.dateStamp ? .isSelected : [])
+        let border = Menu {
+            Picker("Border", selection: Binding(get: { finish.border }, set: {
+                var next = finish
+                next.border = $0
+                change(next)
+            })) {
+                ForEach(Finish.Border.allCases, id: \.self) { Text(Format.border($0)).tag($0) }
+            }
+        } label: {
+            Text(finish.border == .none ? "Border" : "\(Format.border(finish.border)) border")
+        }
+        .buttonStyle(ChipButtonStyle(isOn: finish.border != .none))
+        .accessibilityLabel("Border")
+        .accessibilityValue(Format.border(finish.border))
+
+        // On 1 line when they fit, and stacked when the text is large.
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: Theme.Space.small) { leak; stamp; border }
+            VStack(alignment: .leading, spacing: 0) { leak; stamp; border }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func isChanged(_ stock: FilmStock, _ finish: Finish, from frame: Frame) -> Bool {
+        stock.id != frame.stockID || finish != (frame.finish ?? Finish())
+    }
+
+    /// Shows the frame in a stock and a finish, without saving it.
+    private func tryOut(_ stock: FilmStock, _ finish: Finish, on frame: Frame) {
         choice = stock
+        finishChoice = finish
         savedNote = false
-        guard stock.id != frame.stockID else {
-            show(nil, in: nil)
+        guard isChanged(stock, finish, from: frame) else {
+            show(nil, as: nil)
             return
         }
+        let key = "\(stock.id) \(Format.finish(finish))"
         isWorking = true
         Task {
             defer { isWorking = false }
             do {
-                let image = try await camera.preview(frame, stock: stock)
+                let image = try await camera.preview(frame, stock: stock, finish: finish)
                 // Ignore a result the user has already moved on from.
-                if choice?.id == stock.id, frameID == frame.id {
-                    show(image, in: stock)
-                    AccessibilityNotification.Announcement("Showing \(stock.name). Not saved yet.").post()
+                if choice?.id == stock.id, finishChoice == finish, frameID == frame.id {
+                    show(image, as: key)
+                    let words = Format.finish(finish)
+                    AccessibilityNotification.Announcement(
+                        "Showing \(stock.name)\(words.isEmpty ? "" : " with a \(words)"). Not saved yet.").post()
                 }
             } catch {
                 problem = error.localizedDescription
@@ -269,14 +322,15 @@ struct FrameScreen: View {
         }
     }
 
-    private func save(_ frame: Frame, stock: FilmStock) {
+    private func save(_ frame: Frame, stock: FilmStock, finish: Finish) {
         isWorking = true
         Task {
             defer { isWorking = false }
             do {
-                try await camera.redevelop(frame, stock: stock)
+                try await camera.redevelop(frame, stock: stock, finish: finish)
                 // The picture on show is the one just saved, so it stays. Nothing flickers.
                 choice = nil
+                finishChoice = nil
                 savedNote = true
                 AccessibilityNotification.Announcement("Saved to Photos as \(stock.name)").post()
             } catch {
@@ -297,6 +351,10 @@ struct FrameScreen: View {
                     row("Lens", lensText(frame), spoken: lensText(frame, unit: "millimetres"))
                 }
                 row("Compensation", "\(Format.bias(frame.exposureBias)) stops")
+                if let finish = frame.finish, !finish.isPlain {
+                    let words = Format.finish(finish)
+                    row("Finish", words.prefix(1).uppercased() + words.dropFirst())
+                }
                 row("Negative", String(format: "%@ · %.1f MP", frame.negativeKind, frame.megapixels),
                     spoken: String(format: "%@, %.1f megapixels", frame.negativeKind, frame.megapixels), last: true)
             }
