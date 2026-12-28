@@ -46,6 +46,8 @@ struct FilmLabelStyle {
 struct FilmLabel: View {
     let stock: FilmStock
     var isChosen = false
+    /// Set by a strip of labels, so the ring slides from one label to the next.
+    var ring: Namespace.ID?
 
     /// 1 at the standard text size. The whole label grows with the phone's text size setting.
     @ScaledMetric(relativeTo: .caption2) private var unit: CGFloat = 1
@@ -79,7 +81,13 @@ struct FilmLabel: View {
         .padding(4 * unit)
         .overlay {
             if isChosen {
-                Theme.shape(12 * unit).strokeBorder(Theme.text, lineWidth: 2 * unit)
+                if let ring {
+                    // 1 ring shared by every label in the strip. It moves to whichever label is chosen.
+                    Theme.shape(12 * unit).strokeBorder(Theme.text, lineWidth: 2 * unit)
+                        .matchedGeometryEffect(id: "ring", in: ring)
+                } else {
+                    Theme.shape(12 * unit).strokeBorder(Theme.text, lineWidth: 2 * unit)
+                }
             }
         }
     }

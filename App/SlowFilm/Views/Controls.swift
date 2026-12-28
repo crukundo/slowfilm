@@ -126,6 +126,8 @@ struct LensPicker: View {
 struct FilmPicker: View {
     let selection: FilmStock
     let onSelect: (FilmStock) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var ring
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -135,7 +137,7 @@ struct FilmPicker: View {
                     ForEach(Stocks.all) { stock in
                         let selected = stock.id == selection.id
                         Button { onSelect(stock) } label: {
-                            FilmLabel(stock: stock, isChosen: selected)
+                            FilmLabel(stock: stock, isChosen: selected, ring: ring)
                         }
                         .buttonStyle(PressScale())
                         .id(stock.id)
@@ -144,11 +146,12 @@ struct FilmPicker: View {
                     }
                 }
                 .padding(.horizontal, Theme.Space.small)
-                .animation(.snappy(duration: 0.2), value: selection.id)
+                // The ring slides to the chosen label. With reduced motion it moves at once.
+                .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: selection.id)
             }
             .onAppear { proxy.scrollTo(selection.id, anchor: .center) }
             .onChange(of: selection.id) { _, id in
-                withAnimation(.snappy(duration: 0.25)) { proxy.scrollTo(id, anchor: .center) }
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { proxy.scrollTo(id, anchor: .center) }
             }
         }
     }

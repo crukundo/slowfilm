@@ -14,7 +14,13 @@ struct FrameScreen: View {
     /// The page the photo strip rests on. It is nil for a moment while the strip moves.
     @State private var pageID: UUID?
     @State private var choice: FilmStock?
+    /// The frame developed in the stock being tried. It sits over the saved photo.
     @State private var preview: UIImage?
+    /// The stock `preview` was developed in. A new stock is a new picture, so one fades into the other.
+    @State private var previewStock: String?
+    /// The picture `preview` replaced. It stays underneath during a fade,
+    /// so the fade goes from one stock to the next and never dips back to the saved photo.
+    @State private var outgoing: UIImage?
     @State private var isWorking = false
     @State private var confirmDelete = false
     @State private var problem: String?
@@ -79,7 +85,7 @@ struct FrameScreen: View {
             frameID = page
             onShow(page)
             choice = nil
-            preview = nil
+            show(nil, in: nil, fading: false)
             savedNote = false
         }
         .confirmationDialog("Delete this frame's negative?", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -134,20 +140,40 @@ struct FrameScreen: View {
         let isShown = page.id == frameID
         return Color.clear
             .overlay {
-                if isShown, let preview, let choice, choice.id != page.stockID {
-                    Image(uiImage: preview).resizable().scaledToFit()
-                } else {
-                    // A photo taken with the phone on its side keeps its shape and sits in the middle.
-                    FrameImage(frame: page, maxPixel: 1600) { image in
-                        if let image {
-                            Image(uiImage: image).resizable().scaledToFit()
-                        } else {
-                            Theme.panel
-                        }
+                // A photo taken with the phone on its side keeps its shape and sits in the middle.
+                FrameImage(frame: page, maxPixel: 1600) { image in
+                    if let image {
+                        Image(uiImage: image).resizable().scaledToFit()
+                    } else {
+                        Theme.panel
                     }
                 }
             }
+            .overlay {
+                if isShown, let outgoing {
+                    Image(uiImage: outgoing).resizable().scaledToFit()
+                        .transition(.identity)
+                }
+            }
+            .overlay {
+                if isShown, let preview {
+                    Image(uiImage: preview).resizable().scaledToFit()
+                        .id(previewStock)
+                        .transition(.opacity)
+                }
+            }
             .overlay { if isShown, isWorking { ProgressView().tint(Theme.text) } }
+    }
+
+    /// Puts a development over the saved photo, or takes it away when `image` is nil.
+    private func show(_ image: UIImage?, in stock: FilmStock?, fading: Bool = true) {
+        // The picture on show now goes underneath, where it looks the same, then the new one fades in over it.
+        // With nothing new to show, the picture on top fades out to the saved photo.
+        outgoing = image == nil ? nil : preview
+        withAnimation(fading ? .easeInOut(duration: 0.35) : nil) {
+            preview = image
+            previewStock = stock?.id
+        }
     }
 
     private func step(_ offset: Int) {
@@ -224,7 +250,7 @@ struct FrameScreen: View {
         choice = stock
         savedNote = false
         guard stock.id != frame.stockID else {
-            preview = nil
+            show(nil, in: nil)
             return
         }
         isWorking = true
@@ -233,7 +259,7 @@ struct FrameScreen: View {
             do {
                 let image = try await camera.preview(frame, stock: stock)
                 // Ignore a result the user has already moved on from.
-                if choice?.id == stock.id, frameID == frame.id { preview = image }
+                if choice?.id == stock.id, frameID == frame.id { show(image, in: stock) }
             } catch {
                 problem = error.localizedDescription
             }
@@ -246,8 +272,8 @@ struct FrameScreen: View {
             defer { isWorking = false }
             do {
                 try await camera.redevelop(frame, stock: stock)
+                // The picture on show is the one just saved, so it stays. Nothing flickers.
                 choice = nil
-                preview = nil
                 savedNote = true
             } catch {
                 problem = error.localizedDescription
