@@ -37,10 +37,7 @@ struct CameraScreen: View {
                 .allowsHitTesting(false)
         }
         .dynamicTypeSize(Theme.cameraTextSizes)
-        .task {
-            await camera.start()
-            await camera.removeLeftoverBorders()
-        }
+        .task { await camera.start() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { camera.resume() } else if phase == .background { camera.pause() }
         }

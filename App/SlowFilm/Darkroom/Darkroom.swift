@@ -80,39 +80,6 @@ actor Darkroom {
         return jpeg
     }
 
-    /// True when a saved picture has the white or black border that Slow Film once offered.
-    ///
-    /// The border was 4% of the picture's shorter side, in 1 flat colour.
-    /// This looks at points around the middle of where the border would be.
-    static func hasBorder(url: URL) -> Bool {
-        guard let image = downsample(url: url, maxPixel: 400)?.cgImage else { return false }
-        let width = image.width, height = image.height
-        let border = Double(min(width, height)) * 0.04 / 1.08
-        guard border >= 4,
-              let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
-                                      bytesPerRow: width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
-              let data = context.data else { return false }
-        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-        let pixels = data.bindMemory(to: UInt8.self, capacity: width * height * 4)
-
-        let inset = Int(border / 2)
-        var points: [(x: Int, y: Int)] = []
-        for step in 0..<24 {
-            let share = (Double(step) + 0.5) / 24
-            let x = Int(share * Double(width)), y = Int(share * Double(height))
-            points += [(x, inset), (x, height - 1 - inset), (inset, y), (width - 1 - inset, y)]
-        }
-        // The 2 paper colours, with room for what JPEG does to them.
-        return [(250, 249, 246), (9, 8, 8)].contains { paper in
-            points.allSatisfy { point in
-                let at = (point.y * width + point.x) * 4
-                return abs(Int(pixels[at]) - paper.0) <= 9 && abs(Int(pixels[at + 1]) - paper.1) <= 9
-                    && abs(Int(pixels[at + 2]) - paper.2) <= 9
-            }
-        }
-    }
-
     static func downsample(data: Data, maxPixel: Int) -> UIImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         return downsample(source: source, maxPixel: maxPixel)
