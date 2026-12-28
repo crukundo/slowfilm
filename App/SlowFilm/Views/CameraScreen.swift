@@ -5,13 +5,15 @@ struct CameraScreen: View {
     @Environment(FrameStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
-    @State private var showRoll = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var showRoll = false
     /// Where a new photo takes off and where it lands, on the screen.
     @State private var viewfinderFrame = CGRect.zero
     @State private var thumbnailFrame = CGRect.zero
     /// How far the finished-roll tag sits above the contact sheet button: its own height and a small gap.
     @ScaledMetric(relativeTo: .caption2) private var tagLift: CGFloat = 24
+    /// The contact sheet button and the button that flips the camera, either side of the shutter.
+    private let sideButton: CGFloat = 52
 
     var body: some View {
         ZStack {
@@ -42,11 +44,7 @@ struct CameraScreen: View {
             if phase == .active { camera.resume() } else if phase == .background { camera.pause() }
         }
         .sheet(isPresented: $showRoll) { ContactSheetScreen() }
-        .alert("Something went wrong", isPresented: noticeShown) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(camera.notice ?? "")
-        }
+        .notice("Something went wrong", message: Bindable(camera).notice)
     }
 
     @ViewBuilder
@@ -77,16 +75,12 @@ struct CameraScreen: View {
             .padding(.bottom, Theme.Space.tight)
     }
 
-    private var noticeShown: Binding<Bool> {
-        Binding(get: { camera.notice != nil }, set: { if !$0 { camera.notice = nil } })
-    }
-
     private var bottomBar: some View {
         HStack {
             Button { showRoll = true } label: {
                 ZStack {
                     if let latest = store.frames.first {
-                        FrameThumbnail(frame: latest, maxPixel: 160)
+                        FrameThumbnail(frame: latest, size: .button)
                     } else {
                         Theme.panel
                         Image(systemName: "film").foregroundStyle(Theme.dim)
@@ -98,7 +92,7 @@ struct CameraScreen: View {
                         ProgressView().tint(Theme.text)
                     }
                 }
-                .frame(width: 52, height: 52)
+                .frame(width: sideButton, height: sideButton)
                 .clipShape(Theme.shape(Theme.Radius.control))
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { thumbnailFrame = $0 }
                 .overlay {
@@ -113,14 +107,13 @@ struct CameraScreen: View {
                     // A button of its own, because a button only answers taps inside its own frame.
                     Button { showRoll = true } label: { RollFinishedTag(roll: roll) }
                         .fixedSize()
-                        // Lifted clear of the contact sheet button.
                         .offset(y: -tagLift)
                         .transition(.scale(scale: 0.8, anchor: .bottomLeading).combined(with: .opacity))
                         // The contact sheet button already says the roll is finished.
                         .accessibilityHidden(true)
                 }
             }
-            .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: store.finishedRoll != nil && !camera.showsNegative)
+            .animation(reduceMotion ? nil : Theme.Motion.move, value: store.finishedRoll != nil && !camera.showsNegative)
             .onChange(of: store.finishedRoll) { _, roll in
                 if let roll { AccessibilityNotification.Announcement("Roll \(roll) is finished").post() }
             }
@@ -133,7 +126,7 @@ struct CameraScreen: View {
                 Image(systemName: "arrow.triangle.2.circlepath")
                     .font(Theme.icon)
                     .foregroundStyle(Theme.text)
-                    .frame(width: 52, height: 52)
+                    .frame(width: sideButton, height: sideButton)
                     .background(Theme.panel, in: Circle())
             }
             .disabled(!camera.canFlip || camera.status != .ready)
@@ -214,7 +207,7 @@ private struct RollFinishedTag: View {
     let roll: Int
 
     var body: some View {
-        Text(String(format: "ROLL %02d FINISHED", roll))
+        Text("\(Roll.name(roll)) FINISHED")
             .font(Theme.edgePrint)
             .foregroundStyle(Theme.ink)
             .lineLimit(1)

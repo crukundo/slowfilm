@@ -26,9 +26,6 @@ struct FrameScreen: View {
     @State private var problem: String?
     @State private var savedNote = false
 
-    /// The same upright space a frame has on a contact sheet.
-    private let frameShape: CGFloat = 3.0 / 4.0
-
     /// Set when the screen opens from a contact sheet, so it grows out of the frame's picture there.
     private let zoom: Namespace.ID?
     /// Tells the contact sheet which frame is on show, so it can keep that frame in view.
@@ -69,7 +66,7 @@ struct FrameScreen: View {
             .padding(.bottom, Theme.Space.section)
         }
         .background(Theme.ink)
-        .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: changed)
+        .animation(reduceMotion ? nil : Theme.Motion.quick, value: changed)
         .brandTitle("Frame \(frame.number ?? 0)")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -96,11 +93,7 @@ struct FrameScreen: View {
         } message: {
             Text("Photos already saved to your library stay there.")
         }
-        .alert("Something went wrong", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(problem ?? "")
-        }
+        .notice("Something went wrong", message: $problem)
     }
 
     // MARK: Photos
@@ -122,7 +115,7 @@ struct FrameScreen: View {
         .scrollPosition(id: $pageID)
         .scrollIndicators(.hidden)
         // The strip takes its height from its width. Each photo fills the strip.
-        .aspectRatio(frameShape, contentMode: .fit)
+        .aspectRatio(Theme.frameShape, contentMode: .fit)
         .accessibilityElement()
         .accessibilityLabel("Photo \(place) of \(frames.count)")
         .accessibilityValue("Frame \(frame.number ?? 0), \(stock.name)")
@@ -140,7 +133,7 @@ struct FrameScreen: View {
         return Color.clear
             .overlay {
                 // A photo taken with the phone on its side keeps its shape and sits in the middle.
-                FrameImage(frame: page, maxPixel: 1600) { image in
+                FrameImage(frame: page, size: .full) { image in
                     if let image {
                         Image(uiImage: image).resizable().scaledToFit()
                     } else {
@@ -169,7 +162,7 @@ struct FrameScreen: View {
         // The picture on show now goes underneath, where it looks the same, then the new one fades in over it.
         // With nothing new to show, the picture on top fades out to the saved photo.
         outgoing = image == nil ? nil : preview
-        withAnimation(fading ? .easeInOut(duration: 0.35) : nil) {
+        withAnimation(fading ? Theme.Motion.fade : nil) {
             preview = image
             previewStock = stock?.id
         }
@@ -179,7 +172,7 @@ struct FrameScreen: View {
         let frames = store.inOrder
         guard let index = frames.firstIndex(where: { $0.id == frameID }),
               frames.indices.contains(index + offset) else { return }
-        withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { pageID = frames[index + offset].id }
+        withAnimation(reduceMotion ? nil : Theme.Motion.move) { pageID = frames[index + offset].id }
     }
 
     // MARK: How it was taken
@@ -188,19 +181,18 @@ struct FrameScreen: View {
     private func readout(_ frame: Frame) -> some View {
         var facts = [Readout(label: "Lens", value: "\(frame.focalLength) mm", spoken: "\(frame.focalLength) millimetres")]
         if frame.iso > 0, frame.shutter > 0, frame.aperture > 0 {
-            let reading = MeterReading(iso: frame.iso, shutter: frame.shutter, aperture: frame.aperture)
+            // The scene's brightness as an exposure value.
+            let light = MeterReading(iso: frame.iso, shutter: frame.shutter, aperture: frame.aperture).ev100
+                + frame.exposureBias
             facts += [
                 Readout(label: "ISO", value: "\(Int(frame.iso.rounded()))"),
                 Readout(label: "Shutter", value: Format.shutter(frame.shutter), spoken: Format.spokenShutter(frame.shutter)),
                 Readout(label: "Aperture", value: Format.aperture(frame.aperture), spoken: Format.spokenAperture(frame.aperture)),
-                // The scene's brightness as an exposure value.
-                Readout(label: "Light", value: String(format: "EV %.1f", reading.ev100 + frame.exposureBias),
-                        spoken: Format.spokenLight(reading.ev100 + frame.exposureBias)),
+                Readout(label: "Light", value: String(format: "EV %.1f", light), spoken: Format.spokenLight(light)),
             ]
         }
         return ReadoutRow(facts: facts)
-            .padding(.horizontal, Theme.Space.small)
-            .padding(.vertical, Theme.Space.small)
+            .padding(Theme.Space.small)
             .frame(maxWidth: .infinity)
             .background(Theme.panel)
     }
@@ -226,7 +218,7 @@ struct FrameScreen: View {
                         .transition(.opacity)
                 }
             }
-            .frame(minHeight: CompactButtonStyle.height)
+            .frame(minHeight: Theme.compact)
             .padding(.horizontal, Theme.Space.large)
 
             FilmPicker(selection: stock) { choose($0, for: frame) }
@@ -321,8 +313,7 @@ struct FrameScreen: View {
             }
             .font(Theme.body)
             .monospacedDigit()
-            .padding(.horizontal, Theme.Space.medium)
-            .padding(.vertical, Theme.Space.medium)
+            .padding(Theme.Space.medium)
             if !last { Theme.hairline.frame(height: 1).padding(.leading, Theme.Space.medium) }
         }
         .accessibilityElement(children: .ignore)

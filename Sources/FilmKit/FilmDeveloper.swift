@@ -47,6 +47,9 @@ public struct Metering {
     /// Used to give one frame the same brightness as another.
     public let tones: [Double]
 
+    /// A reading that changes nothing, for a frame that is not metered.
+    static let neutral = Metering(average: 0.18, median: 0.18, highlight: 1, peak: 1, suggestedGain: 1)
+
     public init(average: Double, median: Double, highlight: Double, peak: Double,
                 suggestedGain: Double, tones: [Double] = []) {
         self.average = average
@@ -191,8 +194,7 @@ public final class FilmDeveloper {
     /// because the camera has already set its exposure and metering every
     /// frame would be slow.
     public func liveSource(_ image: CIImage) -> SourceImage {
-        let metering = Metering(average: 0.18, median: 0.18, highlight: 1, peak: 1, suggestedGain: 1)
-        return SourceImage(image: FilmDeveloper.atOrigin(image), properties: [:], isRAW: false, metering: metering)
+        SourceImage(image: FilmDeveloper.atOrigin(image), properties: [:], isRAW: false, metering: .neutral)
     }
 
     /// Flips the frame left to right, as a mirror shows it.
@@ -247,9 +249,7 @@ public final class FilmDeveloper {
         ])
         let rect = small.extent.integral.insetBy(dx: 1, dy: 1)
         let width = Int(rect.width), height = Int(rect.height)
-        guard width > 0, height > 0 else {
-            return Metering(average: 0.18, median: 0.18, highlight: 1, peak: 1, suggestedGain: 1)
-        }
+        guard width > 0, height > 0 else { return .neutral }
         var pixels = [Float](repeating: 0, count: width * height * 4)
         context.render(small, toBitmap: &pixels, rowBytes: width * 16, bounds: rect,
                        format: .RGBAf, colorSpace: FilmDeveloper.workingSpace)
@@ -423,10 +423,13 @@ public final class FilmDeveloper {
     /// squared weights of the 1D blur.
     static func blurredNoiseDeviation(sigma: Double) -> Double {
         let reach = Int(ceil(sigma * 5))
-        var weights: [Double] = []
-        for i in -reach...reach { weights.append(exp(-Double(i * i) / (2 * sigma * sigma))) }
-        let total = weights.reduce(0, +)
-        return weights.reduce(0) { $0 + ($1 / total) * ($1 / total) }
+        var total = 0.0, squares = 0.0
+        for i in -reach...reach {
+            let weight = exp(-Double(i * i) / (2 * sigma * sigma))
+            total += weight
+            squares += weight * weight
+        }
+        return squares / (total * total)
     }
 
     // MARK: Output
@@ -447,11 +450,9 @@ public final class FilmDeveloper {
             exif[kCGImagePropertyExifFocalLenIn35mmFilm as String] = focalLength35mm
             properties[kCGImagePropertyExifDictionary as String] = exif
         }
-        let options: [CIImageRepresentationOption: Any] = [
-            CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String): quality,
-        ]
         guard let data = context.heifRepresentation(of: image.settingProperties(properties), format: .RGBA8,
-                                                    colorSpace: FilmDeveloper.outputSpace, options: options) else {
+                                                    colorSpace: FilmDeveloper.outputSpace,
+                                                    options: FilmDeveloper.lossy(quality)) else {
             throw FilmError.renderFailed
         }
         return data
@@ -462,9 +463,7 @@ public final class FilmDeveloper {
                       stock: FilmStock? = nil, quality: Double = 0.93) throws {
         let tagged = image.settingProperties(metadata(from: source?.properties ?? [:], stock: stock))
         let space = FilmDeveloper.outputSpace
-        let options: [CIImageRepresentationOption: Any] = [
-            CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String): quality,
-        ]
+        let options = FilmDeveloper.lossy(quality)
         let ext = url.pathExtension.lowercased()
         switch ext {
         case "heic", "heif":
@@ -478,6 +477,10 @@ public final class FilmDeveloper {
         default:
             throw FilmError.unsupportedOutput(ext)
         }
+    }
+
+    private static func lossy(_ quality: Double) -> [CIImageRepresentationOption: Any] {
+        [CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String): quality]
     }
 
     /// Keeps the capture details, resets orientation and records the stock used.

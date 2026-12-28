@@ -6,21 +6,19 @@ private enum Sheet {
     static let wholeRoll = 6
     /// Frames across when you look closer.
     static let larger = 3
-    /// Every frame sits in an upright 3 by 4 space, the shape of a photo taken with the phone upright.
-    static let frameShape: CGFloat = 3.0 / 4.0
 }
 
 /// A small tab in the colour of a stock's label.
 private struct StockSwatch: View {
     let stock: FilmStock
-    var size = CGSize(width: 12, height: 8)
 
     var body: some View {
+        let shape = Theme.shape(Theme.Radius.hair)
         // The thin line keeps a dark label's colour visible on the dark screen.
-        Theme.shape(2)
+        shape
             .fill(FilmLabelStyle.of(stock).ground)
-            .overlay { Theme.shape(2).strokeBorder(Theme.hairline, lineWidth: 1) }
-            .frame(width: size.width, height: size.height)
+            .overlay { shape.strokeBorder(Theme.hairline, lineWidth: 1) }
+            .frame(width: Theme.Space.medium, height: Theme.Space.small)
             .accessibilityHidden(true)
     }
 }
@@ -43,7 +41,7 @@ private struct SheetCell: View {
     var body: some View {
         VStack(spacing: Theme.Space.tight) {
             Color.clear
-                .aspectRatio(Sheet.frameShape, contentMode: .fit)
+                .aspectRatio(Theme.frameShape, contentMode: .fit)
                 .overlay {
                     if let image {
                         // A photo taken with the phone on its side keeps its shape and sits in the middle.
@@ -79,16 +77,15 @@ private struct SheetCell: View {
         }
     }
 
-    /// The picture as a negative: dark where the scene was bright, and low in contrast.
-    /// Colour stocks have an orange base. It matches the negative a new photo shows on the camera screen.
+    /// The picture as a negative. It matches the negative a new photo shows on the camera screen.
     private func negative(of image: UIImage) -> some View {
-        let colour = frame.stock.kind != .blackAndWhite
+        let base = Theme.Negative.base(colour: frame.stock.kind != .blackAndWhite)
         return Image(uiImage: image)
             .resizable()
             .scaledToFit()
             .colorInvert()
-            .contrast(0.8)
-            .colorMultiply(colour ? Color(red: 1, green: 0.60, blue: 0.36) : Color(red: 0.95, green: 0.96, blue: 1))
+            .contrast(Theme.Negative.contrast)
+            .colorMultiply(Color(red: base.red, green: base.green, blue: base.blue))
     }
 }
 
@@ -98,7 +95,7 @@ private struct EmptySlot: View {
         VStack(spacing: Theme.Space.tight) {
             Theme.shape(Theme.Radius.small)
                 .strokeBorder(Theme.hairline, lineWidth: 1)
-                .aspectRatio(Sheet.frameShape, contentMode: .fit)
+                .aspectRatio(Theme.frameShape, contentMode: .fit)
             // Keeps the row as tall as a row of photos.
             Text("00")
                 .font(Theme.edgePrint)
@@ -169,9 +166,12 @@ struct ContactSheetScreen: View {
                         }
                         .task {
                             guard let roll = momentRoll else { return }
+                            // A newer roll may sit above the finished one. The sheet can only
+                            // scroll once it has been laid out, so wait a moment first.
+                            try? await Task.sleep(for: .seconds(0.1))
                             sheet.scrollTo(roll, anchor: .top)
                             // Time for the sheet to rise and the negatives to be seen.
-                            try? await Task.sleep(for: .seconds(1.1))
+                            try? await Task.sleep(for: .seconds(1))
                             UINotificationFeedbackGenerator().notificationOccurred(.success)
                             momentDeveloped = true
                             // Long enough for the last frame of the wave to finish.
@@ -204,11 +204,7 @@ struct ContactSheetScreen: View {
                     Button("Done") { dismiss() }
                 }
             }
-            .alert("Contact sheet", isPresented: Binding(get: { exportNote != nil }, set: { if !$0 { exportNote = nil } })) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(exportNote ?? "")
-            }
+            .notice("Contact sheet", message: $exportNote)
         }
         .preferredColorScheme(.dark)
         .dynamicTypeSize(Theme.sheetTextSizes)
@@ -216,7 +212,7 @@ struct ContactSheetScreen: View {
 
     private func show(larger: Bool) {
         guard larger != showsLarger else { return }
-        withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) {
+        withAnimation(reduceMotion ? nil : Theme.Motion.move) {
             largerFrames = larger
             wholeRollForMoment = false
         }
@@ -239,27 +235,26 @@ private struct RollSection: View {
         // Large text needs a wider frame, so the stock's name still fits under it.
         let larger = textSize >= .xxLarge ? Sheet.larger - 1 : Sheet.larger
         let count = largerFrames ? larger : Sheet.wholeRoll
-        return Array(repeating: GridItem(.flexible(), spacing: largerFrames ? Theme.Space.small : 6), count: count)
+        let gap = largerFrames ? Theme.Space.small : Theme.Space.tight
+        return Array(repeating: GridItem(.flexible(), spacing: gap), count: count)
     }
 
-    /// Frames still to take on this roll. A roll with a newer roll after it has none.
+    /// Frames still to take on this roll. Only the newest roll has any.
     ///
-    /// A deleted frame leaves no gap: the frames after it move up. A gap looked
-    /// the same as a frame not yet taken.
+    /// A deleted frame is not one of them. The frames after it move up, because a gap
+    /// would look the same as a frame not yet taken.
     private var unexposed: Int {
-        let newest = store.nextNumber - 1
-        return min(max(roll.index * Roll.length - newest, 0), Roll.length)
+        max(roll.index * Roll.length + 1 - store.nextNumber, 0)
     }
 
     var body: some View {
         // The whole roll also shows the frames still to take, so you see how much of the roll is left.
-        // The larger view shows only the photos.
         let empty = largerFrames ? 0 : unexposed
 
         VStack(alignment: .leading, spacing: Theme.Space.small) {
             HStack(alignment: .firstTextBaseline) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(String(format: "ROLL %02d", roll.index))
+                    Text(Roll.name(roll.index))
                         .font(Theme.label)
                         .capsLabel()
                         .foregroundStyle(Theme.text)
@@ -282,7 +277,7 @@ private struct RollSection: View {
                             .font(Theme.icon)
                             .touchTarget()
                     }
-                    .accessibilityLabel(String(format: "Save roll %d to Photos as one picture", roll.index))
+                    .accessibilityLabel("Save roll \(roll.index) to Photos as one picture")
                 }
             }
 
@@ -294,7 +289,7 @@ private struct RollSection: View {
             LazyVGrid(columns: columns, spacing: Theme.Space.medium) {
                 ForEach(Array(roll.frames.enumerated()), id: \.element.id) { place, frame in
                     NavigationLink(value: frame.id) {
-                        FrameImage(frame: frame, maxPixel: 480) {
+                        FrameImage(frame: frame, size: .sheet) {
                             SheetCell(frame: frame, image: $0, showsName: largerFrames, zoom: zoom,
                                       showsNegative: showsNegatives, developDelay: delay(for: place))
                         }
@@ -335,18 +330,18 @@ private struct RollSection: View {
     /// Draws the roll as one picture and saves it to Photos.
     private func export() {
         isExporting = true
-        let frames = roll.frames
-        let urls = frames.map { ($0.id, store.thumbnailURL($0)) }
+        let urls = roll.frames.map { ($0.id, store.thumbnailURL($0)) }
+        let pixels = SheetPrint.picturePixels
         Task {
             defer { isExporting = false }
             let images = await Task.detached(priority: .userInitiated) {
                 var loaded: [UUID: UIImage] = [:]
-                for (id, url) in urls { loaded[id] = Darkroom.downsample(url: url, maxPixel: 600) }
+                for (id, url) in urls { loaded[id] = Darkroom.downsample(url: url, maxPixel: pixels) }
                 return loaded
             }.value
 
             let renderer = ImageRenderer(content: SheetPrint(roll: roll, summary: summary, images: images))
-            renderer.scale = 2
+            renderer.scale = SheetPrint.scale
             guard let image = renderer.uiImage, let data = image.jpegData(compressionQuality: 0.9) else {
                 report("The sheet could not be drawn.")
                 return
@@ -369,12 +364,22 @@ private struct SheetPrint: View {
     let summary: String
     let images: [UUID: UIImage]
 
-    private let columns = Array(repeating: GridItem(.fixed(190), spacing: 10), count: Sheet.wholeRoll)
+    /// Pixels for each point of the picture.
+    static let scale: CGFloat = 2
+    /// The longest side each frame is loaded at, in pixels. A frame is drawn 380 pixels wide and 507 tall.
+    static let picturePixels = 600
+
+    private static let frameWidth: CGFloat = 190
+    private static let gap: CGFloat = 10
+    private static let margin: CGFloat = 28
+    private static let width = CGFloat(Sheet.wholeRoll) * frameWidth + CGFloat(Sheet.wholeRoll - 1) * gap + 2 * margin
+
+    private let columns = Array(repeating: GridItem(.fixed(frameWidth), spacing: gap), count: Sheet.wholeRoll)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .firstTextBaseline, spacing: 14) {
-                Text(String(format: "ROLL %02d", roll.index))
+                Text(Roll.name(roll.index))
                     .font(Theme.mono(26, .bold))
                     .tracking(2.5)
                     .foregroundStyle(Theme.text)
@@ -390,8 +395,8 @@ private struct SheetPrint: View {
                 }
             }
         }
-        .padding(28)
-        .frame(width: 6 * 190 + 5 * 10 + 56, alignment: .leading)
+        .padding(Self.margin)
+        .frame(width: Self.width, alignment: .leading)
         .background(Theme.ink)
     }
 }

@@ -44,12 +44,21 @@ struct Frame: Codable, Identifiable, Hashable {
     }
 
     var stock: FilmStock { Stocks.find(stockID) ?? Stocks.all[0] }
+
+    /// How to develop this frame again, in any stock, so it matches the first time.
+    func development(in stock: FilmStock) -> Development {
+        Development(stock: stock, zoom: zoom, mirrored: mirrored == true, seed: seed, focalLength: focalLength,
+                    exposure: developExposure, metered: fixedExposure != true, highlightSoftness: highlightSoftness)
+    }
     var megapixels: Double { Double(pixelWidth * pixelHeight) / 1_000_000 }
 }
 
 /// 36 frames in shooting order, like one roll of 35 mm film.
 struct Roll: Identifiable {
     static let length = 36
+
+    /// A roll's name as the film edge prints it, such as ROLL 02.
+    static func name(_ index: Int) -> String { String(format: "ROLL %02d", index) }
 
     /// Counted from 1.
     let index: Int
@@ -81,6 +90,7 @@ struct Roll: Identifiable {
 @MainActor
 @Observable
 final class FrameStore {
+    /// Newest first. Every frame has a number once the store has loaded.
     private(set) var frames: [Frame] = []
     /// A roll whose last frame has been taken, and whose contact sheet has not been opened since.
     /// Counted from 1. It is saved, so the moment is not lost if the app closes first.
@@ -104,6 +114,7 @@ final class FrameStore {
             frames = saved
         }
         numberOlderFrames()
+        frames.sort { ($0.number ?? 0) > ($1.number ?? 0) }
         let finished = UserDefaults.standard.integer(forKey: Self.finishedRollKey)
         if finished > 0, frames.contains(where: { $0.number == finished * Roll.length }) { finishedRoll = finished }
     }
@@ -127,18 +138,17 @@ final class FrameStore {
         saveIndex()
     }
 
-    var nextNumber: Int { (frames.compactMap(\.number).max() ?? 0) + 1 }
+    var nextNumber: Int { (frames.first?.number ?? 0) + 1 }
 
     /// Newest roll first.
     var rolls: [Roll] {
-        let grouped = Dictionary(grouping: frames) { (($0.number ?? 1) - 1) / Roll.length }
-        return grouped.keys.sorted(by: >).map { key in
-            Roll(index: key + 1, frames: grouped[key]!.sorted { ($0.number ?? 0) < ($1.number ?? 0) })
-        }
+        Dictionary(grouping: inOrder) { (($0.number ?? 1) - 1) / Roll.length }
+            .sorted { $0.key > $1.key }
+            .map { Roll(index: $0.key + 1, frames: $0.value) }
     }
 
     /// Every frame in shooting order, oldest first.
-    var inOrder: [Frame] { frames.sorted { ($0.number ?? 0) < ($1.number ?? 0) } }
+    var inOrder: [Frame] { frames.reversed() }
 
     func negativeURL(_ frame: Frame) -> URL {
         folder.appendingPathComponent("\(frame.id.uuidString).\(frame.isRAW ? "dng" : "heic")")
@@ -162,14 +172,16 @@ final class FrameStore {
         }.value
         // The frame gets its number here, as it joins the roll.
         // So 2 photos that develop at the same time never share a number.
+        let number = nextNumber
         var frame = frame
-        frame.number = nextNumber
+        frame.number = number
         frames.insert(frame, at: 0)
         saveIndex()
-        if let number = frame.number, number % Roll.length == 0 {
+        if number % Roll.length == 0 {
             // The last frame of a roll.
-            finishedRoll = number / Roll.length
-            UserDefaults.standard.set(number / Roll.length, forKey: Self.finishedRollKey)
+            let roll = number / Roll.length
+            finishedRoll = roll
+            UserDefaults.standard.set(roll, forKey: Self.finishedRollKey)
         }
         return frame
     }
@@ -196,23 +208,40 @@ final class FrameStore {
     }
 }
 
-/// Small decoded thumbnails, kept in memory while the roll is on screen.
+/// The sizes a frame's picture is shown at. Each is the longest side in pixels.
+enum PictureSize: Int, CaseIterable {
+    /// The contact sheet button on the camera.
+    case button = 160
+    /// A frame on a contact sheet.
+    case sheet = 480
+    /// A frame on its own screen. The copy saved beside the negative is this size.
+    case full = 1600
+}
+
+/// Decoded pictures of frames, kept in memory so a screen does not load them twice.
 final class ThumbnailCache: @unchecked Sendable {
     static let shared = ThumbnailCache()
     private let cache = NSCache<NSString, UIImage>()
 
-    func image(_ id: UUID, maxPixel: Int) -> UIImage? {
-        cache.object(forKey: "\(id.uuidString)-\(maxPixel)" as NSString)
+    private init() {
+        // A decoded full-size picture is about 8 megabytes. This holds 20 of them, or 230 from a contact sheet.
+        cache.totalCostLimit = 160 * 1024 * 1024
     }
 
-    func store(_ image: UIImage, id: UUID, maxPixel: Int) {
-        cache.setObject(image, forKey: "\(id.uuidString)-\(maxPixel)" as NSString)
+    func image(_ id: UUID, size: PictureSize) -> UIImage? {
+        cache.object(forKey: key(id, size))
+    }
+
+    func store(_ image: UIImage, id: UUID, size: PictureSize) {
+        let bytes = image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
+        cache.setObject(image, forKey: key(id, size), cost: bytes)
     }
 
     func remove(_ id: UUID) {
-        // Sizes in use across the app.
-        for maxPixel in [160, 480, 1600] {
-            cache.removeObject(forKey: "\(id.uuidString)-\(maxPixel)" as NSString)
-        }
+        for size in PictureSize.allCases { cache.removeObject(forKey: key(id, size)) }
+    }
+
+    private func key(_ id: UUID, _ size: PictureSize) -> NSString {
+        "\(id.uuidString)-\(size.rawValue)" as NSString
     }
 }

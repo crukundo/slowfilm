@@ -131,7 +131,7 @@ struct LensPicker: View {
                                 // The mark is shorter than the tap area around it.
                                 Capsule()
                                     .fill(Theme.panel)
-                                    .frame(height: 32)
+                                    .frame(height: Theme.compact)
                                     .matchedGeometryEffect(id: "selected", in: highlight)
                             }
                         }
@@ -147,7 +147,7 @@ struct LensPicker: View {
                 .padding(.leading, Theme.Space.tight)
                 .accessibilityHidden(true)
         }
-        .animation(.snappy(duration: 0.28), value: camera.lens)
+        .animation(Theme.Motion.slide, value: camera.lens)
         .frame(height: Theme.touch)
     }
 }
@@ -179,25 +179,29 @@ struct FilmPicker: View {
                 }
                 .padding(.horizontal, Theme.Space.small)
                 // The ring slides to the chosen label. With reduced motion it moves at once.
-                .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: selection.id)
+                .animation(reduceMotion ? nil : Theme.Motion.slide, value: selection.id)
             }
             .onAppear { proxy.scrollTo(selection.id, anchor: .center) }
             .onChange(of: selection.id) { _, id in
-                withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { proxy.scrollTo(id, anchor: .center) }
+                withAnimation(reduceMotion ? nil : Theme.Motion.slide) { proxy.scrollTo(id, anchor: .center) }
             }
         }
     }
 }
 
+/// A ring with a disc inside it, larger than any other control.
 struct ShutterButton: View {
     let isBusy: Bool
     let action: () -> Void
 
+    private let ring: CGFloat = 74
+    private let disc: CGFloat = 60
+
     var body: some View {
         Button(action: action) {
             ZStack {
-                Circle().strokeBorder(Theme.text, lineWidth: 3).frame(width: 74, height: 74)
-                Circle().fill(Theme.text).frame(width: 60, height: 60)
+                Circle().strokeBorder(Theme.text, lineWidth: 3).frame(width: ring, height: ring)
+                Circle().fill(Theme.text).frame(width: disc, height: disc)
             }
             .opacity(isBusy ? 0.5 : 1)
         }
@@ -211,49 +215,48 @@ private struct PressScale: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.92 : 1)
-            .animation(.snappy(duration: 0.12), value: configuration.isPressed)
+            .animation(Theme.Motion.press, value: configuration.isPressed)
     }
 }
 
 /// Loads a frame's picture off the main thread, caches it and hands it to the content.
 struct FrameImage<Content: View>: View {
     let frame: Frame
-    let maxPixel: Int
+    let size: PictureSize
     @ViewBuilder let content: (UIImage?) -> Content
     @Environment(FrameStore.self) private var store
     @State private var image: UIImage?
 
     var body: some View {
         content(image)
-            // The size is part of the key, so a frame developed again at another size is loaded again.
-            .task(id: "\(frame.id)-\(frame.stockID)-\(frame.pixelWidth)") { await load() }
+            // Runs again when the frame is developed again.
+            .task(id: frame) { await load() }
     }
 
     private func load() async {
-        if let cached = ThumbnailCache.shared.image(frame.id, maxPixel: maxPixel) {
+        if let cached = ThumbnailCache.shared.image(frame.id, size: size) {
             image = cached
             return
         }
         let url = store.thumbnailURL(frame)
-        let id = frame.id
-        let maxPixel = maxPixel
+        let pixels = size.rawValue
         let loaded = await Task.detached(priority: .userInitiated) {
-            Darkroom.downsample(url: url, maxPixel: maxPixel)
+            Darkroom.downsample(url: url, maxPixel: pixels)
         }.value
-        if let loaded {
-            ThumbnailCache.shared.store(loaded, id: id, maxPixel: maxPixel)
-            image = loaded
-        }
+        // A cancelled load may hold the picture from before the frame was developed again.
+        guard let loaded, !Task.isCancelled else { return }
+        ThumbnailCache.shared.store(loaded, id: frame.id, size: size)
+        image = loaded
     }
 }
 
 /// A frame's picture, filling whatever space it is given.
 struct FrameThumbnail: View {
     let frame: Frame
-    let maxPixel: Int
+    let size: PictureSize
 
     var body: some View {
-        FrameImage(frame: frame, maxPixel: maxPixel) { image in
+        FrameImage(frame: frame, size: size) { image in
             ZStack {
                 Theme.panel
                 if let image {

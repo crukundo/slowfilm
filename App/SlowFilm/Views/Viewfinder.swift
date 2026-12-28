@@ -41,7 +41,7 @@ struct Viewfinder: View {
                 focus(at: location, in: proxy.size, zoom: zoom)
             }
         }
-        .aspectRatio(3.0 / 4.0, contentMode: .fit)
+        .aspectRatio(Theme.frameShape, contentMode: .fit)
         .clipShape(Theme.shape(Theme.Radius.surface))
         .onChange(of: camera.shutterCount) { blink() }
         .task(id: focusCount) {
@@ -99,7 +99,7 @@ private struct FocusReticle: View {
             .frame(width: 72, height: 72)
             .scaleEffect(settled ? 1 : 1.35)
             .opacity(settled ? 1 : 0.4)
-            .onAppear { withAnimation(.snappy(duration: 0.25)) { settled = true } }
+            .onAppear { withAnimation(Theme.Motion.slide) { settled = true } }
             .allowsHitTesting(false)
     }
 }
@@ -184,8 +184,8 @@ final class LiveFilmView: MTKView, MTKViewDelegate {
     private var fadeFrom: Look?
     private var fadeStart: CFTimeInterval?
     private static let fadeTime = 0.3
-    /// The picture last drawn, before any cover. A still is made from it.
-    private var shown: CIImage?
+    /// The picture last drawn, before any cover. A new photo's still is made from it. Read it on the main thread.
+    private(set) var picture: CIImage?
     private var lastDraw: CFTimeInterval = 0
 
     init(developer: FilmDeveloper) {
@@ -362,7 +362,7 @@ final class LiveFilmView: MTKView, MTKViewDelegate {
             }
         }
 
-        shown = image.cropped(to: bounds)
+        picture = image.cropped(to: bounds)
 
         if cover > 0 {
             // Soften and dim the last frame while the next camera starts.
@@ -381,7 +381,4 @@ final class LiveFilmView: MTKView, MTKViewDelegate {
         commandBuffer.present(drawable)
         commandBuffer.commit()
     }
-
-    /// The picture the view shows now. Call on the main thread.
-    var picture: CIImage? { shown }
 }

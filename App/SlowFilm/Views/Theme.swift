@@ -31,6 +31,17 @@ enum Theme {
     /// A dark wash over a picture, so a symbol on top stays readable.
     static let scrim = Color.black.opacity(0.45)
 
+    /// How a negative looks: dark where the scene was bright, low in contrast,
+    /// and seen through the colour of the film's base.
+    enum Negative {
+        static let contrast = 0.8
+
+        /// Colour film has an orange base. Black and white film has a faint blue one.
+        static func base(colour: Bool) -> (red: Double, green: Double, blue: Double) {
+            colour ? (1, 0.60, 0.36) : (0.95, 0.96, 1)
+        }
+    }
+
     /// The family's name, as VoiceOver reads it for a film label.
     static func family(_ kind: FilmStock.Kind) -> String {
         switch kind {
@@ -45,8 +56,6 @@ enum Theme {
 
     // Body text uses the system font. Each style follows the phone's text size setting.
 
-    /// A result or a short statement: 20 points, bold.
-    static let title = Font.system(.title3, weight: .bold)
     /// A section heading or a button: 17 points, semibold.
     static let heading = Font.system(.headline)
     /// Running text and table rows: 15 points.
@@ -114,6 +123,8 @@ enum Theme {
 
     /// Corner radii.
     enum Radius {
+        /// 2 points: the smallest marks.
+        static let hair: CGFloat = 2
         /// 4 points: marks and bars.
         static let small: CGFloat = 4
         /// 10 points: buttons, chips and thumbnails.
@@ -124,6 +135,10 @@ enum Theme {
 
     /// The smallest size for anything you tap: 44 points each way.
     static let touch: CGFloat = 44
+    /// The height of a small control's mark: 32 points. Its tap area is still 44 points.
+    static let compact: CGFloat = 32
+    /// Every photo sits in an upright 3 by 4 space, the shape of a photo taken with the phone upright.
+    static let frameShape: CGFloat = 3.0 / 4.0
 
     /// The camera's controls sit in a fixed space, so their text grows only this far.
     static let cameraTextSizes = DynamicTypeSize.xSmall...DynamicTypeSize.xLarge
@@ -133,6 +148,22 @@ enum Theme {
     /// A rounded rectangle with one of the brand's corner radii.
     static func shape(_ radius: CGFloat) -> RoundedRectangle {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
+    }
+
+    // MARK: Motion
+
+    /// How long a change takes. Pass nil instead when the phone is set to reduce motion.
+    enum Motion {
+        /// 0.12 seconds: a control answers a press.
+        static let press = Animation.snappy(duration: 0.12)
+        /// 0.2 seconds: a change in place, such as a digit or a button that appears.
+        static let quick = Animation.snappy(duration: 0.2)
+        /// 0.25 seconds: a mark slides to a new choice.
+        static let slide = Animation.snappy(duration: 0.25)
+        /// 0.3 seconds: a larger change, such as the next photo or a new size of frame.
+        static let move = Animation.snappy(duration: 0.3)
+        /// 0.35 seconds: one picture fades into another.
+        static let fade = Animation.easeInOut(duration: 0.35)
     }
 }
 
@@ -254,8 +285,6 @@ struct ReadoutRow: View {
 
 /// The main action where a row has little room, such as beside a heading.
 struct CompactButtonStyle: ButtonStyle {
-    static let height: CGFloat = 32
-
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -264,13 +293,13 @@ struct CompactButtonStyle: ButtonStyle {
             .foregroundStyle(isEnabled ? Theme.onAccent : Theme.dim)
             .lineLimit(1)
             .padding(.horizontal, Theme.Space.medium)
-            .frame(minHeight: Self.height)
+            .frame(minHeight: Theme.compact)
             .background(isEnabled ? Theme.accent : Theme.raised, in: Theme.shape(Theme.Radius.control))
             .opacity(configuration.isPressed ? 0.8 : 1)
             // The tap area is 44 points tall. It reaches a little past the row above and below.
             .frame(minHeight: Theme.touch)
             .contentShape(Rectangle())
-            .padding(.vertical, (Self.height - Theme.touch) / 2)
+            .padding(.vertical, (Theme.compact - Theme.touch) / 2)
     }
 }
 
@@ -284,7 +313,7 @@ private struct Rolling<Value: Equatable>: ViewModifier {
         content
             .contentTransition(reduceMotion ? .identity : transition)
             // Shorter than the gap between 2 meter readings, so changes never queue up.
-            .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: value)
+            .animation(reduceMotion ? nil : Theme.Motion.quick, value: value)
     }
 }
 
@@ -309,6 +338,16 @@ extension View {
     func touchTarget() -> some View {
         frame(minWidth: Theme.touch, minHeight: Theme.touch)
             .contentShape(Rectangle())
+    }
+
+    /// An alert that shows while `message` holds text, and clears the text when it closes.
+    func notice(_ title: String, message: Binding<String?>) -> some View {
+        alert(title, isPresented: Binding(get: { message.wrappedValue != nil },
+                                          set: { if !$0 { message.wrappedValue = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(message.wrappedValue ?? "")
+        }
     }
 
     /// An inline title in the brand's text colour.

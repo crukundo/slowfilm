@@ -13,11 +13,14 @@ struct LatentShot: Equatable {
     /// The same picture as a negative.
     let negative: UIImage
 
+    /// The longest side of the 2 pictures, in pixels. They are only seen small, and in flight.
+    private static let longEdge: CGFloat = 720
+
     /// Makes the 2 small pictures from what the viewfinder showed. Safe to call off the main thread.
     nonisolated static func make(id: Int, from shown: CIImage, colour: Bool, context: CIContext) -> LatentShot? {
         let extent = shown.extent
         guard extent.width >= 1, extent.height >= 1, !extent.isInfinite else { return nil }
-        let scale = min(1, 720 / max(extent.width, extent.height))
+        let scale = min(1, longEdge / max(extent.width, extent.height))
         let picture = shown
             .transformed(by: CGAffineTransform(translationX: -extent.minX, y: -extent.minY))
             .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
@@ -26,17 +29,17 @@ struct LatentShot: Equatable {
             return nil
         }
 
-        // A negative is dark where the scene was bright, and low in contrast.
-        // Colour negatives also have an orange base. The sum is done on screen values, not light values.
+        // The sum is done on screen values, not light values.
         // It starts from the finished picture, so the film maths runs once.
-        let base: [Double] = colour ? [1, 0.60, 0.36] : [0.95, 0.96, 1]
+        let base = Theme.Negative.base(colour: colour)
+        let slope = -Theme.Negative.contrast, lift = 0.92
         let negative = CIImage(cgImage: first)
             .applyingFilter("CILinearToSRGBToneCurve")
             .applyingFilter("CIColorMatrix", parameters: [
-                "inputRVector": CIVector(x: -0.80 * base[0], y: 0, z: 0, w: 0),
-                "inputGVector": CIVector(x: 0, y: -0.80 * base[1], z: 0, w: 0),
-                "inputBVector": CIVector(x: 0, y: 0, z: -0.80 * base[2], w: 0),
-                "inputBiasVector": CIVector(x: 0.92 * base[0], y: 0.92 * base[1], z: 0.92 * base[2], w: 0),
+                "inputRVector": CIVector(x: slope * base.red, y: 0, z: 0, w: 0),
+                "inputGVector": CIVector(x: 0, y: slope * base.green, z: 0, w: 0),
+                "inputBVector": CIVector(x: 0, y: 0, z: slope * base.blue, w: 0),
+                "inputBiasVector": CIVector(x: lift * base.red, y: lift * base.green, z: lift * base.blue, w: 0),
             ])
             .applyingFilter("CISRGBToneCurveToLinear")
         guard let second = context.createCGImage(negative, from: negative.extent, format: .RGBA8, colorSpace: space) else {
@@ -112,13 +115,24 @@ final class CameraModel {
     private let defaults = UserDefaults.standard
     private var meterTimer: Timer?
 
+    /// The names the photographer's choices are saved under.
+    private enum Key {
+        static let stock = "stock"
+        static let proRAW = "proRAW"
+        static let showGrid = "showGrid"
+        static let filmPreview = "filmPreview"
+        static let mirrorSelfies = "mirrorSelfies"
+        static let focalLength = "focalLength"
+        static let frontFocalLength = "frontFocalLength"
+    }
+
     init(store: FrameStore) {
         self.store = store
-        stock = Stocks.find(defaults.string(forKey: "stock") ?? "") ?? Stocks.lantern400
-        proRAW = defaults.bool(forKey: "proRAW")
-        showGrid = defaults.bool(forKey: "showGrid")
-        filmPreview = defaults.object(forKey: "filmPreview") as? Bool ?? true
-        mirrorSelfies = defaults.object(forKey: "mirrorSelfies") as? Bool ?? true
+        stock = Stocks.find(defaults.string(forKey: Key.stock) ?? "") ?? Stocks.lantern400
+        proRAW = defaults.bool(forKey: Key.proRAW)
+        showGrid = defaults.bool(forKey: Key.showGrid)
+        filmPreview = defaults.object(forKey: Key.filmPreview) as? Bool ?? true
+        mirrorSelfies = defaults.object(forKey: Key.mirrorSelfies) as? Bool ?? true
 
         let film = FilmDeveloper(context: FilmDeveloper.makeContext(device: MTLCreateSystemDefaultDevice()))
         self.film = film
@@ -138,7 +152,7 @@ final class CameraModel {
             resume()
             return
         }
-        let wanted = defaults.integer(forKey: "focalLength")
+        let wanted = defaults.integer(forKey: Key.focalLength)
 
         if Self.isSimulated {
             backLenses = (Lens.options(deviceID: "wide", nativeFocalLength: 24)
@@ -217,7 +231,7 @@ final class CameraModel {
         guard newLens != lens else { return }
         let previous = lens
         lens = newLens
-        defaults.set(newLens.focalLength, forKey: newLens.isFront ? "frontFocalLength" : "focalLength")
+        defaults.set(newLens.focalLength, forKey: newLens.isFront ? Key.frontFocalLength : Key.focalLength)
         UISelectionFeedbackGenerator().selectionChanged()
         guard previous?.deviceID != newLens.deviceID else { return }
         if Self.isSimulated {
@@ -235,19 +249,15 @@ final class CameraModel {
     func select(_ newStock: FilmStock) {
         guard newStock != stock else { return }
         stock = newStock
-        defaults.set(newStock.id, forKey: "stock")
+        defaults.set(newStock.id, forKey: Key.stock)
         UISelectionFeedbackGenerator().selectionChanged()
     }
 
     func setProRAW(_ enabled: Bool) {
         proRAW = enabled
-        defaults.set(enabled, forKey: "proRAW")
+        defaults.set(enabled, forKey: Key.proRAW)
         if let lens, !Self.isSimulated { reconfigure(for: lens) }
     }
-
-    /// How bright the scene is, as an exposure value at ISO 100.
-    /// Compensation shifts the camera's settings, so it is taken back out.
-    var sceneEV: Double? { reading.map { $0.ev100 + exposureBias } }
 
     var canFlip: Bool { !frontLenses.isEmpty }
 
@@ -260,24 +270,24 @@ final class CameraModel {
         } else if let widest = frontLenses.first {
             lastBackLens = lens
             lenses = frontLenses
-            let wanted = defaults.integer(forKey: "frontFocalLength")
+            let wanted = defaults.integer(forKey: Key.frontFocalLength)
             select(lastFrontLens ?? frontLenses.first { $0.focalLength == wanted } ?? widest)
         }
     }
 
     func setFilmPreview(_ enabled: Bool) {
         filmPreview = enabled
-        defaults.set(enabled, forKey: "filmPreview")
+        defaults.set(enabled, forKey: Key.filmPreview)
     }
 
     func setMirrorSelfies(_ enabled: Bool) {
         mirrorSelfies = enabled
-        defaults.set(enabled, forKey: "mirrorSelfies")
+        defaults.set(enabled, forKey: Key.mirrorSelfies)
     }
 
     func setShowGrid(_ enabled: Bool) {
         showGrid = enabled
-        defaults.set(enabled, forKey: "showGrid")
+        defaults.set(enabled, forKey: Key.showGrid)
     }
 
     private func reconfigure(for lens: Lens) {
@@ -357,13 +367,13 @@ final class CameraModel {
 
             do {
                 let seed = UInt32.random(in: 1...50_000)
-                // Used only when the frame cannot be matched to the viewfinder.
+                // The exposure is used only when the frame cannot be matched to the viewfinder.
                 // The meter undoes most of a compensation made in camera, so pass the rest back.
-                let fallback = Self.isSimulated ? bias : bias * 0.8
-                let photo = try await darkroom.develop(
-                    negative: negative.data, isRAW: negative.isRAW, stock: stock, zoom: lens.zoom,
-                    exposure: fallback, matching: viewfinder, mirrored: mirrored,
-                    seed: seed, focalLength: lens.focalLength)
+                let development = Development(
+                    stock: stock, zoom: lens.zoom, mirrored: mirrored, seed: seed, focalLength: lens.focalLength,
+                    exposure: Self.isSimulated ? bias : bias * 0.8)
+                let photo = try await darkroom.develop(negative.data, isRAW: negative.isRAW, as: development,
+                                                       matching: viewfinder)
                 let frame = Frame(
                     id: UUID(), date: Date(), stockID: stock.id,
                     focalLength: lens.focalLength, nativeFocalLength: lens.nativeFocalLength, zoom: lens.zoom,
@@ -432,15 +442,7 @@ final class CameraModel {
 
     /// A quick look at a frame in another stock.
     func preview(_ frame: Frame, stock: FilmStock) async throws -> UIImage {
-        let negative = try await negativeData(frame)
-        let photo = try await darkroom.develop(
-            negative: negative, isRAW: frame.isRAW, stock: stock, zoom: frame.zoom,
-            exposure: frame.developExposure, metered: frame.fixedExposure != true,
-            highlightSoftness: frame.highlightSoftness,
-            mirrored: frame.mirrored == true,
-            seed: frame.seed, focalLength: frame.focalLength, maxLongEdge: 1400)
-        guard let image = UIImage(data: photo.thumbnail) else { throw DarkroomError.thumbnailFailed }
-        return image
+        try await darkroom.preview(negativeData(frame), isRAW: frame.isRAW, as: frame.development(in: stock))
     }
 
     /// Develops a frame again at full size, saves it to Photos and updates the roll.
@@ -448,12 +450,7 @@ final class CameraModel {
         let negative = try await negativeData(frame)
         developing += 1
         defer { developing -= 1 }
-        let photo = try await darkroom.develop(
-            negative: negative, isRAW: frame.isRAW, stock: stock, zoom: frame.zoom,
-            exposure: frame.developExposure, metered: frame.fixedExposure != true,
-            highlightSoftness: frame.highlightSoftness,
-            mirrored: frame.mirrored == true,
-            seed: frame.seed, focalLength: frame.focalLength)
+        let photo = try await darkroom.develop(negative, isRAW: frame.isRAW, as: frame.development(in: stock))
         var updated = frame
         updated.stockID = stock.id
         updated.pixelWidth = photo.pixelWidth
