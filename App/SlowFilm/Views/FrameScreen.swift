@@ -23,17 +23,28 @@ struct FrameScreen: View {
     /// The same upright space a frame has on a contact sheet.
     private let frameShape: CGFloat = 3.0 / 4.0
 
-    init(frameID: UUID) {
+    /// Set when the screen opens from a contact sheet, so it grows out of the frame's picture there.
+    private let zoom: Namespace.ID?
+    /// Tells the contact sheet which frame is on show, so it can keep that frame in view.
+    private let onShow: (UUID) -> Void
+
+    init(frameID: UUID, zoom: Namespace.ID? = nil, onShow: @escaping (UUID) -> Void = { _ in }) {
         _frameID = State(initialValue: frameID)
         _pageID = State(initialValue: frameID)
+        self.zoom = zoom
+        self.onShow = onShow
     }
 
     var body: some View {
-        if let frame = store.frame(frameID) {
-            content(frame)
-        } else {
-            Theme.ink
+        Group {
+            if let frame = store.frame(frameID) {
+                content(frame)
+            } else {
+                Theme.ink
+            }
         }
+        // The screen shrinks back to whichever frame is on show, not only the one that was tapped.
+        .zoomDestination(frameID, in: zoom)
     }
 
     private func content(_ frame: Frame) -> some View {
@@ -66,6 +77,7 @@ struct FrameScreen: View {
             guard let page, page != frameID else { return }
             // A different frame: drop anything left from the last one.
             frameID = page
+            onShow(page)
             choice = nil
             preview = nil
             savedNote = false
@@ -282,5 +294,28 @@ struct FrameScreen: View {
             if !last { Theme.hairline.frame(height: 1).padding(.leading, Theme.Space.medium) }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+extension View {
+    /// Marks the picture that a frame's screen grows out of. Before iOS 18 this does nothing.
+    @ViewBuilder
+    func zoomSource(_ id: UUID, in namespace: Namespace.ID?) -> some View {
+        if #available(iOS 18, *), let namespace {
+            matchedTransitionSource(id: id, in: namespace)
+        } else {
+            self
+        }
+    }
+
+    /// Opens this screen by growing it out of its source, and closes it by shrinking it back.
+    /// Before iOS 18 the screen slides in as usual.
+    @ViewBuilder
+    func zoomDestination(_ id: UUID, in namespace: Namespace.ID?) -> some View {
+        if #available(iOS 18, *), let namespace {
+            navigationTransition(.zoom(sourceID: id, in: namespace))
+        } else {
+            self
+        }
     }
 }

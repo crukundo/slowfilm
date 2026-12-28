@@ -33,6 +33,8 @@ private struct SheetCell: View {
     /// The stock's name is printed when the frame is wide enough for it.
     var showsName = true
     var font = Theme.edgePrint
+    /// Set on a contact sheet, so the frame's screen can grow out of this picture.
+    var zoom: Namespace.ID?
 
     var body: some View {
         VStack(spacing: Theme.Space.tight) {
@@ -48,6 +50,7 @@ private struct SheetCell: View {
                         Theme.panel
                     }
                 }
+                .zoomSource(frame.id, in: zoom)
 
             HStack(spacing: Theme.Space.tight) {
                 Text(String(format: "%02d", frame.number ?? 0))
@@ -93,6 +96,10 @@ struct ContactSheetScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("sheetLargerFrames") private var largerFrames = false
     @State private var exportNote: String?
+    /// Ties each frame on the sheet to its own screen, so one grows out of the other.
+    @Namespace private var zoom
+    /// The frame last shown on the frame screen, which may not be the one that was tapped.
+    @State private var lastViewed: UUID?
 
     var body: some View {
         NavigationStack {
@@ -101,28 +108,36 @@ struct ContactSheetScreen: View {
                     ContentUnavailableView("No frames yet", systemImage: "film",
                                            description: Text("Take a photo and it appears here."))
                 } else {
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: Theme.Space.section) {
-                            ForEach(store.rolls) { roll in
-                                RollSection(roll: roll, largerFrames: largerFrames) { exportNote = $0 }
+                    ScrollViewReader { sheet in
+                        ScrollView {
+                            LazyVStack(alignment: .leading, spacing: Theme.Space.section) {
+                                ForEach(store.rolls) { roll in
+                                    RollSection(roll: roll, largerFrames: largerFrames, zoom: zoom) { exportNote = $0 }
+                                }
                             }
+                            .padding(.horizontal, Theme.Space.medium)
+                            .padding(.vertical, Theme.Space.large)
                         }
-                        .padding(.horizontal, Theme.Space.medium)
-                        .padding(.vertical, Theme.Space.large)
+                        // The pinch comes first, so 2 fingers on the sheet never open a frame.
+                        .highPriorityGesture(
+                            MagnifyGesture().onEnded { pinch in
+                                if pinch.magnification > 1.2 { show(larger: true) }
+                                if pinch.magnification < 0.83 { show(larger: false) }
+                            }
+                        )
+                        .onChange(of: lastViewed) { _, frame in
+                            // Keep that frame on the sheet in view, so its screen has somewhere to shrink back to.
+                            if let frame { sheet.scrollTo(frame, anchor: .center) }
+                        }
                     }
-                    // The pinch comes first, so 2 fingers on the sheet never open a frame.
-                    .highPriorityGesture(
-                        MagnifyGesture().onEnded { pinch in
-                            if pinch.magnification > 1.2 { show(larger: true) }
-                            if pinch.magnification < 0.83 { show(larger: false) }
-                        }
-                    )
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.ink)
             .brandTitle("Contact sheets")
-            .navigationDestination(for: UUID.self) { FrameScreen(frameID: $0) }
+            .navigationDestination(for: UUID.self) { frame in
+                FrameScreen(frameID: frame, zoom: zoom) { lastViewed = $0 }
+            }
             .toolbar {
                 if !store.frames.isEmpty {
                     ToolbarItem(placement: .topBarLeading) {
@@ -155,6 +170,7 @@ struct ContactSheetScreen: View {
 private struct RollSection: View {
     let roll: Roll
     let largerFrames: Bool
+    let zoom: Namespace.ID
     let report: (String) -> Void
     @Environment(FrameStore.self) private var store
     @Environment(\.dynamicTypeSize) private var textSize
@@ -212,10 +228,11 @@ private struct RollSection: View {
                     if let frame = places[place] {
                         NavigationLink(value: frame.id) {
                             FrameImage(frame: frame, maxPixel: 480) {
-                                SheetCell(frame: frame, image: $0, showsName: largerFrames)
+                                SheetCell(frame: frame, image: $0, showsName: largerFrames, zoom: zoom)
                             }
                         }
                         .buttonStyle(.plain)
+                        .id(frame.id)
                         .accessibilityLabel(label(for: frame))
                     } else {
                         EmptySlot()
