@@ -66,8 +66,8 @@ enum Theme {
     static let readout = mono(13, .medium, relativeTo: .footnote)
     /// Small readouts, such as a unit or an axis: 11 points. Nothing on screen is smaller.
     static let fine = mono(11, .medium, relativeTo: .caption2)
-    /// The print under a frame on a contact sheet. A fixed size, because it is fitted to the frame.
-    static let edgePrint = mono(10, .semibold)
+    /// The print under a frame on a contact sheet: 11 points, semibold.
+    static let edgePrint = mono(11, .semibold, relativeTo: .caption2)
 
     /// The weights of IBM Plex Mono that ship with the app.
     enum Weight: String, CaseIterable {

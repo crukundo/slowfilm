@@ -2,8 +2,27 @@ import FilmKit
 import SwiftUI
 
 private enum Sheet {
-    /// Frames across the screen. The saved picture has 6 across.
-    static let columns = 4
+    /// Frames across when the whole roll shows: 6 rows of 6, like a printed sheet.
+    static let wholeRoll = 6
+    /// Frames across when you look closer.
+    static let larger = 3
+    /// Every frame sits in an upright 3 by 4 space, the shape of a photo taken with the phone upright.
+    static let frameShape: CGFloat = 3.0 / 4.0
+}
+
+/// A small tab in the colour of a stock's label.
+private struct StockSwatch: View {
+    let stock: FilmStock
+    var size = CGSize(width: 12, height: 8)
+
+    var body: some View {
+        // The thin line keeps a dark label's colour visible on the dark screen.
+        Theme.shape(2)
+            .fill(FilmLabelStyle.of(stock).ground)
+            .overlay { Theme.shape(2).strokeBorder(Theme.hairline, lineWidth: 1) }
+            .frame(width: size.width, height: size.height)
+            .accessibilityHidden(true)
+    }
 }
 
 /// One frame as it appears on a contact sheet: the whole picture, uncropped,
@@ -11,38 +30,68 @@ private enum Sheet {
 private struct SheetCell: View {
     let frame: Frame
     let image: UIImage?
+    /// The stock's name is printed when the frame is wide enough for it.
+    var showsName = true
+    var font = Theme.edgePrint
 
     var body: some View {
         VStack(spacing: Theme.Space.tight) {
-            ZStack {
-                Theme.panel
-                if let image {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFit()
+            Color.clear
+                .aspectRatio(Sheet.frameShape, contentMode: .fit)
+                .overlay {
+                    if let image {
+                        // A photo taken with the phone on its side keeps its shape and sits in the middle.
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFit()
+                    } else {
+                        Theme.panel
+                    }
                 }
-            }
-            .aspectRatio(1, contentMode: .fit)
 
-            HStack(spacing: Theme.Space.hair) {
+            HStack(spacing: Theme.Space.tight) {
                 Text(String(format: "%02d", frame.number ?? 0))
+                    .fixedSize()
                 Spacer(minLength: 0)
-                Text(frame.stock.name.uppercased())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                if showsName {
+                    Text(frame.stock.name.uppercased())
+                        .minimumScaleFactor(0.75)
+                }
+                StockSwatch(stock: frame.stock)
             }
-            .font(Theme.edgePrint)
+            .font(font)
+            .lineLimit(1)
             .foregroundStyle(Theme.accent)
         }
+    }
+}
+
+/// A frame on the roll that has no photo: not yet taken, or deleted.
+private struct EmptySlot: View {
+    var body: some View {
+        VStack(spacing: Theme.Space.tight) {
+            Theme.shape(Theme.Radius.small)
+                .strokeBorder(Theme.hairline, lineWidth: 1)
+                .aspectRatio(Sheet.frameShape, contentMode: .fit)
+            // Keeps the row as tall as a row of photos.
+            Text("00")
+                .font(Theme.edgePrint)
+                .lineLimit(1)
+                .hidden()
+        }
+        .accessibilityHidden(true)
     }
 }
 
 /// Every roll as a contact sheet, newest first.
 ///
 /// A contact sheet shows a whole roll at once, so you can compare frames and see your habits.
+/// Pinch out, or use the magnifier, to look closer.
 struct ContactSheetScreen: View {
     @Environment(FrameStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("sheetLargerFrames") private var largerFrames = false
     @State private var exportNote: String?
 
     var body: some View {
@@ -55,12 +104,19 @@ struct ContactSheetScreen: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: Theme.Space.section) {
                             ForEach(store.rolls) { roll in
-                                RollSection(roll: roll) { exportNote = $0 }
+                                RollSection(roll: roll, largerFrames: largerFrames) { exportNote = $0 }
                             }
                         }
                         .padding(.horizontal, Theme.Space.medium)
                         .padding(.vertical, Theme.Space.large)
                     }
+                    // The pinch comes first, so 2 fingers on the sheet never open a frame.
+                    .highPriorityGesture(
+                        MagnifyGesture().onEnded { pinch in
+                            if pinch.magnification > 1.2 { show(larger: true) }
+                            if pinch.magnification < 0.83 { show(larger: false) }
+                        }
+                    )
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -68,6 +124,14 @@ struct ContactSheetScreen: View {
             .brandTitle("Contact sheets")
             .navigationDestination(for: UUID.self) { FrameScreen(frameID: $0) }
             .toolbar {
+                if !store.frames.isEmpty {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button { show(larger: !largerFrames) } label: {
+                            Image(systemName: largerFrames ? "minus.magnifyingglass" : "plus.magnifyingglass")
+                        }
+                        .accessibilityLabel(largerFrames ? "Show the whole roll" : "Show larger frames")
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
@@ -81,17 +145,39 @@ struct ContactSheetScreen: View {
         .preferredColorScheme(.dark)
         .dynamicTypeSize(Theme.sheetTextSizes)
     }
+
+    private func show(larger: Bool) {
+        guard larger != largerFrames else { return }
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { largerFrames = larger }
+    }
 }
 
 private struct RollSection: View {
     let roll: Roll
+    let largerFrames: Bool
     let report: (String) -> Void
     @Environment(FrameStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var isExporting = false
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: Theme.Space.small), count: Sheet.columns)
+    private var columns: [GridItem] {
+        // Large text needs a wider frame, so the stock's name still fits under it.
+        let larger = textSize >= .xxLarge ? Sheet.larger - 1 : Sheet.larger
+        let count = largerFrames ? larger : Sheet.wholeRoll
+        return Array(repeating: GridItem(.flexible(), spacing: largerFrames ? Theme.Space.small : 6), count: count)
+    }
+
+    /// Each frame by its place on the roll, counted from 0.
+    private var places: [Int: Frame] {
+        Dictionary(roll.frames.map { ((($0.number ?? 1) - 1) % Roll.length, $0) }, uniquingKeysWith: { first, _ in first })
+    }
 
     var body: some View {
+        let places = places
+        // The whole roll shows all 36 places, so you see how much of the roll is left.
+        // The larger view shows only the photos.
+        let shown = largerFrames ? places.keys.sorted() : Array(0..<Roll.length)
+
         VStack(alignment: .leading, spacing: Theme.Space.small) {
             HStack(alignment: .firstTextBaseline) {
                 Text(String(format: "ROLL %02d", roll.index))
@@ -104,15 +190,15 @@ private struct RollSection: View {
                 Spacer()
                 if isExporting {
                     ProgressView()
+                        .tint(Theme.text)
+                        .touchTarget()
                 } else {
-                    Menu {
-                        Button("Save sheet to Photos", systemImage: "square.and.arrow.down") { export() }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
+                    Button(action: export) {
+                        Image(systemName: "square.and.arrow.down")
                             .font(Theme.icon)
                             .touchTarget()
                     }
-                    .accessibilityLabel(String(format: "Roll %d options", roll.index))
+                    .accessibilityLabel(String(format: "Save roll %d to Photos as one picture", roll.index))
                 }
             }
 
@@ -122,12 +208,18 @@ private struct RollSection: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             LazyVGrid(columns: columns, spacing: Theme.Space.medium) {
-                ForEach(roll.frames) { frame in
-                    NavigationLink(value: frame.id) {
-                        FrameImage(frame: frame, maxPixel: 480) { SheetCell(frame: frame, image: $0) }
+                ForEach(shown, id: \.self) { place in
+                    if let frame = places[place] {
+                        NavigationLink(value: frame.id) {
+                            FrameImage(frame: frame, maxPixel: 480) {
+                                SheetCell(frame: frame, image: $0, showsName: largerFrames)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(label(for: frame))
+                    } else {
+                        EmptySlot()
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(label(for: frame))
                 }
             }
         }
@@ -185,10 +277,10 @@ private struct SheetPrint: View {
     let summary: String
     let images: [UUID: UIImage]
 
-    private let columns = Array(repeating: GridItem(.fixed(190), spacing: 10), count: 6)
+    private let columns = Array(repeating: GridItem(.fixed(190), spacing: 10), count: Sheet.wholeRoll)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .firstTextBaseline, spacing: 14) {
                 Text(String(format: "ROLL %02d", roll.index))
                     .font(Theme.mono(26, .bold))
@@ -200,9 +292,9 @@ private struct SheetPrint: View {
                 Spacer(minLength: 14)
                 Wordmark(size: 15)
             }
-            LazyVGrid(columns: columns, spacing: 14) {
+            LazyVGrid(columns: columns, spacing: 18) {
                 ForEach(roll.frames) { frame in
-                    SheetCell(frame: frame, image: images[frame.id])
+                    SheetCell(frame: frame, image: images[frame.id], font: Theme.mono(12, .semibold))
                 }
             }
         }
