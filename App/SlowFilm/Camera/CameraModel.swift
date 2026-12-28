@@ -83,6 +83,9 @@ final class CameraModel {
     private var shotsInHand = 0
     /// True while a photo in hand has, or is about to have, a negative to show.
     private(set) var showsNegative = false
+    /// Makes the small pictures of a new photo. It is separate from the viewfinder's
+    /// and the darkroom's context, so it never waits behind their work.
+    @ObservationIgnored private lazy var stillContext = FilmDeveloper.makeContext()
     /// Set by the viewfinder. Gives the picture it shows now.
     @ObservationIgnored var viewfinderPicture: (() -> CIImage?)?
     /// True while the session restarts on another real camera.
@@ -371,7 +374,7 @@ final class CameraModel {
                     number: store.nextNumber, isFront: lens.isFront,
                     fixedExposure: photo.fixedExposure ? true : nil, mirrored: mirrored ? true : nil,
                     highlightSoftness: photo.highlightSoftness)
-                try store.add(frame, negative: negative.data, thumbnail: photo.thumbnail)
+                try await store.add(frame, negative: negative.data, thumbnail: photo.thumbnail)
                 try await PhotoLibrary.save(photo.heic)
             } catch {
                 notice = error.localizedDescription
@@ -385,7 +388,7 @@ final class CameraModel {
         guard let shown = viewfinderPicture?() else { return }
         showsNegative = true
         let colour = stock.kind != .blackAndWhite
-        let context = film.context
+        let context = stillContext
         Task.detached(priority: .userInitiated) { [weak self] in
             let still = LatentShot.make(id: shot, from: shown, colour: colour, context: context)
             await self?.show(still, of: shot)

@@ -10,13 +10,11 @@ struct CameraScreen: View {
     @State private var isPlaying = false
     @State private var showEye = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Ties the flying picture to the viewfinder it leaves and the thumbnail it lands on.
-    @Namespace private var shotSpace
-    /// The picture on its way from the viewfinder to the thumbnail.
-    @State private var flying: LatentShot?
-    @State private var hasLanded = false
-    /// The negative resting on the thumbnail while the darkroom works.
-    @State private var resting: LatentShot?
+    /// Where a new photo takes off and where it lands, on the screen.
+    @State private var viewfinderFrame = CGRect.zero
+    @State private var thumbnailFrame = CGRect.zero
+    /// How far the finished-roll tag sits above the contact sheet button: its own height and a small gap.
+    @ScaledMetric(relativeTo: .caption2) private var tagLift: CGFloat = 24
 
     var body: some View {
         ZStack {
@@ -30,7 +28,7 @@ struct CameraScreen: View {
                 }
 
                 Viewfinder()
-                    .matchedGeometryEffect(id: ShotPlace.viewfinder, in: shotSpace)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { viewfinderFrame = $0 }
                     .overlay(alignment: .topTrailing) { optionsMenu.padding(Theme.Space.small) }
                     .overlay { statusOverlay }
                     .padding(.horizontal, Theme.Space.small)
@@ -46,20 +44,13 @@ struct CameraScreen: View {
                     .layoutPriority(-1)
             }
 
-            if let flying {
-                FlyingShot(shot: flying, hasLanded: hasLanded)
-                    .matchedGeometryEffect(id: hasLanded ? ShotPlace.thumbnail : ShotPlace.viewfinder,
-                                           in: shotSpace, isSource: false)
-                    .onAppear {
-                        withAnimation(.smooth(duration: 0.55)) { hasLanded = true } completion: { land(flying) }
-                    }
-                    // Each photo is a new picture, so each takes off from the viewfinder.
-                    .id(flying.id)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
+            // Above everything, so the picture passes over the controls on its way.
+            ShotFlight(shot: camera.latent, from: viewfinderFrame, to: thumbnailFrame, reduceMotion: reduceMotion)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                // The exposure game hides the contact sheet button, so there is nowhere to land.
+                .opacity(isPlaying ? 0 : 1)
         }
-        .onChange(of: camera.latent?.id) { shotChanged() }
         .dynamicTypeSize(Theme.cameraTextSizes)
         .task { await camera.start() }
         .onChange(of: scenePhase) { _, phase in
@@ -100,45 +91,6 @@ struct CameraScreen: View {
             .padding(.bottom, Theme.Space.tight)
     }
 
-    // MARK: The new photo
-
-    /// A new photo lifts off the viewfinder. When the darkroom has finished, the negative develops.
-    private func shotChanged() {
-        guard let shot = camera.latent else {
-            // A picture still in the air develops when it lands.
-            if flying == nil { develop() }
-            return
-        }
-        if reduceMotion {
-            // No flight. The negative fades in over the thumbnail.
-            withAnimation(.easeInOut(duration: 0.3)) { resting = shot }
-        } else {
-            // A picture still in the air lands at once, to make way for the new one.
-            if let earlier = flying { resting = earlier }
-            hasLanded = false
-            flying = shot
-        }
-    }
-
-    private func land(_ shot: LatentShot) {
-        // A newer photo may have taken off since.
-        guard flying?.id == shot.id else { return }
-        resting = shot
-        flying = nil
-        guard camera.latent == nil else { return }
-        // The darkroom finished while the picture was in the air.
-        // Let the negative rest for a moment, so the eye sees it before it develops.
-        Task {
-            try? await Task.sleep(for: .seconds(0.35))
-            if resting?.id == shot.id, camera.latent == nil { develop() }
-        }
-    }
-
-    /// The negative gives way to the finished photo underneath, slowly, as a print comes up in a tray.
-    private func develop() {
-        withAnimation(.easeInOut(duration: 0.9)) { resting = nil }
-    }
-
     private var noticeShown: Binding<Bool> {
         Binding(get: { camera.notice != nil }, set: { if !$0 { camera.notice = nil } })
     }
@@ -153,27 +105,39 @@ struct CameraScreen: View {
                         Theme.panel
                         Image(systemName: "film").foregroundStyle(Theme.dim)
                     }
-                    if let resting {
-                        Color.clear
-                            .overlay { Image(uiImage: resting.negative).resizable().scaledToFill() }
-                            .transition(.opacity)
-                            // Without this, a view leaving a stack drops behind the others and seems to vanish at once.
-                            .zIndex(1)
-                    }
-                    // A photo shows its negative while it develops. Anything else in the darkroom shows a spinner.
-                    if camera.developing > 0, !camera.showsNegative, resting == nil, flying == nil {
+                    // A new photo shows its negative here while it develops. See `ShotFlight`.
+                    // Anything else in the darkroom shows a spinner.
+                    if camera.developing > 0, !camera.showsNegative {
                         Theme.scrim
                         ProgressView().tint(Theme.text)
                     }
                 }
                 .frame(width: 52, height: 52)
                 .clipShape(Theme.shape(Theme.Radius.control))
-                .matchedGeometryEffect(id: ShotPlace.thumbnail, in: shotSpace)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { thumbnailFrame = $0 }
                 .overlay {
                     Theme.shape(Theme.Radius.control).strokeBorder(Theme.hairline, lineWidth: 1)
                 }
             }
             .accessibilityLabel(camera.developing > 0 ? "Contact sheet, developing" : "Contact sheet, \(frameCount)")
+            .accessibilityValue(store.finishedRoll.map { "Roll \($0) is finished" } ?? "")
+            .overlay(alignment: .topLeading) {
+                // Waits until the last photo has developed, then stays until the sheet is opened.
+                if let roll = store.finishedRoll, !camera.showsNegative {
+                    // A button of its own, because a button only answers taps inside its own frame.
+                    Button { showRoll = true } label: { RollFinishedTag(roll: roll) }
+                        .fixedSize()
+                        // Lifted clear of the contact sheet button.
+                        .offset(y: -tagLift)
+                        .transition(.scale(scale: 0.8, anchor: .bottomLeading).combined(with: .opacity))
+                        // The contact sheet button already says the roll is finished.
+                        .accessibilityHidden(true)
+                }
+            }
+            .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: store.finishedRoll != nil && !camera.showsNegative)
+            .onChange(of: store.finishedRoll) { _, roll in
+                if let roll { AccessibilityNotification.Announcement("Roll \(roll) is finished").post() }
+            }
 
             Spacer()
             ShutterButton(isBusy: camera.isCapturing || camera.status != .ready) { camera.shoot() }
@@ -267,24 +231,18 @@ struct CameraScreen: View {
     }
 }
 
-private enum ShotPlace: Hashable {
-    case viewfinder, thumbnail
-}
-
-/// The picture just taken, on its way to the contact sheet button. It turns into its negative as it goes.
-private struct FlyingShot: View {
-    let shot: LatentShot
-    let hasLanded: Bool
+/// Says a roll is finished. It sits above the contact sheet button, where the roll can be opened.
+private struct RollFinishedTag: View {
+    let roll: Int
 
     var body: some View {
-        Color.clear
-            .overlay { Image(uiImage: shot.picture).resizable().scaledToFill() }
-            .overlay {
-                // The picture stays itself for the first part of the flight, then turns.
-                Image(uiImage: shot.negative).resizable().scaledToFill()
-                    .opacity(hasLanded ? 1 : 0)
-                    .animation(.easeInOut(duration: 0.3).delay(0.12), value: hasLanded)
-            }
-            .clipShape(Theme.shape(hasLanded ? Theme.Radius.control : Theme.Radius.surface))
+        Text(String(format: "ROLL %02d FINISHED", roll))
+            .font(Theme.edgePrint)
+            .foregroundStyle(Theme.ink)
+            .lineLimit(1)
+            .padding(.horizontal, Theme.Space.tight)
+            .padding(.vertical, 3)
+            .background(Theme.accent, in: Theme.shape(Theme.Radius.small))
+            .accessibilityHidden(true)
     }
 }

@@ -82,6 +82,10 @@ struct Roll: Identifiable {
 @Observable
 final class FrameStore {
     private(set) var frames: [Frame] = []
+    /// A roll whose last frame has been taken, and whose contact sheet has not been opened since.
+    /// Counted from 1. It is saved, so the moment is not lost if the app closes first.
+    private(set) var finishedRoll: Int?
+    private static let finishedRollKey = "finishedRoll"
 
     private let folder: URL
     private var indexURL: URL { folder.appendingPathComponent("index.json") }
@@ -100,6 +104,14 @@ final class FrameStore {
             frames = saved
         }
         numberOlderFrames()
+        let finished = UserDefaults.standard.integer(forKey: Self.finishedRollKey)
+        if finished > 0, frames.contains(where: { $0.number == finished * Roll.length }) { finishedRoll = finished }
+    }
+
+    /// Call when the finished roll's contact sheet has been shown.
+    func markFinishedRollSeen() {
+        finishedRoll = nil
+        UserDefaults.standard.removeObject(forKey: Self.finishedRollKey)
     }
 
     /// Frames saved before rolls existed have no number. Number them in the order they were taken.
@@ -138,11 +150,25 @@ final class FrameStore {
 
     func frame(_ id: UUID) -> Frame? { frames.first { $0.id == id } }
 
-    func add(_ frame: Frame, negative: Data, thumbnail: Data) throws {
-        try negative.write(to: negativeURL(frame), options: .atomic)
-        try thumbnail.write(to: thumbnailURL(frame), options: .atomic)
+    func add(_ frame: Frame, negative: Data, thumbnail: Data) async throws {
+        let negativeURL = negativeURL(frame)
+        let thumbnailURL = thumbnailURL(frame)
+        // A RAW negative is tens of megabytes. Writing it on the main thread would freeze the screen.
+        try await Task.detached(priority: .userInitiated) {
+            try negative.write(to: negativeURL, options: .atomic)
+            try thumbnail.write(to: thumbnailURL, options: .atomic)
+        }.value
+        // The frame gets its number here, as it joins the roll.
+        // So 2 photos that develop at the same time never share a number.
+        var frame = frame
+        frame.number = nextNumber
         frames.insert(frame, at: 0)
         saveIndex()
+        if let number = frame.number, number % Roll.length == 0 {
+            // The last frame of a roll.
+            finishedRoll = number / Roll.length
+            UserDefaults.standard.set(number / Roll.length, forKey: Self.finishedRollKey)
+        }
     }
 
     /// Records a new development of a frame that is already on the roll.

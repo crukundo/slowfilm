@@ -35,6 +35,10 @@ private struct SheetCell: View {
     var font = Theme.edgePrint
     /// Set on a contact sheet, so the frame's screen can grow out of this picture.
     var zoom: Namespace.ID?
+    /// Set while a finished roll develops. True shows the negative, false fades it away. Nil at other times.
+    var showsNegative: Bool?
+    /// How long this frame waits before it develops, so the roll develops as a wave.
+    var developDelay = 0.0
 
     var body: some View {
         VStack(spacing: Theme.Space.tight) {
@@ -46,6 +50,13 @@ private struct SheetCell: View {
                         Image(uiImage: image)
                             .resizable()
                             .scaledToFit()
+                            .overlay {
+                                if let showsNegative {
+                                    negative(of: image)
+                                        .opacity(showsNegative ? 1 : 0)
+                                        .animation(.easeInOut(duration: 0.7).delay(developDelay), value: showsNegative)
+                                }
+                            }
                     } else {
                         Theme.panel
                     }
@@ -66,6 +77,18 @@ private struct SheetCell: View {
             .lineLimit(1)
             .foregroundStyle(Theme.accent)
         }
+    }
+
+    /// The picture as a negative: dark where the scene was bright, and low in contrast.
+    /// Colour stocks have an orange base. It matches the negative a new photo shows on the camera screen.
+    private func negative(of image: UIImage) -> some View {
+        let colour = frame.stock.kind != .blackAndWhite
+        return Image(uiImage: image)
+            .resizable()
+            .scaledToFit()
+            .colorInvert()
+            .contrast(0.8)
+            .colorMultiply(colour ? Color(red: 1, green: 0.60, blue: 0.36) : Color(red: 0.95, green: 0.96, blue: 1))
     }
 }
 
@@ -100,6 +123,14 @@ struct ContactSheetScreen: View {
     @Namespace private var zoom
     /// The frame last shown on the frame screen, which may not be the one that was tapped.
     @State private var lastViewed: UUID?
+    /// A roll that has just been finished. Its frames start as negatives and develop as a wave.
+    @State private var momentRoll: Int?
+    @State private var momentDeveloped = false
+    /// The moment shows the whole roll, whichever size was last chosen.
+    @State private var wholeRollForMoment = false
+
+    /// Whether the sheets show larger frames now.
+    private var showsLarger: Bool { largerFrames && !wholeRollForMoment }
 
     var body: some View {
         NavigationStack {
@@ -112,7 +143,10 @@ struct ContactSheetScreen: View {
                         ScrollView {
                             LazyVStack(alignment: .leading, spacing: Theme.Space.section) {
                                 ForEach(store.rolls) { roll in
-                                    RollSection(roll: roll, largerFrames: largerFrames, zoom: zoom) { exportNote = $0 }
+                                    RollSection(roll: roll, largerFrames: showsLarger, zoom: zoom,
+                                                showsNegatives: roll.index == momentRoll ? !momentDeveloped : nil) {
+                                        exportNote = $0
+                                    }
                                 }
                             }
                             .padding(.horizontal, Theme.Space.medium)
@@ -125,6 +159,25 @@ struct ContactSheetScreen: View {
                                 if pinch.magnification < 0.83 { show(larger: false) }
                             }
                         )
+                        .onAppear {
+                            // Set before the first frame is drawn, so the roll opens as negatives.
+                            guard let roll = store.finishedRoll else { return }
+                            store.markFinishedRollSeen()
+                            guard store.rolls.contains(where: { $0.index == roll }) else { return }
+                            momentRoll = roll
+                            wholeRollForMoment = true
+                        }
+                        .task {
+                            guard let roll = momentRoll else { return }
+                            sheet.scrollTo(roll, anchor: .top)
+                            // Time for the sheet to rise and the negatives to be seen.
+                            try? await Task.sleep(for: .seconds(1.1))
+                            UINotificationFeedbackGenerator().notificationOccurred(.success)
+                            momentDeveloped = true
+                            // Long enough for the last frame of the wave to finish.
+                            try? await Task.sleep(for: .seconds(2.5))
+                            momentRoll = nil
+                        }
                         .onChange(of: lastViewed) { _, frame in
                             // Keep that frame on the sheet in view, so its screen has somewhere to shrink back to.
                             if let frame { sheet.scrollTo(frame, anchor: .center) }
@@ -141,10 +194,10 @@ struct ContactSheetScreen: View {
             .toolbar {
                 if !store.frames.isEmpty {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button { show(larger: !largerFrames) } label: {
-                            Image(systemName: largerFrames ? "minus.magnifyingglass" : "plus.magnifyingglass")
+                        Button { show(larger: !showsLarger) } label: {
+                            Image(systemName: showsLarger ? "minus.magnifyingglass" : "plus.magnifyingglass")
                         }
-                        .accessibilityLabel(largerFrames ? "Show the whole roll" : "Show larger frames")
+                        .accessibilityLabel(showsLarger ? "Show the whole roll" : "Show larger frames")
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -162,8 +215,11 @@ struct ContactSheetScreen: View {
     }
 
     private func show(larger: Bool) {
-        guard larger != largerFrames else { return }
-        withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { largerFrames = larger }
+        guard larger != showsLarger else { return }
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) {
+            largerFrames = larger
+            wholeRollForMoment = false
+        }
     }
 }
 
@@ -171,9 +227,12 @@ private struct RollSection: View {
     let roll: Roll
     let largerFrames: Bool
     let zoom: Namespace.ID
+    /// Set while this roll's finished moment plays. True shows negatives, false develops them.
+    var showsNegatives: Bool?
     let report: (String) -> Void
     @Environment(FrameStore.self) private var store
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isExporting = false
 
     private var columns: [GridItem] {
@@ -228,7 +287,8 @@ private struct RollSection: View {
                     if let frame = places[place] {
                         NavigationLink(value: frame.id) {
                             FrameImage(frame: frame, maxPixel: 480) {
-                                SheetCell(frame: frame, image: $0, showsName: largerFrames, zoom: zoom)
+                                SheetCell(frame: frame, image: $0, showsName: largerFrames, zoom: zoom,
+                                          showsNegative: showsNegatives, developDelay: delay(for: place))
                             }
                         }
                         .buttonStyle(.plain)
@@ -251,6 +311,15 @@ private struct RollSection: View {
         }
         if !roll.habits.isEmpty { parts.append("mostly \(roll.habits)") }
         return parts.joined(separator: " · ")
+    }
+
+    /// The wave runs from the top left corner of the sheet to the bottom right.
+    /// With reduced motion every frame develops together.
+    private func delay(for place: Int) -> Double {
+        guard !reduceMotion else { return 0 }
+        let row = place / Sheet.wholeRoll
+        let column = place % Sheet.wholeRoll
+        return Double(row + column) * 0.09
     }
 
     private func label(for frame: Frame) -> String {
