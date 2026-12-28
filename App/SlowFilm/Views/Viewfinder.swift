@@ -120,6 +120,7 @@ private struct LiveView: UIViewRepresentable {
             // The system can only say which way up a camera is once the view is on screen.
             view.onJoinWindow = { [weak camera] in camera?.session.alignLiveView() }
         }
+        camera.viewfinderPicture = { [weak view] in view?.picture }
         view.look = look
         return view
     }
@@ -172,6 +173,8 @@ final class LiveFilmView: MTKView, MTKViewDelegate {
     // Animated values. Only touched while drawing, on the main thread.
     private var cover = 0.0
     private var shownZoom: Double?
+    /// The picture last drawn, before any cover. A still is made from it.
+    private var shown: CIImage?
     private var lastDraw: CFTimeInterval = 0
 
     init(developer: FilmDeveloper) {
@@ -323,6 +326,8 @@ final class LiveFilmView: MTKView, MTKViewDelegate {
             image = developer.develop(developer.liveSource(image), stock: look.stock, settings: settings)
         }
 
+        shown = image.cropped(to: bounds)
+
         if cover > 0 {
             // Soften and dim the last frame while the next camera starts.
             image = image.clampedToExtent()
@@ -340,4 +345,7 @@ final class LiveFilmView: MTKView, MTKViewDelegate {
         commandBuffer.present(drawable)
         commandBuffer.commit()
     }
+
+    /// The picture the view shows now. Call on the main thread.
+    var picture: CIImage? { shown }
 }

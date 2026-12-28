@@ -59,6 +59,7 @@ The project file is generated from `App/project.yml`. After adding or removing s
 - rolls off bright areas, such as a window behind the subject, to the level the viewfinder showed
 - captures Bayer RAW, with ProRAW as an option
 - develops each frame through the chosen stock and saves it to Photos
+- shows each new photo as a negative on the contact sheet button, until the photo is developed
 - keeps every negative, so you can develop a frame again in another stock
 - lets you swipe from frame to frame, with each frame's lens, ISO, shutter, aperture and light level under the photo
 - lays frames out as contact sheets, 36 to a roll, in the order you shot them

@@ -9,6 +9,14 @@ struct CameraScreen: View {
     /// The exposure game hides the meter and replaces the controls.
     @State private var isPlaying = false
     @State private var showEye = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Ties the flying picture to the viewfinder it leaves and the thumbnail it lands on.
+    @Namespace private var shotSpace
+    /// The picture on its way from the viewfinder to the thumbnail.
+    @State private var flying: LatentShot?
+    @State private var hasLanded = false
+    /// The negative resting on the thumbnail while the darkroom works.
+    @State private var resting: LatentShot?
 
     var body: some View {
         ZStack {
@@ -22,6 +30,7 @@ struct CameraScreen: View {
                 }
 
                 Viewfinder()
+                    .matchedGeometryEffect(id: ShotPlace.viewfinder, in: shotSpace)
                     .overlay(alignment: .topTrailing) { optionsMenu.padding(Theme.Space.small) }
                     .overlay { statusOverlay }
                     .padding(.horizontal, Theme.Space.small)
@@ -36,7 +45,21 @@ struct CameraScreen: View {
                     // The viewfinder takes the space it needs first. The controls take what is left.
                     .layoutPriority(-1)
             }
+
+            if let flying {
+                FlyingShot(shot: flying, hasLanded: hasLanded)
+                    .matchedGeometryEffect(id: hasLanded ? ShotPlace.thumbnail : ShotPlace.viewfinder,
+                                           in: shotSpace, isSource: false)
+                    .onAppear {
+                        withAnimation(.smooth(duration: 0.55)) { hasLanded = true } completion: { land(flying) }
+                    }
+                    // Each photo is a new picture, so each takes off from the viewfinder.
+                    .id(flying.id)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
         }
+        .onChange(of: camera.latent?.id) { shotChanged() }
         .dynamicTypeSize(Theme.cameraTextSizes)
         .task { await camera.start() }
         .onChange(of: scenePhase) { _, phase in
@@ -77,6 +100,45 @@ struct CameraScreen: View {
             .padding(.bottom, Theme.Space.tight)
     }
 
+    // MARK: The new photo
+
+    /// A new photo lifts off the viewfinder. When the darkroom has finished, the negative develops.
+    private func shotChanged() {
+        guard let shot = camera.latent else {
+            // A picture still in the air develops when it lands.
+            if flying == nil { develop() }
+            return
+        }
+        if reduceMotion {
+            // No flight. The negative fades in over the thumbnail.
+            withAnimation(.easeInOut(duration: 0.3)) { resting = shot }
+        } else {
+            // A picture still in the air lands at once, to make way for the new one.
+            if let earlier = flying { resting = earlier }
+            hasLanded = false
+            flying = shot
+        }
+    }
+
+    private func land(_ shot: LatentShot) {
+        // A newer photo may have taken off since.
+        guard flying?.id == shot.id else { return }
+        resting = shot
+        flying = nil
+        guard camera.latent == nil else { return }
+        // The darkroom finished while the picture was in the air.
+        // Let the negative rest for a moment, so the eye sees it before it develops.
+        Task {
+            try? await Task.sleep(for: .seconds(0.35))
+            if resting?.id == shot.id, camera.latent == nil { develop() }
+        }
+    }
+
+    /// The negative gives way to the finished photo underneath, slowly, as a print comes up in a tray.
+    private func develop() {
+        withAnimation(.easeInOut(duration: 0.9)) { resting = nil }
+    }
+
     private var noticeShown: Binding<Bool> {
         Binding(get: { camera.notice != nil }, set: { if !$0 { camera.notice = nil } })
     }
@@ -91,13 +153,22 @@ struct CameraScreen: View {
                         Theme.panel
                         Image(systemName: "film").foregroundStyle(Theme.dim)
                     }
-                    if camera.developing > 0 {
+                    if let resting {
+                        Color.clear
+                            .overlay { Image(uiImage: resting.negative).resizable().scaledToFill() }
+                            .transition(.opacity)
+                            // Without this, a view leaving a stack drops behind the others and seems to vanish at once.
+                            .zIndex(1)
+                    }
+                    // A photo shows its negative while it develops. Anything else in the darkroom shows a spinner.
+                    if camera.developing > 0, !camera.showsNegative, resting == nil, flying == nil {
                         Theme.scrim
                         ProgressView().tint(Theme.text)
                     }
                 }
                 .frame(width: 52, height: 52)
                 .clipShape(Theme.shape(Theme.Radius.control))
+                .matchedGeometryEffect(id: ShotPlace.thumbnail, in: shotSpace)
                 .overlay {
                     Theme.shape(Theme.Radius.control).strokeBorder(Theme.hairline, lineWidth: 1)
                 }
@@ -193,5 +264,27 @@ struct CameraScreen: View {
             .padding(Theme.Space.wide)
         }
         .clipShape(Theme.shape(Theme.Radius.surface))
+    }
+}
+
+private enum ShotPlace: Hashable {
+    case viewfinder, thumbnail
+}
+
+/// The picture just taken, on its way to the contact sheet button. It turns into its negative as it goes.
+private struct FlyingShot: View {
+    let shot: LatentShot
+    let hasLanded: Bool
+
+    var body: some View {
+        Color.clear
+            .overlay { Image(uiImage: shot.picture).resizable().scaledToFill() }
+            .overlay {
+                // The picture stays itself for the first part of the flight, then turns.
+                Image(uiImage: shot.negative).resizable().scaledToFill()
+                    .opacity(hasLanded ? 1 : 0)
+                    .animation(.easeInOut(duration: 0.3).delay(0.12), value: hasLanded)
+            }
+            .clipShape(Theme.shape(hasLanded ? Theme.Radius.control : Theme.Radius.surface))
     }
 }

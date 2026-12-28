@@ -5,6 +5,47 @@ import Metal
 import Observation
 import UIKit
 
+/// A photo between the shutter and the end of the darkroom.
+struct LatentShot: Equatable {
+    let id: Int
+    /// What the viewfinder showed when the shutter fired.
+    let picture: UIImage
+    /// The same picture as a negative.
+    let negative: UIImage
+
+    /// Makes the 2 small pictures from what the viewfinder showed. Safe to call off the main thread.
+    nonisolated static func make(id: Int, from shown: CIImage, colour: Bool, context: CIContext) -> LatentShot? {
+        let extent = shown.extent
+        guard extent.width >= 1, extent.height >= 1, !extent.isInfinite else { return nil }
+        let scale = min(1, 720 / max(extent.width, extent.height))
+        let picture = shown
+            .transformed(by: CGAffineTransform(translationX: -extent.minX, y: -extent.minY))
+            .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        let space = FilmDeveloper.outputSpace
+        guard let first = context.createCGImage(picture, from: picture.extent, format: .RGBA8, colorSpace: space) else {
+            return nil
+        }
+
+        // A negative is dark where the scene was bright, and low in contrast.
+        // Colour negatives also have an orange base. The sum is done on screen values, not light values.
+        // It starts from the finished picture, so the film maths runs once.
+        let base: [Double] = colour ? [1, 0.60, 0.36] : [0.95, 0.96, 1]
+        let negative = CIImage(cgImage: first)
+            .applyingFilter("CILinearToSRGBToneCurve")
+            .applyingFilter("CIColorMatrix", parameters: [
+                "inputRVector": CIVector(x: -0.80 * base[0], y: 0, z: 0, w: 0),
+                "inputGVector": CIVector(x: 0, y: -0.80 * base[1], z: 0, w: 0),
+                "inputBVector": CIVector(x: 0, y: 0, z: -0.80 * base[2], w: 0),
+                "inputBiasVector": CIVector(x: 0.92 * base[0], y: 0.92 * base[1], z: 0.92 * base[2], w: 0),
+            ])
+            .applyingFilter("CISRGBToneCurveToLinear")
+        guard let second = context.createCGImage(negative, from: negative.extent, format: .RGBA8, colorSpace: space) else {
+            return nil
+        }
+        return LatentShot(id: id, picture: UIImage(cgImage: first), negative: UIImage(cgImage: second))
+    }
+}
+
 /// The camera as the screens see it: lenses, film, exposure and the shutter.
 @MainActor
 @Observable
@@ -36,6 +77,14 @@ final class CameraModel {
     private(set) var developing = 0
     /// Goes up by 1 for each photo, so the viewfinder can blink.
     private(set) var shutterCount = 0
+    /// The newest photo still in the darkroom. The camera screen shows its negative until the photo is ready.
+    private(set) var latent: LatentShot?
+    /// Photos between the shutter and the end of the darkroom.
+    private var shotsInHand = 0
+    /// True while a photo in hand has, or is about to have, a negative to show.
+    private(set) var showsNegative = false
+    /// Set by the viewfinder. Gives the picture it shows now.
+    @ObservationIgnored var viewfinderPicture: (() -> CIImage?)?
     /// True while the session restarts on another real camera.
     private(set) var isSwitchingCamera = false
     private(set) var proRAW: Bool
@@ -269,6 +318,8 @@ final class CameraModel {
         guard status == .ready, !isCapturing, !isSwitchingCamera, let lens else { return }
         isCapturing = true
         shutterCount += 1
+        shotsInHand += 1
+        keepStill(of: shutterCount)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
 
         // Fix the choices now. The photographer may change them while this frame develops.
@@ -280,6 +331,14 @@ final class CameraModel {
         let mirrored = lens.isFront && mirrorSelfies
 
         Task {
+            // The negative leaves the screen when the last photo in hand is ready, or has failed.
+            defer {
+                shotsInHand -= 1
+                if shotsInHand == 0 {
+                    latent = nil
+                    showsNegative = false
+                }
+            }
             let negative: CapturedNegative
             do {
                 negative = try await captureNegative()
@@ -317,6 +376,30 @@ final class CameraModel {
             } catch {
                 notice = error.localizedDescription
             }
+        }
+    }
+
+    /// Keeps what the viewfinder shows now, as the picture of this photo while it develops.
+    /// The pictures are made off the main thread, so the shutter never waits for them.
+    private func keepStill(of shot: Int) {
+        guard let shown = viewfinderPicture?() else { return }
+        showsNegative = true
+        let colour = stock.kind != .blackAndWhite
+        let context = film.context
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let still = LatentShot.make(id: shot, from: shown, colour: colour, context: context)
+            await self?.show(still, of: shot)
+        }
+    }
+
+    private func show(_ still: LatentShot?, of shot: Int) {
+        // Too late if the photo is already developed, or a newer photo has been taken.
+        guard shotsInHand > 0, shot == shutterCount else { return }
+        if let still {
+            latent = still
+        } else if latent == nil {
+            // No picture could be made. The contact sheet button shows a spinner instead.
+            showsNegative = false
         }
     }
 
