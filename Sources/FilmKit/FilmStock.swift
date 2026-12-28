@@ -97,7 +97,9 @@ public struct FilmStock: Codable, Hashable, Identifiable {
     public var name: String
     public var iso: Int
     public var kind: Kind
-    /// What the stock looks like and when to use it.
+    /// 1 short line for the camera screen: the look, then when to pick it.
+    public var summary: String
+    /// The full description. Each claim about the look is checked against a developed test chart.
     public var note: String
     public var tone = Tone()
     public var colour = Colour()
@@ -108,20 +110,21 @@ public struct FilmStock: Codable, Hashable, Identifiable {
     /// Lens vignette, from 0 to about 1.
     public var vignette: Double = 0
 
-    public init(id: String, name: String, iso: Int, kind: Kind, note: String) {
+    public init(id: String, name: String, iso: Int, kind: Kind, summary: String = "", note: String) {
         self.id = id
         self.name = name
         self.iso = iso
         self.kind = kind
+        self.summary = summary
         self.note = note
     }
 
     /// Builds a stock from a base and a closure that adjusts it.
     public static func make(
-        _ id: String, _ name: String, iso: Int, _ kind: Kind, _ note: String,
+        _ id: String, _ name: String, iso: Int, _ kind: Kind, _ summary: String, _ note: String,
         _ configure: (inout FilmStock) -> Void
     ) -> FilmStock {
-        var stock = FilmStock(id: id, name: name, iso: iso, kind: kind, note: note)
+        var stock = FilmStock(id: id, name: name, iso: iso, kind: kind, summary: summary, note: note)
         configure(&stock)
         return stock
     }

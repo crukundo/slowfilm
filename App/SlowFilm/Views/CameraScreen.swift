@@ -59,10 +59,13 @@ struct CameraScreen: View {
         // The labels carry their own margin above and below.
         FilmPicker(selection: camera.stock) { camera.select($0) }
 
-        Text(camera.stock.note)
+        // The viewfinder shows the look. This line says when to pick the film.
+        // The frame screen has the full description.
+        Text(camera.stock.summary)
             .font(Theme.caption)
             .foregroundStyle(Theme.dim)
-            .lineLimit(2, reservesSpace: true)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
             .multilineTextAlignment(.center)
             .padding(.horizontal, Theme.Space.wide)
             .padding(.top, Theme.Space.tight)
