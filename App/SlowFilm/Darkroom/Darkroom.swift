@@ -43,7 +43,6 @@ actor Darkroom {
     func develop(negative: Data, isRAW: Bool, stock: FilmStock, zoom: Double, exposure: Double,
                  metered: Bool = true, highlightSoftness: Double? = nil,
                  matching viewfinder: ViewfinderReading? = nil, mirrored: Bool = false,
-                 finish: Finish = Finish(), date: Date = Date(),
                  seed: UInt32, focalLength: Int, maxLongEdge: Double? = nil) throws -> DevelopedPhoto {
         // Decode a little larger than asked, so the crop still fills the preview.
         var source = try developer.load(data: negative, isRAW: isRAW, maxLongEdge: maxLongEdge.map { $0 * zoom })
@@ -55,9 +54,6 @@ actor Darkroom {
         settings.autoExposure = metered
         settings.seed = seed
         settings.highlightSoftness = highlightSoftness
-        settings.finish = finish
-        // The stamp shows the day the photo was taken, however often it is developed again.
-        if finish.dateStamp { settings.dateStamp = DateStamp.text(for: date) }
         // A new frame takes its brightness from the viewfinder, so the photo
         // matches what the photographer saw. The meter is the fallback.
         if let viewfinder, let stops = FilmDeveloper.matchStops(reference: viewfinder.tones, source: source.metering.tones) {
@@ -82,16 +78,6 @@ actor Darkroom {
             throw DarkroomError.thumbnailFailed
         }
         return jpeg
-    }
-
-    /// A picture with its border cut away, for a contact sheet. A sheet shows the film, not the print.
-    static func trimmed(_ image: UIImage, of border: Finish.Border?) -> UIImage {
-        guard let border, border != .none, let whole = image.cgImage else { return image }
-        let size = CGSize(width: whole.width, height: whole.height)
-        let width = Finish.Border.width(within: size)
-        let picture = CGRect(origin: .zero, size: size).insetBy(dx: width, dy: width)
-        guard picture.width > 0, picture.height > 0, let cut = whole.cropping(to: picture) else { return image }
-        return UIImage(cgImage: cut, scale: image.scale, orientation: image.imageOrientation)
     }
 
     static func downsample(data: Data, maxPixel: Int) -> UIImage? {

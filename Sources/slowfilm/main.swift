@@ -15,12 +15,9 @@ slowfilm: develop photos through film stocks
 
   slowfilm develop <photo> [--stock <id>] [--out <file>] [--ev <stops>]
                     [--max <pixels>] [--grain <x>] [--halation <x>] [--seed <n>] [--no-meter]
-                    [--highlights <softness>] [--leak] [--date] [--border white|black]
+                    [--highlights <softness>]
       Develop one photo. The output type follows the file extension (heic, jpg, png, tif).
       --highlights compresses bright areas. Try 0.5 for a gentle roll-off and 0.1 for a firm one.
-      --leak adds a light leak. Its place follows --seed.
-      --date stamps today's date in the corner.
-      --border adds a white or black border.
 
   slowfilm sheet <photo> [--out <file>] [--tile <pixels>] [--ev <stops>]
       Make a contact sheet of the photo in every stock.
@@ -69,7 +66,7 @@ func stops(_ gain: Double) -> String { String(format: "%+.2f", log2(gain)) }
 
 let arguments = Array(CommandLine.arguments.dropFirst())
 guard let command = arguments.first else { print(usage); exit(0) }
-let (positional, options) = parse(Array(arguments.dropFirst()), flags: ["no-meter", "leak", "date"])
+let (positional, options) = parse(Array(arguments.dropFirst()), flags: ["no-meter"])
 let developer = FilmDeveloper()
 
 func settings() -> DevelopSettings {
@@ -80,12 +77,6 @@ func settings() -> DevelopSettings {
     settings.seed = UInt32(options["seed"] ?? "") ?? 1
     settings.autoExposure = options["no-meter"] == nil
     settings.highlightSoftness = Double(options["highlights"] ?? "")
-    settings.finish.lightLeak = options["leak"] != nil
-    settings.finish.border = Finish.Border(rawValue: options["border"] ?? "") ?? .none
-    if options["date"] != nil {
-        settings.finish.dateStamp = true
-        settings.dateStamp = DateStamp.text(for: Date())
-    }
     return settings
 }
 

@@ -45,33 +45,6 @@ enum Kernels {
         return float4(s.rgb / (f * f), s.a);
     }
 
-    // A light leak: a soft patch of stray light, added to scene light.
-    // `axis` points into the frame. Red reaches furthest, then green, then blue.
-    // That gives a pale, hot middle, an orange body and a red fringe.
-    // `wave` is the count and the phase of the faint streaks that run into the frame.
-    [[stitchable]] float4 nkLeak(coreimage::sample_t s, float2 center, float2 axis, float2 invRadii, float3 tint, float strength, float2 wave, coreimage::destination dest) {
-        float2 d = dest.coord() - center;
-        float u = dot(d, axis) * invRadii.x;
-        float v = dot(d, float2(-axis.y, axis.x)) * invRadii.y;
-        float q = u * u + v * v;
-        float3 e = exp(-q * float3(1.0, 2.1, 4.4));
-        float streak = 0.78 + 0.22 * sin(v * wave.x + wave.y) * sin(v * wave.x * 0.37 + wave.y * 1.7);
-        return float4(s.rgb + (strength * streak) * (tint * e + 0.18 * e.b), s.a);
-    }
-
-    // Burns a mask into scene light, as the lamps of a date stamp do. `glow` is a soft copy of the mask.
-    [[stitchable]] float4 nkBurn(coreimage::sample_t s, coreimage::sample_t mask, coreimage::sample_t glow, float3 tint, float strength) {
-        float e = mask.r + 0.3 * glow.r;
-        return float4(s.rgb + tint * (strength * e), s.a);
-    }
-
-    // A border: paper outside `picture`, the photo inside it. `picture` is x, y, width and height.
-    [[stitchable]] float4 nkBorder(coreimage::sample_t s, float4 picture, float3 paper, coreimage::destination dest) {
-        float2 p = dest.coord();
-        bool inside = p.x >= picture.x && p.y >= picture.y && p.x < picture.x + picture.z && p.y < picture.y + picture.w;
-        return inside ? float4(s.rgb, 1.0) : float4(paper, 1.0);
-    }
-
     // Light bright enough to pass through the emulsion and bounce off the film base.
     [[stitchable]] float4 nkHighlights(coreimage::sample_t s, float threshold) {
         float3 v = max(s.rgb - threshold, float3(0.0));

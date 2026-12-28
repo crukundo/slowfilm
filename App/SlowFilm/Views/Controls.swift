@@ -16,24 +16,6 @@ enum Format {
         abs(stops) < 0.01 ? "0.0" : String(format: "%+.1f", stops)
     }
 
-    /// A finish in words, such as "light leak, white border". Empty when the photo has none.
-    static func finish(_ finish: Finish?) -> String {
-        guard let finish else { return "" }
-        var parts: [String] = []
-        if finish.lightLeak { parts.append("light leak") }
-        if finish.border != .none { parts.append("\(border(finish.border).lowercased()) border") }
-        if finish.dateStamp { parts.append("date stamp") }
-        return parts.joined(separator: ", ")
-    }
-
-    static func border(_ border: Finish.Border) -> String {
-        switch border {
-        case .none: return "None"
-        case .white: return "White"
-        case .black: return "Black"
-        }
-    }
-
     // What VoiceOver says. The printed forms are abbreviations: it reads "1/250" as a sum, and stumbles on "ƒ".
 
     static func spokenShutter(_ seconds: Double) -> String {
@@ -237,15 +219,13 @@ private struct PressScale: ButtonStyle {
 struct FrameImage<Content: View>: View {
     let frame: Frame
     let maxPixel: Int
-    /// Cuts a border away. Each size is used either with its border or without, never both.
-    var trimsBorder = false
     @ViewBuilder let content: (UIImage?) -> Content
     @Environment(FrameStore.self) private var store
     @State private var image: UIImage?
 
     var body: some View {
         content(image)
-            .task(id: "\(frame.id)-\(frame.stockID)-\(Format.finish(frame.finish))") { await load() }
+            .task(id: "\(frame.id)-\(frame.stockID)") { await load() }
     }
 
     private func load() async {
@@ -256,9 +236,8 @@ struct FrameImage<Content: View>: View {
         let url = store.thumbnailURL(frame)
         let id = frame.id
         let maxPixel = maxPixel
-        let border = trimsBorder ? frame.finish?.border : nil
         let loaded = await Task.detached(priority: .userInitiated) {
-            Darkroom.downsample(url: url, maxPixel: maxPixel).map { Darkroom.trimmed($0, of: border) }
+            Darkroom.downsample(url: url, maxPixel: maxPixel)
         }.value
         if let loaded {
             ThumbnailCache.shared.store(loaded, id: id, maxPixel: maxPixel)
@@ -273,7 +252,7 @@ struct FrameThumbnail: View {
     let maxPixel: Int
 
     var body: some View {
-        FrameImage(frame: frame, maxPixel: maxPixel, trimsBorder: true) { image in
+        FrameImage(frame: frame, maxPixel: maxPixel) { image in
             ZStack {
                 Theme.panel
                 if let image {

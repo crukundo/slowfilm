@@ -18,10 +18,6 @@ public struct DevelopSettings {
     /// Compresses light brighter than `FilmDeveloper.highlightKnee`.
     /// Smaller values compress harder. Nil leaves highlights alone.
     public var highlightSoftness: Double?
-    /// A light leak, a border and a date stamp. The leak's place follows `seed`.
-    public var finish = Finish()
-    /// The digits of the date stamp, from `DateStamp.text(for:)`. Used when `finish.dateStamp` is true.
-    public var dateStamp: String?
 
     public init() {}
 }
@@ -90,11 +86,9 @@ public enum FilmError: Error, CustomStringConvertible {
 ///
 /// Order of work, matching what happens to real film:
 /// 1. exposure, then lens vignette
-/// 2. stray light: a light leak and a date stamp, when asked for
-/// 3. halation and diffusion, on scene light
-/// 4. the stock's colour and tone response
-/// 5. grain
-/// 6. a border, when asked for
+/// 2. halation and diffusion, on scene light
+/// 3. the stock's colour and tone response
+/// 4. grain
 public final class FilmDeveloper {
     public static let workingSpace = CGColorSpace(name: CGColorSpace.extendedLinearDisplayP3)!
     public static let outputSpace = CGColorSpace(name: CGColorSpace.displayP3)!
@@ -373,25 +367,7 @@ public final class FilmDeveloper {
             image = Kernels.apply("nkVignette", extent: extent, [image, centre, invRadius, stock.vignette])
         }
 
-        // 2. Stray light. It reaches the film before development, so the stock colours it.
-        if settings.finish.lightLeak {
-            let side = Double(min(extent.width, extent.height))
-            for leak in LightLeak.make(seed: settings.seed) {
-                let centre = CIVector(x: extent.minX + leak.centre.x * extent.width,
-                                      y: extent.minY + leak.centre.y * extent.height)
-                image = Kernels.apply("nkLeak", extent: extent, [
-                    image, centre, CIVector(x: leak.axis.dx, y: leak.axis.dy),
-                    CIVector(x: 1 / (leak.reach * side), y: 1 / (leak.run * side)),
-                    CIVector(x: leak.tint.x, y: leak.tint.y, z: leak.tint.z), leak.strength,
-                    CIVector(x: leak.wave.dx, y: leak.wave.dy),
-                ])
-            }
-        }
-        if settings.finish.dateStamp, let text = settings.dateStamp {
-            image = stamp(text, on: image, extent: extent)
-        }
-
-        // 3. Halation and diffusion.
+        // 2. Halation and diffusion.
         let halation = stock.halation.strength * settings.halation
         if halation > 0 {
             let sigma = stock.halation.radius * pixelsPerMicron
@@ -406,7 +382,7 @@ public final class FilmDeveloper {
             image = Kernels.apply("nkBloom", extent: extent, [image, soft, stock.bloom])
         }
 
-        // 4. Film response.
+        // 3. Film response.
         let lut = table(for: stock)
         let shaped = Kernels.apply("nkShaper", extent: extent, [image, FilmLUT.shaperLow, FilmLUT.shaperHigh])
         let cube = CIFilter.colorCube()
@@ -415,7 +391,7 @@ public final class FilmDeveloper {
         cube.inputImage = shaped
         image = (cube.outputImage ?? shaped).cropped(to: extent)
 
-        // 5. Grain.
+        // 4. Grain.
         let amount = stock.grain.amount * settings.grain
         if amount > 0 {
             let sigma = stock.grain.size * pixelsPerMicron
@@ -427,40 +403,7 @@ public final class FilmDeveloper {
                 image, fine.image, coarse.image, amount, stock.grain.chroma, fine.gain, coarse.gain,
             ])
         }
-
-        // 6. Border. It is paper, not film, so it has no grain.
-        if let paper = settings.finish.border.colour {
-            let width = Finish.Border.width(around: extent.size)
-            let whole = CGRect(x: 0, y: 0, width: extent.width + 2 * width, height: extent.height + 2 * width)
-            let picture = CGRect(x: width, y: width, width: extent.width, height: extent.height)
-            // The paper's colour as linear light, which is what the kernels work in.
-            func linear(_ value: Double) -> Double {
-                value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
-            }
-            // The kernel decides pixel by pixel what is paper. Core Image can draw the
-            // steps above past the picture's edge, so a plain composite would let them show.
-            let moved = image.transformed(by: CGAffineTransform(translationX: width - extent.minX, y: width - extent.minY))
-            image = Kernels.apply("nkBorder", extent: whole, [
-                moved, CIVector(cgRect: picture),
-                CIVector(x: linear(paper.red), y: linear(paper.green), z: linear(paper.blue)),
-            ])
-        }
         return image
-    }
-
-    /// Burns the date into the bottom right corner, in the orange of a camera's date lamps.
-    private func stamp(_ text: String, on image: CIImage, extent: CGRect) -> CIImage {
-        let longEdge = Double(max(extent.width, extent.height))
-        let shortEdge = Double(min(extent.width, extent.height))
-        let height = longEdge * 0.018
-        guard let drawn = DateStamp.mask(text, height: height) else { return image }
-        let margin = shortEdge * 0.055
-        let mask = CIImage(cgImage: drawn).transformed(by: CGAffineTransform(
-            translationX: extent.maxX - margin - CGFloat(drawn.width), y: extent.minY + margin))
-        // The lamps shine through the film's back, so the digits are a little soft and glow.
-        let soft = mask.applyingGaussianBlur(sigma: height * 0.035)
-        let glow = mask.applyingGaussianBlur(sigma: height * 0.3)
-        return Kernels.apply("nkBurn", extent: extent, [image, soft, glow, CIVector(x: 1, y: 0.27, z: 0.03), 3.2])
     }
 
     /// Soft-edged noise, plus the gain that restores its deviation to 1.

@@ -274,26 +274,6 @@ struct CompactButtonStyle: ButtonStyle {
     }
 }
 
-/// A small switch in a row of choices. It is lit when its choice is on.
-struct ChipButtonStyle: ButtonStyle {
-    let isOn: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(Theme.body)
-            .foregroundStyle(isOn ? Theme.accent : Theme.dim)
-            .lineLimit(1)
-            .padding(.horizontal, Theme.Space.medium)
-            .frame(minHeight: CompactButtonStyle.height)
-            .background(isOn ? Theme.raised : Theme.panel, in: Capsule())
-            .overlay { Capsule().strokeBorder(isOn ? Theme.accent.opacity(0.55) : Theme.hairline, lineWidth: 1) }
-            .opacity(configuration.isPressed ? 0.7 : 1)
-            // The tap area is 44 points tall.
-            .frame(minHeight: Theme.touch)
-            .contentShape(Rectangle())
-    }
-}
-
 /// Rolls changed digits into place, unless the phone is set to reduce motion.
 private struct Rolling<Value: Equatable>: ViewModifier {
     let value: Value
