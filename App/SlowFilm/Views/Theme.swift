@@ -2,40 +2,34 @@ import CoreText
 import FilmKit
 import SwiftUI
 
-/// The Slow Film brand: colours, the monospaced typeface and the wordmark.
+/// The Slow Film brand: colours, type, spacing, corners and the wordmark.
+///
+/// Screens take every colour, font, gap and corner from here, so a change to
+/// the brand is made once.
 enum Theme {
+    // MARK: Colour
+
     /// Amber, the single accent. It is the colour of the print along a film edge.
     static let accent = Color(red: 0.961, green: 0.651, blue: 0.227)
     /// Soft black, the ground of every screen.
     static let ink = Color(red: 0.075, green: 0.067, blue: 0.063)
-    /// Paper white, for light surfaces.
+    /// Paper white.
     static let paper = Color(red: 0.957, green: 0.937, blue: 0.902)
+    /// A surface one step above the ground, for controls and tables.
     static let panel = Color(red: 0.122, green: 0.110, blue: 0.098)
+    /// A surface one step above a panel, for a chosen or disabled control.
+    static let raised = Color(red: 0.200, green: 0.184, blue: 0.165)
+
+    /// Main text and symbols.
+    static let text = paper
+    /// Supporting text.
     static let dim = Color(red: 0.62, green: 0.59, blue: 0.55)
-
-    /// The weights of IBM Plex Mono that ship with the app.
-    enum Weight: String, CaseIterable {
-        case medium = "IBMPlexMono-Medium"
-        case semibold = "IBMPlexMono-SemiBold"
-        case bold = "IBMPlexMono-Bold"
-    }
-
-    /// The monospaced typeface for the wordmark, readouts and edge print.
-    static func mono(_ size: CGFloat, _ weight: Weight = .medium) -> Font {
-        .custom(weight.rawValue, fixedSize: size)
-    }
-
-    static func readout(_ size: CGFloat = 13) -> Font {
-        mono(size, .medium)
-    }
-
-    /// Loads the bundled fonts. Call once, before the first screen appears.
-    static func registerFonts() {
-        for weight in Weight.allCases {
-            guard let url = Bundle.main.url(forResource: weight.rawValue, withExtension: "ttf") else { continue }
-            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-        }
-    }
+    /// Text and symbols on an amber surface.
+    static let onAccent = ink
+    /// A thin line around a picture or a control.
+    static let hairline = paper.opacity(0.18)
+    /// A dark wash over a picture, so a symbol on top stays readable.
+    static let scrim = Color.black.opacity(0.45)
 
     /// A colour that hints at the family of film.
     static func colour(for kind: FilmStock.Kind) -> Color {
@@ -47,13 +41,110 @@ enum Theme {
         }
     }
 
-    static func label(for kind: FilmStock.Kind) -> String {
+    /// The family's name, as shown on a film chip.
+    static func family(_ kind: FilmStock.Kind) -> String {
         switch kind {
         case .colourNegative: return "negative"
         case .colourSlide: return "slide"
         case .cinema: return "cinema"
         case .blackAndWhite: return "mono"
         }
+    }
+
+    // MARK: Type
+
+    // Body text uses the system font. Each style follows the phone's text size setting.
+
+    /// A result or a short statement: 20 points, bold.
+    static let title = Font.system(.title3, weight: .bold)
+    /// A section heading or a button: 17 points, semibold.
+    static let heading = Font.system(.headline)
+    /// Running text and table rows: 15 points.
+    static let body = Font.system(.subheadline)
+    /// Notes and captions: 12 points.
+    static let caption = Font.system(.caption)
+    /// Symbols inside buttons.
+    static let icon = Font.system(.body, weight: .medium)
+
+    // Readouts and labels use IBM Plex Mono. These also follow the text size setting.
+
+    /// A large value, such as a chosen exposure: 20 points, bold.
+    static let display = mono(20, .bold, relativeTo: .title3)
+    /// A capital label, such as a roll's name: 15 points, bold. Pair it with `capsLabel()`.
+    static let label = mono(15, .bold, relativeTo: .subheadline)
+    /// Meter readings and other numbers: 13 points.
+    static let readout = mono(13, .medium, relativeTo: .footnote)
+    /// Small readouts, such as a unit or an axis: 11 points. Nothing on screen is smaller.
+    static let fine = mono(11, .medium, relativeTo: .caption2)
+    /// The print under a frame on a contact sheet. A fixed size, because it is fitted to the frame.
+    static let edgePrint = mono(10, .semibold)
+
+    /// The weights of IBM Plex Mono that ship with the app.
+    enum Weight: String, CaseIterable {
+        case medium = "IBMPlexMono-Medium"
+        case semibold = "IBMPlexMono-SemiBold"
+        case bold = "IBMPlexMono-Bold"
+    }
+
+    /// IBM Plex Mono at a fixed size. Use it only for the wordmark and for pictures the app draws.
+    static func mono(_ size: CGFloat, _ weight: Weight = .medium) -> Font {
+        .custom(weight.rawValue, fixedSize: size)
+    }
+
+    /// IBM Plex Mono that grows with the phone's text size setting.
+    static func mono(_ size: CGFloat, _ weight: Weight, relativeTo style: Font.TextStyle) -> Font {
+        .custom(weight.rawValue, size: size, relativeTo: style)
+    }
+
+    /// Loads the bundled fonts. Call once, before the first screen appears.
+    static func registerFonts() {
+        for weight in Weight.allCases {
+            guard let url = Bundle.main.url(forResource: weight.rawValue, withExtension: "ttf") else { continue }
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
+    }
+
+    // MARK: Layout
+
+    /// Gaps, on a 4 point grid.
+    enum Space {
+        /// 2 points: between parts of one control.
+        static let hair: CGFloat = 2
+        /// 4 points.
+        static let tight: CGFloat = 4
+        /// 8 points.
+        static let small: CGFloat = 8
+        /// 12 points.
+        static let medium: CGFloat = 12
+        /// 16 points: the margin at the edge of a screen.
+        static let large: CGFloat = 16
+        /// 24 points.
+        static let wide: CGFloat = 24
+        /// 32 points: between sections.
+        static let section: CGFloat = 32
+    }
+
+    /// Corner radii.
+    enum Radius {
+        /// 4 points: marks and bars.
+        static let small: CGFloat = 4
+        /// 10 points: buttons, chips and thumbnails.
+        static let control: CGFloat = 10
+        /// 14 points: the viewfinder, tables and other large surfaces.
+        static let surface: CGFloat = 14
+    }
+
+    /// The smallest size for anything you tap: 44 points each way.
+    static let touch: CGFloat = 44
+
+    /// The camera's controls sit in a fixed space, so their text grows only this far.
+    static let cameraTextSizes = DynamicTypeSize.xSmall...DynamicTypeSize.xLarge
+    /// Other screens scroll, so their text can grow further.
+    static let sheetTextSizes = DynamicTypeSize.xSmall...DynamicTypeSize.accessibility1
+
+    /// A rounded rectangle with one of the brand's corner radii.
+    static func shape(_ radius: CGFloat) -> RoundedRectangle {
+        RoundedRectangle(cornerRadius: radius, style: .continuous)
     }
 }
 
@@ -67,5 +158,49 @@ struct Wordmark: View {
             .tracking(size * 0.24)
             .foregroundStyle(Theme.accent)
             .accessibilityLabel("Slow Film")
+    }
+}
+
+/// The main action on a screen: amber when it can be used, quiet when it cannot.
+struct PrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Theme.heading)
+            .foregroundStyle(isEnabled ? Theme.onAccent : Theme.dim)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, Theme.Space.large)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(isEnabled ? Theme.accent : Theme.raised, in: Theme.shape(Theme.Radius.control))
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
+extension View {
+    /// Spaces out a capital label, as the wordmark is spaced.
+    func capsLabel() -> some View {
+        tracking(1.5)
+    }
+
+    /// A symbol button's tap area: at least 44 points each way.
+    func touchTarget() -> some View {
+        frame(minWidth: Theme.touch, minHeight: Theme.touch)
+            .contentShape(Rectangle())
+    }
+
+    /// An inline title in the brand's text colour.
+    func brandTitle(_ title: String) -> some View {
+        navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(title)
+                        .font(Theme.heading)
+                        .foregroundStyle(Theme.text)
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
     }
 }

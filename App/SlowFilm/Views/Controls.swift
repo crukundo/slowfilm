@@ -25,7 +25,7 @@ struct MeterBar: View {
         HStack(spacing: 0) {
             Group {
                 if let reading = camera.reading {
-                    HStack(spacing: 12) {
+                    HStack(spacing: Theme.Space.medium) {
                         Text("ISO \(Int(reading.iso.rounded()))")
                         Text(Format.shutter(reading.shutter))
                         Text(Format.aperture(reading.aperture))
@@ -36,37 +36,41 @@ struct MeterBar: View {
                     Text("Metering").foregroundStyle(Theme.dim)
                 }
             }
-            .font(Theme.readout())
+            .font(Theme.readout)
             .monospacedDigit()
+            // A long reading shrinks a little before it pushes the buttons off the screen.
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
 
-            Spacer(minLength: 8)
+            Spacer(minLength: Theme.Space.small)
 
-            HStack(spacing: 2) {
+            HStack(spacing: 0) {
                 stepButton("minus", label: "Darker by a third of a stop") { camera.adjustExposure(thirds: -1) }
                 Button { camera.resetExposure() } label: {
                     Text(Format.bias(camera.exposureBias))
-                        .font(Theme.readout())
+                        .font(Theme.readout)
                         .monospacedDigit()
-                        .foregroundStyle(camera.exposureBias == 0 ? Color.white : Theme.accent)
-                        .frame(width: 44, height: 36)
+                        .foregroundStyle(camera.exposureBias == 0 ? Theme.text : Theme.accent)
+                        .touchTarget()
                 }
                 .accessibilityLabel("Exposure compensation \(Format.bias(camera.exposureBias)) stops")
                 .accessibilityHint("Tap to reset.")
                 stepButton("plus", label: "Brighter by a third of a stop") { camera.adjustExposure(thirds: 1) }
             }
+            .layoutPriority(1)
         }
-        .foregroundStyle(.white)
-        .padding(.leading, 16)
-        .padding(.trailing, 6)
-        .frame(height: 44)
+        .foregroundStyle(Theme.text)
+        .padding(.leading, Theme.Space.large)
+        .padding(.trailing, Theme.Space.tight)
+        .frame(height: Theme.touch)
     }
 
     private func stepButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 13, weight: .semibold))
-                .frame(width: 36, height: 36)
-                .contentShape(Rectangle())
+                .font(Theme.icon)
+                .imageScale(.small)
+                .touchTarget()
         }
         .buttonRepeatBehavior(.enabled)
         .accessibilityLabel(label)
@@ -79,20 +83,22 @@ struct LensPicker: View {
     @Namespace private var highlight
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: Theme.Space.hair) {
             // Every choice has the same width, so nothing shifts when the choice changes.
             ForEach(camera.lenses) { lens in
                 let selected = lens == camera.lens
                 Button { camera.select(lens) } label: {
                     Text("\(lens.focalLength)")
-                        .font(Theme.readout(13))
+                        .font(Theme.readout)
                         .monospacedDigit()
-                        .foregroundStyle(selected ? Theme.accent : (lens.isCrop ? Theme.dim : Color.white))
-                        .frame(width: 44, height: 32)
+                        .foregroundStyle(selected ? Theme.accent : (lens.isCrop ? Theme.dim : Theme.text))
+                        .frame(width: Theme.touch, height: Theme.touch)
                         .background {
                             if selected {
+                                // The mark is shorter than the tap area around it.
                                 Capsule()
                                     .fill(Theme.panel)
+                                    .frame(height: 32)
                                     .matchedGeometryEffect(id: "selected", in: highlight)
                             }
                         }
@@ -103,13 +109,13 @@ struct LensPicker: View {
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
             Text("mm")
-                .font(Theme.readout(11))
+                .font(Theme.fine)
                 .foregroundStyle(Theme.dim)
-                .padding(.leading, 4)
+                .padding(.leading, Theme.Space.tight)
                 .accessibilityHidden(true)
         }
         .animation(.snappy(duration: 0.28), value: camera.lens)
-        .frame(height: 40)
+        .frame(height: Theme.touch)
     }
 }
 
@@ -121,29 +127,29 @@ struct FilmPicker: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: Theme.Space.small) {
                     ForEach(Stocks.all) { stock in
                         let selected = stock.id == selection.id
                         Button { onSelect(stock) } label: {
-                            HStack(spacing: 8) {
+                            HStack(spacing: Theme.Space.small) {
                                 Capsule()
                                     .fill(Theme.colour(for: stock.kind))
                                     .frame(width: 3, height: 26)
-                                VStack(alignment: .leading, spacing: 2) {
+                                VStack(alignment: .leading, spacing: Theme.Space.hair) {
                                     Text(stock.name)
-                                        .font(.system(size: 14, weight: .semibold))
-                                        .foregroundStyle(.white)
-                                    Text("ISO \(stock.iso) · \(Theme.label(for: stock.kind))")
-                                        .font(Theme.readout(10))
+                                        .font(Theme.body.weight(.semibold))
+                                        .foregroundStyle(Theme.text)
+                                    Text("ISO \(stock.iso) · \(Theme.family(stock.kind))")
+                                        .font(Theme.fine)
                                         .foregroundStyle(Theme.dim)
                                 }
                             }
-                            .padding(.horizontal, 10)
-                            .frame(height: 48)
-                            .background(selected ? Color(white: 0.2) : Theme.panel,
-                                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .padding(.horizontal, Theme.Space.medium)
+                            .padding(.vertical, Theme.Space.tight)
+                            .frame(minHeight: 48)
+                            .background(selected ? Theme.raised : Theme.panel, in: Theme.shape(Theme.Radius.control))
                             .overlay {
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                Theme.shape(Theme.Radius.control)
                                     .strokeBorder(selected ? Theme.accent : Color.clear, lineWidth: 1.5)
                             }
                         }
@@ -152,7 +158,7 @@ struct FilmPicker: View {
                         .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, Theme.Space.medium)
             }
             .onAppear { proxy.scrollTo(selection.id, anchor: .center) }
             .onChange(of: selection.id) { _, id in
@@ -169,8 +175,8 @@ struct ShutterButton: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                Circle().strokeBorder(Color.white, lineWidth: 3).frame(width: 74, height: 74)
-                Circle().fill(Color.white).frame(width: 60, height: 60)
+                Circle().strokeBorder(Theme.text, lineWidth: 3).frame(width: 74, height: 74)
+                Circle().fill(Theme.text).frame(width: 60, height: 60)
             }
             .opacity(isBusy ? 0.5 : 1)
         }

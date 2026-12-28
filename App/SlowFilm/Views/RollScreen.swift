@@ -1,11 +1,8 @@
 import FilmKit
 import SwiftUI
 
-/// Colours borrowed from a darkroom.
 private enum Sheet {
-    /// The amber print along the edge of a film strip.
-    static let edgePrint = Theme.accent
-    static let paper = Theme.ink
+    /// Frames across the screen. The saved picture has 6 across.
     static let columns = 4
 }
 
@@ -16,7 +13,7 @@ private struct SheetCell: View {
     let image: UIImage?
 
     var body: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: Theme.Space.tight) {
             ZStack {
                 Theme.panel
                 if let image {
@@ -27,15 +24,15 @@ private struct SheetCell: View {
             }
             .aspectRatio(1, contentMode: .fit)
 
-            HStack(spacing: 2) {
+            HStack(spacing: Theme.Space.hair) {
                 Text(String(format: "%02d", frame.number ?? 0))
                 Spacer(minLength: 0)
                 Text(frame.stock.name.uppercased())
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
-            .font(Theme.mono(8, .semibold))
-            .foregroundStyle(Sheet.edgePrint)
+            .font(Theme.edgePrint)
+            .foregroundStyle(Theme.accent)
         }
     }
 }
@@ -56,19 +53,19 @@ struct ContactSheetScreen: View {
                                            description: Text("Take a photo and it appears here."))
                 } else {
                     ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 32) {
+                        LazyVStack(alignment: .leading, spacing: Theme.Space.section) {
                             ForEach(store.rolls) { roll in
                                 RollSection(roll: roll) { exportNote = $0 }
                             }
                         }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 16)
+                        .padding(.horizontal, Theme.Space.medium)
+                        .padding(.vertical, Theme.Space.large)
                     }
-                    .background(Sheet.paper)
                 }
             }
-            .navigationTitle("Contact sheets")
-            .navigationBarTitleDisplayMode(.inline)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Theme.ink)
+            .brandTitle("Contact sheets")
             .navigationDestination(for: UUID.self) { FrameScreen(frameID: $0) }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -82,6 +79,7 @@ struct ContactSheetScreen: View {
             }
         }
         .preferredColorScheme(.dark)
+        .dynamicTypeSize(Theme.sheetTextSizes)
     }
 }
 
@@ -91,16 +89,17 @@ private struct RollSection: View {
     @Environment(FrameStore.self) private var store
     @State private var isExporting = false
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: Sheet.columns)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: Theme.Space.small), count: Sheet.columns)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Theme.Space.small) {
             HStack(alignment: .firstTextBaseline) {
                 Text(String(format: "ROLL %02d", roll.index))
-                    .font(Theme.mono(15, .bold))
-                    .foregroundStyle(.white)
+                    .font(Theme.label)
+                    .capsLabel()
+                    .foregroundStyle(Theme.text)
                 Text("\(roll.frames.count) of \(Roll.length)")
-                    .font(Theme.readout(12))
+                    .font(Theme.readout)
                     .foregroundStyle(Theme.dim)
                 Spacer()
                 if isExporting {
@@ -110,20 +109,19 @@ private struct RollSection: View {
                         Button("Save sheet to Photos", systemImage: "square.and.arrow.down") { export() }
                     } label: {
                         Image(systemName: "ellipsis.circle")
-                            .font(.system(size: 18))
-                            .frame(width: 36, height: 36)
-                            .contentShape(Rectangle())
+                            .font(Theme.icon)
+                            .touchTarget()
                     }
                     .accessibilityLabel(String(format: "Roll %d options", roll.index))
                 }
             }
 
             Text(summary)
-                .font(.system(size: 12))
+                .font(Theme.caption)
                 .foregroundStyle(Theme.dim)
                 .fixedSize(horizontal: false, vertical: true)
 
-            LazyVGrid(columns: columns, spacing: 10) {
+            LazyVGrid(columns: columns, spacing: Theme.Space.medium) {
                 ForEach(roll.frames) { frame in
                     NavigationLink(value: frame.id) {
                         FrameImage(frame: frame, maxPixel: 480) { SheetCell(frame: frame, image: $0) }
@@ -180,6 +178,8 @@ private struct RollSection: View {
 }
 
 /// The contact sheet as a single picture: 6 frames across, like a real sheet.
+///
+/// This is a picture, not a screen. Its sizes are fixed so every saved sheet matches.
 private struct SheetPrint: View {
     let roll: Roll
     let summary: String
@@ -192,7 +192,8 @@ private struct SheetPrint: View {
             HStack(alignment: .firstTextBaseline, spacing: 14) {
                 Text(String(format: "ROLL %02d", roll.index))
                     .font(Theme.mono(26, .bold))
-                    .foregroundStyle(.white)
+                    .tracking(2.5)
+                    .foregroundStyle(Theme.text)
                 Text(summary)
                     .font(.system(size: 15))
                     .foregroundStyle(Theme.dim)
@@ -207,7 +208,7 @@ private struct SheetPrint: View {
         }
         .padding(28)
         .frame(width: 6 * 190 + 5 * 10 + 56, alignment: .leading)
-        .background(Sheet.paper)
+        .background(Theme.ink)
     }
 }
 
@@ -232,7 +233,7 @@ struct FrameScreen: View {
         if let frame = store.frame(frameID) {
             content(frame)
         } else {
-            Color.black
+            Theme.ink
         }
     }
 
@@ -240,7 +241,7 @@ struct FrameScreen: View {
         let stock = choice ?? frame.stock
         let changed = stock.id != frame.stockID
         return ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: Theme.Space.large) {
                 Color.clear
                     .aspectRatio(CGFloat(frame.pixelWidth) / CGFloat(max(frame.pixelHeight, 1)), contentMode: .fit)
                     .overlay {
@@ -250,58 +251,44 @@ struct FrameScreen: View {
                             FrameThumbnail(frame: frame, maxPixel: 1600)
                         }
                     }
-                    .overlay { if isWorking { ProgressView().tint(.white) } }
+                    .overlay { if isWorking { ProgressView().tint(Theme.text) } }
                     .clipped()
 
                 details(frame, stock: stock)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, Theme.Space.large)
 
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: Theme.Space.small) {
                     Text("Develop again")
-                        .font(.headline)
-                        .padding(.horizontal, 16)
+                        .font(Theme.heading)
+                        .foregroundStyle(Theme.text)
+                        .padding(.horizontal, Theme.Space.large)
                     FilmPicker(selection: stock) { choose($0, for: frame) }
                 }
 
                 if changed {
-                    Button {
-                        save(frame, stock: stock)
-                    } label: {
-                        Text("Save this version to Photos")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(.black)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 50)
-                            .background(Theme.accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    }
-                    .disabled(isWorking)
-                    .padding(.horizontal, 16)
+                    Button("Save this version to Photos") { save(frame, stock: stock) }
+                        .buttonStyle(PrimaryButtonStyle())
+                        .disabled(isWorking)
+                        .padding(.horizontal, Theme.Space.large)
                 } else if savedNote {
                     Label("Saved to Photos", systemImage: "checkmark.circle.fill")
-                        .font(.subheadline)
+                        .font(Theme.body)
                         .foregroundStyle(Theme.accent)
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, Theme.Space.large)
                 }
             }
-            .padding(.bottom, 32)
+            .padding(.bottom, Theme.Space.section)
         }
-        .navigationTitle("Frame \(frame.number ?? 0)")
-        .navigationBarTitleDisplayMode(.inline)
+        .background(Theme.ink)
+        // The bar has its own space under the page, so it never covers the details.
+        .safeAreaInset(edge: .bottom, spacing: 0) { frameBar }
+        .brandTitle("Frame \(frame.number ?? 0)")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(role: .destructive) { confirmDelete = true } label: {
                     Image(systemName: "trash")
                 }
                 .accessibilityLabel("Delete frame")
-            }
-            ToolbarItemGroup(placement: .bottomBar) {
-                Button { step(-1) } label: { Image(systemName: "chevron.left") }
-                    .disabled(neighbour(-1) == nil)
-                    .accessibilityLabel("Previous frame")
-                Spacer()
-                Button { step(1) } label: { Image(systemName: "chevron.right") }
-                    .disabled(neighbour(1) == nil)
-                    .accessibilityLabel("Next frame")
             }
         }
         .onChange(of: frameID) {
@@ -338,13 +325,34 @@ struct FrameScreen: View {
         if let next = neighbour(offset) { frameID = next }
     }
 
+    /// Moves to the frame before or after this one.
+    private var frameBar: some View {
+        HStack {
+            Button { step(-1) } label: {
+                Image(systemName: "chevron.left").font(Theme.icon).touchTarget()
+            }
+            .disabled(neighbour(-1) == nil)
+            .accessibilityLabel("Previous frame")
+            Spacer()
+            Button { step(1) } label: {
+                Image(systemName: "chevron.right").font(Theme.icon).touchTarget()
+            }
+            .disabled(neighbour(1) == nil)
+            .accessibilityLabel("Next frame")
+        }
+        .padding(.horizontal, Theme.Space.large)
+        .padding(.vertical, Theme.Space.tight)
+        .background(Theme.ink)
+        .overlay(alignment: .top) { Theme.hairline.frame(height: 1) }
+    }
+
     // MARK: Details
 
     private func details(_ frame: Frame, stock: FilmStock) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Theme.Space.medium) {
             Text(stock.note)
-                .font(.subheadline)
-                .foregroundStyle(.white)
+                .font(Theme.body)
+                .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
 
             VStack(spacing: 0) {
@@ -357,7 +365,7 @@ struct FrameScreen: View {
                 row("Negative", String(format: "%@ · %.1f MP", frame.negativeKind, frame.megapixels))
                 row("Taken", frame.date.formatted(date: .abbreviated, time: .shortened), last: true)
             }
-            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Theme.panel, in: Theme.shape(Theme.Radius.surface))
         }
     }
 
@@ -372,14 +380,14 @@ struct FrameScreen: View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Text(label).foregroundStyle(Theme.dim)
-                Spacer(minLength: 16)
-                Text(value).foregroundStyle(.white).multilineTextAlignment(.trailing)
+                Spacer(minLength: Theme.Space.large)
+                Text(value).foregroundStyle(Theme.text).multilineTextAlignment(.trailing)
             }
-            .font(.system(size: 14))
+            .font(Theme.body)
             .monospacedDigit()
-            .padding(.horizontal, 14)
-            .padding(.vertical, 11)
-            if !last { Divider().padding(.leading, 14) }
+            .padding(.horizontal, Theme.Space.medium)
+            .padding(.vertical, Theme.Space.medium)
+            if !last { Divider().padding(.leading, Theme.Space.medium) }
         }
         .accessibilityElement(children: .combine)
     }

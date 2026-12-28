@@ -42,7 +42,7 @@ struct Viewfinder: View {
             }
         }
         .aspectRatio(3.0 / 4.0, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(Theme.shape(Theme.Radius.surface))
         .onChange(of: camera.shutterCount) { blink() }
         .task(id: focusCount) {
             guard focusPoint != nil else { return }
@@ -82,7 +82,7 @@ private struct ThirdsGrid: View {
                     path.addLine(to: CGPoint(x: proxy.size.width, y: y))
                 }
             }
-            .stroke(Color.white.opacity(0.28), lineWidth: 0.5)
+            .stroke(Theme.text.opacity(0.28), lineWidth: 0.5)
         }
         .allowsHitTesting(false)
     }
@@ -92,7 +92,7 @@ private struct FocusReticle: View {
     @State private var settled = false
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 4, style: .continuous)
+        Theme.shape(Theme.Radius.small)
             .stroke(Theme.accent, lineWidth: 1.5)
             .frame(width: 72, height: 72)
             .scaleEffect(settled ? 1 : 1.35)

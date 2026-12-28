@@ -8,32 +8,36 @@ struct GameBar: View {
     let close: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Theme.Space.small) {
             Text("READ THE LIGHT")
-                .font(Theme.readout())
+                .font(Theme.readout)
+                .capsLabel()
                 .foregroundStyle(Theme.accent)
             if log.streak > 1 {
                 Text("\(log.streak) in a row")
-                    .font(Theme.readout(12))
+                    .font(Theme.readout)
                     .foregroundStyle(Theme.dim)
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: Theme.Space.small)
             Button(action: showEye) {
                 Image(systemName: "chart.bar.xaxis")
-                    .font(.system(size: 15, weight: .semibold))
-                    .frame(width: 40, height: 36)
-                    .contentShape(Rectangle())
+                    .font(Theme.icon)
+                    .imageScale(.small)
+                    .touchTarget()
             }
             .accessibilityLabel("Your eye")
-            Button("Done", action: close)
-                .font(.system(size: 15, weight: .semibold))
-                .frame(height: 36)
-                .padding(.trailing, 10)
+            Button(action: close) {
+                Text("Done")
+                    .font(Theme.body.weight(.semibold))
+                    .touchTarget()
+            }
+            .padding(.trailing, Theme.Space.small)
         }
-        .foregroundStyle(.white)
-        .padding(.leading, 16)
-        .padding(.trailing, 6)
-        .frame(height: 44)
+        .lineLimit(1)
+        .foregroundStyle(Theme.text)
+        .padding(.leading, Theme.Space.large)
+        .padding(.trailing, Theme.Space.tight)
+        .frame(height: Theme.touch)
     }
 }
 
@@ -45,7 +49,7 @@ struct GuessPanel: View {
     @State private var result: GuessLog.Guess?
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: Theme.Space.small) {
             LightStrip(pick: $pick, truth: result?.truth, isLocked: result != nil, showHints: log.showHints)
 
             Group {
@@ -57,22 +61,14 @@ struct GuessPanel: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
-            Button(action: advance) {
-                Text(result == nil ? "Lock in" : "Next scene")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.black)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 48)
-                    .background(Theme.accent.opacity(canAdvance ? 1 : 0.35),
-                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            }
-            .disabled(!canAdvance)
+            Button(result == nil ? "Lock in" : "Next scene", action: advance)
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(!canAdvance)
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
-        .padding(.bottom, 6)
-        // A fixed height, close to the camera controls it replaces, so the viewfinder barely moves.
-        .frame(height: 232)
+        .padding(.horizontal, Theme.Space.large)
+        .padding(.vertical, Theme.Space.tight)
+        // The panel fills the space of the camera controls it covers, so the viewfinder does not move.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var canAdvance: Bool {
@@ -99,28 +95,30 @@ struct GuessPanel: View {
     @ViewBuilder
     private var prompt: some View {
         if let pick {
-            VStack(spacing: 5) {
+            VStack(spacing: Theme.Space.tight) {
                 Text("EV \(pick)")
-                    .font(Theme.mono(20, .bold))
-                    .foregroundStyle(.white)
+                    .font(Theme.display)
+                    .foregroundStyle(Theme.text)
                 if log.showHints {
                     Text(LightScale.scene(pick))
-                        .font(.system(size: 14))
-                        .foregroundStyle(.white)
+                        .font(Theme.body)
+                        .foregroundStyle(Theme.text)
                 }
                 Text("\(camera.stock.name): \(LightScale.settings(value: Double(pick), iso: camera.stock.iso).text)")
-                    .font(Theme.readout(12))
+                    .font(Theme.readout)
                     .foregroundStyle(Theme.dim)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             .multilineTextAlignment(.center)
             .accessibilityElement(children: .combine)
         } else {
-            VStack(spacing: 5) {
+            VStack(spacing: Theme.Space.tight) {
                 Text("How bright is this scene?")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .font(Theme.heading)
+                    .foregroundStyle(Theme.text)
                 Text("Judge the scene, not the screen. The camera has already evened out the brightness you see here.")
-                    .font(.system(size: 13))
+                    .font(Theme.caption)
                     .foregroundStyle(Theme.dim)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -131,19 +129,19 @@ struct GuessPanel: View {
     private func reveal(_ result: GuessLog.Guess) -> some View {
         let stock = Stocks.find(result.stockID) ?? camera.stock
         let verdict = LightScale.verdict(guess: result.guess, truth: result.truth, stock: stock)
-        return VStack(spacing: 5) {
+        return VStack(spacing: Theme.Space.tight) {
             Text(verdict.headline)
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(verdict.isClose ? Theme.accent : Color.white)
+                .font(Theme.title)
+                .foregroundStyle(verdict.isClose ? Theme.accent : Theme.text)
             Text(String(format: "You said EV %d · meter EV %.1f · %@", result.guess, result.truth,
                         LightScale.settings(value: result.truth, iso: stock.iso).text))
-                .font(Theme.readout(12))
+                .font(Theme.readout)
                 .foregroundStyle(Theme.dim)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(verdict.detail)
-                .font(.system(size: 13))
-                .foregroundStyle(.white)
+                .font(Theme.caption)
+                .foregroundStyle(Theme.text)
                 .lineLimit(3)
                 .minimumScaleFactor(0.85)
         }
@@ -161,44 +159,33 @@ private struct LightStrip: View {
     let showHints: Bool
 
     private let values = LightScale.values
+    @State private var width: CGFloat = 0
 
     var body: some View {
-        VStack(spacing: 3) {
-            GeometryReader { proxy in
-                let cell = proxy.size.width / CGFloat(values.count)
-                HStack(spacing: 0) {
-                    ForEach(values, id: \.self) { value in
-                        Text("\(value)")
-                            .font(Theme.readout(12))
-                            .monospacedDigit()
-                            .foregroundStyle(value == pick ? Color.black : Color.white)
-                            .frame(width: cell, height: 34)
-                            .background {
-                                if value == pick {
-                                    Capsule().fill(Theme.accent).padding(.horizontal, 1)
-                                }
+        VStack(spacing: Theme.Space.tight) {
+            HStack(spacing: 0) {
+                ForEach(values, id: \.self) { value in
+                    Text("\(value)")
+                        .font(Theme.readout)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .foregroundStyle(value == pick ? Theme.onAccent : Theme.text)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 34)
+                        .background {
+                            if value == pick {
+                                Capsule().fill(Theme.accent).padding(.horizontal, 1)
                             }
-                            .overlay {
-                                if value == truthCell {
-                                    Capsule().strokeBorder(Color.white, lineWidth: 1.5).padding(.horizontal, 1)
-                                }
-                            }
-                    }
-                }
-                .background(Theme.panel, in: Capsule())
-                .contentShape(Rectangle())
-                .gesture(
-                    DragGesture(minimumDistance: 0).onChanged { drag in
-                        guard !isLocked, cell > 0 else { return }
-                        let index = min(max(Int(drag.location.x / cell), 0), values.count - 1)
-                        if pick != values[index] {
-                            pick = values[index]
-                            UISelectionFeedbackGenerator().selectionChanged()
                         }
-                    }
-                )
+                        .overlay {
+                            if value == truthCell {
+                                Capsule().strokeBorder(Theme.text, lineWidth: 1.5).padding(.horizontal, 1)
+                            }
+                        }
+                }
             }
-            .frame(height: 34)
+            .background(Theme.panel, in: Capsule())
 
             HStack {
                 Text("darker")
@@ -211,10 +198,26 @@ private struct LightStrip: View {
                 Spacer()
                 Text("brighter")
             }
-            .font(.system(size: 10))
+            .font(Theme.caption)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
             .foregroundStyle(Theme.dim)
             .accessibilityHidden(true)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        // The scale and the words under it take the drag together, so the target is taller than 44 points.
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 0).onChanged { drag in
+                let cell = width / CGFloat(values.count)
+                guard !isLocked, cell > 0 else { return }
+                let index = min(max(Int(drag.location.x / cell), 0), values.count - 1)
+                if pick != values[index] {
+                    pick = values[index]
+                    UISelectionFeedbackGenerator().selectionChanged()
+                }
+            }
+        )
         .accessibilityElement()
         .accessibilityLabel("Brightness guess")
         .accessibilityValue(spoken)
@@ -257,30 +260,36 @@ struct EyeScreen: View {
                                            description: Text("Play a round and your results appear here."))
                         .listRowBackground(Color.clear)
                 } else {
+                    let count = log.recent.count
                     Section {
                         row("Rounds played", "\(log.guesses.count)")
                         if let average = log.averageMiss {
-                            row("Average miss, last \(log.recent.count)", LightScale.stops(average))
+                            row(count == 1 ? "Miss, last guess" : "Average miss, last \(count)", LightScale.stops(average))
                         }
-                        row("Within 1 stop", "\(log.recent.filter(\.isClose).count) of last \(log.recent.count)")
+                        row("Within 1 stop", "\(log.recent.filter(\.isClose).count) of \(count == 1 ? "1" : "last \(count)")")
                         row("Best run within 1 stop", "\(log.bestStreak)")
                     }
+                    .listRowBackground(Theme.panel)
 
                     Section {
                         chart
                             .frame(height: 150)
-                            .padding(.vertical, 6)
+                            .padding(.vertical, Theme.Space.tight)
                     } header: {
-                        Text("Last \(log.recent.count) guesses")
+                        header(count == 1 ? "Your last guess" : "Last \(count) guesses")
                     } footer: {
-                        Text("Bars above the line are guesses that were too bright. Bars inside the band are within 1 stop.")
+                        footer("Bars above the line are guesses that were too bright. Bars inside the band are within 1 stop.")
                     }
+                    .listRowBackground(Theme.panel)
 
                     let habits = [log.tendency(dim: false), log.tendency(dim: true)].compactMap { $0 }
                     if !habits.isEmpty {
-                        Section("Habits") {
-                            ForEach(habits, id: \.self) { Text($0).font(.subheadline) }
+                        Section {
+                            ForEach(habits, id: \.self) { Text($0) }
+                        } header: {
+                            header("Habits")
                         }
+                        .listRowBackground(Theme.panel)
                     }
                 }
 
@@ -288,35 +297,44 @@ struct EyeScreen: View {
                     Toggle("Show scene hints while guessing",
                            isOn: Binding(get: { log.showHints }, set: { log.setShowHints($0) }))
                 } footer: {
-                    Text("Hints name a typical scene for each value. Turn them off once you know the scale.")
+                    footer("Hints name a typical scene for each value. Turn them off once you know the scale.")
                 }
+                .listRowBackground(Theme.panel)
 
                 if !log.guesses.isEmpty {
-                    Section("Recent") {
+                    Section {
                         ForEach(log.recent) { guess in
                             HStack {
-                                VStack(alignment: .leading, spacing: 2) {
+                                VStack(alignment: .leading, spacing: Theme.Space.hair) {
                                     Text(String(format: "Said EV %d, was EV %.1f", guess.guess, guess.truth))
-                                        .font(Theme.readout(13))
+                                        .font(Theme.readout)
                                     Text(guess.date.formatted(date: .abbreviated, time: .shortened))
-                                        .font(.caption)
+                                        .font(Theme.caption)
                                         .foregroundStyle(Theme.dim)
                                 }
                                 Spacer()
                                 Text(String(format: "%+.1f", guess.miss))
-                                    .font(Theme.readout(13))
-                                    .foregroundStyle(guess.isClose ? Theme.accent : Color.white)
+                                    .font(Theme.readout)
+                                    .foregroundStyle(guess.isClose ? Theme.accent : Theme.text)
                             }
                             .accessibilityElement(children: .combine)
                         }
+                    } header: {
+                        header("Recent")
                     }
+                    .listRowBackground(Theme.panel)
+
                     Section {
                         Button("Clear all guesses", role: .destructive) { confirmClear = true }
                     }
+                    .listRowBackground(Theme.panel)
                 }
             }
-            .navigationTitle("Your eye")
-            .navigationBarTitleDisplayMode(.inline)
+            .font(Theme.body)
+            .foregroundStyle(Theme.text)
+            .scrollContentBackground(.hidden)
+            .background(Theme.ink)
+            .brandTitle("Your eye")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
@@ -329,6 +347,20 @@ struct EyeScreen: View {
             }
         }
         .preferredColorScheme(.dark)
+        .dynamicTypeSize(Theme.sheetTextSizes)
+    }
+
+    private func header(_ text: String) -> some View {
+        Text(text)
+            .font(Theme.body.weight(.semibold))
+            .foregroundStyle(Theme.dim)
+            .textCase(nil)
+    }
+
+    private func footer(_ text: String) -> some View {
+        Text(text)
+            .font(Theme.caption)
+            .foregroundStyle(Theme.dim)
     }
 
     /// Each guess as a bar: above the line is too bright, below is too dark.
@@ -336,7 +368,7 @@ struct EyeScreen: View {
         // Oldest on the left, so progress reads left to right.
         let guesses = Array(log.recent.reversed())
         let range = 5.0
-        return HStack(spacing: 8) {
+        return HStack(spacing: Theme.Space.small) {
             GeometryReader { proxy in
                 let middle = proxy.size.height / 2
                 let stop = middle / range
@@ -351,8 +383,8 @@ struct EyeScreen: View {
                         ForEach(0..<max(guesses.count, 8), id: \.self) { index in
                             if index < guesses.count {
                                 let miss = min(max(guesses[index].miss, -range), range)
-                                RoundedRectangle(cornerRadius: 2, style: .continuous)
-                                    .fill(guesses[index].isClose ? Theme.accent : Color(white: 0.78))
+                                Theme.shape(Theme.Radius.small)
+                                    .fill(guesses[index].isClose ? Theme.accent : Theme.text.opacity(0.8))
                                     .frame(height: max(abs(miss) * stop, 2))
                                     .padding(.horizontal, 3)
                                     .offset(y: miss > 0 ? middle - abs(miss) * stop : middle)
@@ -363,7 +395,7 @@ struct EyeScreen: View {
                         }
                     }
                     Rectangle()
-                        .fill(Color.white.opacity(0.55))
+                        .fill(Theme.text.opacity(0.55))
                         .frame(height: 1)
                         .offset(y: middle)
                 }
@@ -375,11 +407,11 @@ struct EyeScreen: View {
                 Spacer()
                 Text("−5")
             }
-            .font(Theme.readout(10))
+            .font(Theme.fine)
             .foregroundStyle(Theme.dim)
         }
         .accessibilityElement()
-        .accessibilityLabel("Chart of your last \(guesses.count) guesses")
+        .accessibilityLabel(guesses.count == 1 ? "Chart of your last guess" : "Chart of your last \(guesses.count) guesses")
         .accessibilityValue(guesses.map { String(format: "%+.1f", $0.miss) }.joined(separator: ", ") + " stops from the meter, oldest first")
     }
 
@@ -387,7 +419,7 @@ struct EyeScreen: View {
         HStack {
             Text(label)
             Spacer()
-            Text(value).font(Theme.readout(14)).foregroundStyle(Theme.dim)
+            Text(value).font(Theme.readout).foregroundStyle(Theme.dim)
         }
         .accessibilityElement(children: .combine)
     }

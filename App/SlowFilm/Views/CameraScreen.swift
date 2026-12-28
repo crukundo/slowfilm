@@ -22,17 +22,22 @@ struct CameraScreen: View {
                 }
 
                 Viewfinder()
-                    .overlay(alignment: .topTrailing) { optionsMenu.padding(10) }
+                    .overlay(alignment: .topTrailing) { optionsMenu.padding(Theme.Space.small) }
                     .overlay { statusOverlay }
-                    .padding(.horizontal, 8)
+                    .padding(.horizontal, Theme.Space.small)
 
-                if isPlaying {
-                    GuessPanel()
-                } else {
-                    controls
-                }
+                // The camera's controls always take their space, even when the game
+                // covers them. So the viewfinder keeps its size when the game starts.
+                VStack(spacing: 0) { controls }
+                    .opacity(isPlaying ? 0 : 1)
+                    .allowsHitTesting(!isPlaying)
+                    .accessibilityHidden(isPlaying)
+                    .overlay { if isPlaying { GuessPanel() } }
+                    // The viewfinder takes the space it needs first. The controls take what is left.
+                    .layoutPriority(-1)
             }
         }
+        .dynamicTypeSize(Theme.cameraTextSizes)
         .task { await camera.start() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { camera.resume() } else if phase == .background { camera.pause() }
@@ -49,24 +54,24 @@ struct CameraScreen: View {
     @ViewBuilder
     private var controls: some View {
         LensPicker()
-            .padding(.top, 6)
+            .padding(.top, Theme.Space.hair)
 
         FilmPicker(selection: camera.stock) { camera.select($0) }
-            .padding(.top, 4)
+            .padding(.top, Theme.Space.tight)
 
         Text(camera.stock.note)
-            .font(.system(size: 12))
+            .font(Theme.caption)
             .foregroundStyle(Theme.dim)
             .lineLimit(2, reservesSpace: true)
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 24)
-            .padding(.top, 8)
+            .padding(.horizontal, Theme.Space.wide)
+            .padding(.top, Theme.Space.small)
 
-        Spacer(minLength: 4)
+        Spacer(minLength: 0)
 
         bottomBar
-            .padding(.horizontal, 28)
-            .padding(.bottom, 6)
+            .padding(.horizontal, Theme.Space.wide)
+            .padding(.bottom, Theme.Space.tight)
     }
 
     private var noticeShown: Binding<Bool> {
@@ -84,18 +89,17 @@ struct CameraScreen: View {
                         Image(systemName: "film").foregroundStyle(Theme.dim)
                     }
                     if camera.developing > 0 {
-                        Color.black.opacity(0.45)
-                        ProgressView().tint(.white)
+                        Theme.scrim
+                        ProgressView().tint(Theme.text)
                     }
                 }
                 .frame(width: 52, height: 52)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .clipShape(Theme.shape(Theme.Radius.control))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+                    Theme.shape(Theme.Radius.control).strokeBorder(Theme.hairline, lineWidth: 1)
                 }
             }
-            .accessibilityLabel(camera.developing > 0 ? "Contact sheet, developing" : "Contact sheet, \(store.frames.count) frames")
+            .accessibilityLabel(camera.developing > 0 ? "Contact sheet, developing" : "Contact sheet, \(frameCount)")
 
             Spacer()
             ShutterButton(isBusy: camera.isCapturing || camera.status != .ready) { camera.shoot() }
@@ -103,14 +107,18 @@ struct CameraScreen: View {
 
             Button { camera.flip() } label: {
                 Image(systemName: "arrow.triangle.2.circlepath")
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(.white)
+                    .font(Theme.icon)
+                    .foregroundStyle(Theme.text)
                     .frame(width: 52, height: 52)
                     .background(Theme.panel, in: Circle())
             }
             .disabled(!camera.canFlip || camera.status != .ready)
             .accessibilityLabel(camera.isFront ? "Switch to back camera" : "Switch to selfie camera")
         }
+    }
+
+    private var frameCount: String {
+        store.frames.count == 1 ? "1 frame" : "\(store.frames.count) frames"
     }
 
     private var optionsMenu: some View {
@@ -130,12 +138,14 @@ struct CameraScreen: View {
                 Toggle("ProRAW", isOn: Binding(get: { camera.proRAW }, set: { camera.setProRAW($0) }))
             }
         } label: {
+            // The mark is 40 points across. The tap area around it is 44.
             Image(systemName: "slider.horizontal.3")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
+                .font(Theme.icon)
+                .imageScale(.small)
+                .foregroundStyle(Theme.text)
                 .frame(width: 40, height: 40)
-                .background(.black.opacity(0.45), in: Circle())
-                .contentShape(Circle())
+                .background(Theme.scrim, in: Circle())
+                .touchTarget()
         }
         .accessibilityLabel("Options")
     }
@@ -148,9 +158,9 @@ struct CameraScreen: View {
         case .starting:
             ZStack {
                 Color.black
-                ProgressView().tint(.white)
+                ProgressView().tint(Theme.text)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(Theme.shape(Theme.Radius.surface))
         case .denied:
             message("Slow Film needs the camera",
                     detail: "Allow camera access in Settings to take photos.",
@@ -167,19 +177,18 @@ struct CameraScreen: View {
     private func message(_ title: String, detail: String, button: String, action: @escaping () -> Void) -> some View {
         ZStack {
             Theme.panel
-            VStack(spacing: 10) {
-                Text(title).font(.headline).foregroundStyle(.white)
+            VStack(spacing: Theme.Space.small) {
+                Text(title).font(Theme.heading).foregroundStyle(Theme.text)
                 Text(detail)
-                    .font(.subheadline)
+                    .font(Theme.body)
                     .foregroundStyle(Theme.dim)
                     .multilineTextAlignment(.center)
                 Button(button, action: action)
-                    .buttonStyle(.borderedProminent)
-                    .foregroundStyle(.black)
-                    .padding(.top, 6)
+                    .buttonStyle(PrimaryButtonStyle())
+                    .padding(.top, Theme.Space.small)
             }
-            .padding(28)
+            .padding(Theme.Space.wide)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(Theme.shape(Theme.Radius.surface))
     }
 }
