@@ -31,17 +31,7 @@ enum Theme {
     /// A dark wash over a picture, so a symbol on top stays readable.
     static let scrim = Color.black.opacity(0.45)
 
-    /// A colour that hints at the family of film.
-    static func colour(for kind: FilmStock.Kind) -> Color {
-        switch kind {
-        case .colourNegative: return accent
-        case .colourSlide: return Color(red: 0.435, green: 0.659, blue: 0.961)
-        case .cinema: return Color(red: 0.910, green: 0.376, blue: 0.310)
-        case .blackAndWhite: return Color(red: 0.788, green: 0.769, blue: 0.733)
-        }
-    }
-
-    /// The family's name, as shown on a film chip.
+    /// The family's name, as VoiceOver reads it for a film label.
     static func family(_ kind: FilmStock.Kind) -> String {
         switch kind {
         case .colourNegative: return "negative"

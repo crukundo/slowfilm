@@ -49,6 +49,7 @@ The project file is generated from `App/project.yml`. After adding or removing s
 ### What the app does
 
 - draws the viewfinder through the chosen film stock, so you see the look as you shoot
+- shows each film stock as a label, with a paper white ring around the chosen one
 - shows the camera's meter reading: ISO, shutter time, aperture and EV
 - sets exposure compensation in thirds of a stop
 - offers each real lens by focal length, plus cropped lengths such as 28, 35 and 48 mm
@@ -82,7 +83,8 @@ The 14 stocks in `Sources/FilmKit/Stocks.swift` are original recipes with our ow
 - the name is Slow Film, written as SLOW FILM in spaced capitals for the wordmark
 - the icon is a film leader, the tapered start of a roll, in soft black on amber
 - the colours are amber `#F5A63A`, soft black `#131110` and paper white `#F4EFE6`
-- film families have tags: negative `#F5A63A`, slide `#6FA8F5`, cinema `#E8604F` and mono `#C9C4BB`
+- each film stock has a label in its own colour, drawn in code in `App/SlowFilm/Views/FilmLabel.swift`
+- a mark on the label shows the film family: a cut corner for negative, a frame for slide, perforations for cinema and a scale of greys for mono
 - the wordmark, readouts and edge print use IBM Plex Mono, and body text uses the system font
 
 IBM Plex Mono is copyright IBM Corp. and comes under the SIL Open Font License 1.1. The licence is in `App/SlowFilm/Resources/Fonts/OFL.txt`.

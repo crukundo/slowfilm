@@ -119,7 +119,7 @@ struct LensPicker: View {
     }
 }
 
-/// A strip of film stocks.
+/// A strip of film stocks, each shown as its label.
 struct FilmPicker: View {
     let selection: FilmStock
     let onSelect: (FilmStock) -> Void
@@ -127,38 +127,21 @@ struct FilmPicker: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Theme.Space.small) {
+                // Each label carries its own margin, so the gap here is small.
+                HStack(spacing: Theme.Space.hair) {
                     ForEach(Stocks.all) { stock in
                         let selected = stock.id == selection.id
                         Button { onSelect(stock) } label: {
-                            HStack(spacing: Theme.Space.small) {
-                                Capsule()
-                                    .fill(Theme.colour(for: stock.kind))
-                                    .frame(width: 3, height: 26)
-                                VStack(alignment: .leading, spacing: Theme.Space.hair) {
-                                    Text(stock.name)
-                                        .font(Theme.body.weight(.semibold))
-                                        .foregroundStyle(Theme.text)
-                                    Text("ISO \(stock.iso) · \(Theme.family(stock.kind))")
-                                        .font(Theme.fine)
-                                        .foregroundStyle(Theme.dim)
-                                }
-                            }
-                            .padding(.horizontal, Theme.Space.medium)
-                            .padding(.vertical, Theme.Space.tight)
-                            .frame(minHeight: 48)
-                            .background(selected ? Theme.raised : Theme.panel, in: Theme.shape(Theme.Radius.control))
-                            .overlay {
-                                Theme.shape(Theme.Radius.control)
-                                    .strokeBorder(selected ? Theme.accent : Color.clear, lineWidth: 1.5)
-                            }
+                            FilmLabel(stock: stock, isChosen: selected)
                         }
+                        .buttonStyle(PressScale())
                         .id(stock.id)
-                        .accessibilityLabel("\(stock.name), ISO \(stock.iso). \(stock.note)")
+                        .accessibilityLabel("\(stock.name), \(Theme.family(stock.kind)). \(stock.note)")
                         .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
-                .padding(.horizontal, Theme.Space.medium)
+                .padding(.horizontal, Theme.Space.small)
+                .animation(.snappy(duration: 0.2), value: selection.id)
             }
             .onAppear { proxy.scrollTo(selection.id, anchor: .center) }
             .onChange(of: selection.id) { _, id in

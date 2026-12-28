@@ -56,8 +56,8 @@ struct CameraScreen: View {
         LensPicker()
             .padding(.top, Theme.Space.hair)
 
+        // The labels carry their own margin above and below.
         FilmPicker(selection: camera.stock) { camera.select($0) }
-            .padding(.top, Theme.Space.tight)
 
         Text(camera.stock.note)
             .font(Theme.caption)
@@ -65,7 +65,7 @@ struct CameraScreen: View {
             .lineLimit(2, reservesSpace: true)
             .multilineTextAlignment(.center)
             .padding(.horizontal, Theme.Space.wide)
-            .padding(.top, Theme.Space.small)
+            .padding(.top, Theme.Space.tight)
 
         Spacer(minLength: 0)
 

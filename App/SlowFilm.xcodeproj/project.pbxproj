@@ -26,6 +26,7 @@
 		A007053AAC7A3258E739E12C /* CameraModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DF2B06A82D7E584A30AB446 /* CameraModel.swift */; };
 		A9E347BF1DF30D6707374028 /* CameraSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38B48D448BCC91BA2B3CC683 /* CameraSession.swift */; };
 		B60F7D7C57CE84E0C3AF17F4 /* Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB44671CBCDBE5A8380651D2 /* Controls.swift */; };
+		C859F39305B668A7075C8DFA /* FilmLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAD9A7E8F042D819DCCCD7CC /* FilmLabel.swift */; };
 		F83F547F5E04A5A3355BFB8F /* CameraScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67969078F8B18E1B13839A9E /* CameraScreen.swift */; };
 		F946838B93A356007B4DF012 /* LightScale.swift in Sources */ = {isa = PBXBuildFile; fileRef = 166BB9291C208AF11891C0A7 /* LightScale.swift */; };
 /* End PBXBuildFile section */
@@ -52,6 +53,7 @@
 		EC593548A2C2B50A749374E7 /* RollScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RollScreen.swift; sourceTree = "<group>"; };
 		F568A0321D4B64633E7AB97A /* IBMPlexMono-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexMono-SemiBold.ttf"; sourceTree = "<group>"; };
 		F8A2921225019C527BEFABF3 /* GuessLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuessLog.swift; sourceTree = "<group>"; };
+		FAD9A7E8F042D819DCCCD7CC /* FilmLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmLabel.swift; sourceTree = "<group>"; };
 		FB44671CBCDBE5A8380651D2 /* Controls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -127,6 +129,7 @@
 			children = (
 				67969078F8B18E1B13839A9E /* CameraScreen.swift */,
 				FB44671CBCDBE5A8380651D2 /* Controls.swift */,
+				FAD9A7E8F042D819DCCCD7CC /* FilmLabel.swift */,
 				3F437FC32D71782DAFE0F959 /* GuessGame.swift */,
 				EC593548A2C2B50A749374E7 /* RollScreen.swift */,
 				EA47EE1618D0189128F22A91 /* Theme.swift */,
@@ -252,6 +255,7 @@
 				A9E347BF1DF30D6707374028 /* CameraSession.swift in Sources */,
 				B60F7D7C57CE84E0C3AF17F4 /* Controls.swift in Sources */,
 				46EA9AD09D970BB59D9D7DA5 /* Darkroom.swift in Sources */,
+				C859F39305B668A7075C8DFA /* FilmLabel.swift in Sources */,
 				53DA6A52648FAFE76BA1AA21 /* FrameStore.swift in Sources */,
 				72B5B0AE6F193B39CC796A0B /* GuessGame.swift in Sources */,
 				55641D5A2E33F828891B85C3 /* GuessLog.swift in Sources */,
