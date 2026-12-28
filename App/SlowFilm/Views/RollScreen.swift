@@ -255,13 +255,19 @@ private struct RollSection: View {
 
         VStack(alignment: .leading, spacing: Theme.Space.small) {
             HStack(alignment: .firstTextBaseline) {
-                Text(String(format: "ROLL %02d", roll.index))
-                    .font(Theme.label)
-                    .capsLabel()
-                    .foregroundStyle(Theme.text)
-                Text("\(roll.frames.count) of \(Roll.length)")
-                    .font(Theme.readout)
-                    .foregroundStyle(Theme.dim)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(String(format: "ROLL %02d", roll.index))
+                        .font(Theme.label)
+                        .capsLabel()
+                        .foregroundStyle(Theme.text)
+                    Text("\(roll.frames.count) of \(Roll.length)")
+                        .font(Theme.readout)
+                        .foregroundStyle(Theme.dim)
+                }
+                // A heading, so VoiceOver can jump from roll to roll.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Roll \(roll.index), \(roll.frames.count) of \(Roll.length) frames")
+                .accessibilityAddTraits(.isHeader)
                 Spacer()
                 if isExporting {
                     ProgressView()

@@ -51,7 +51,9 @@ struct Viewfinder: View {
         }
         .accessibilityElement()
         .accessibilityLabel("Viewfinder")
-        .accessibilityHint("Tap to focus and meter at a point.")
+        .accessibilityHint("Focuses and meters on the centre.")
+        // VoiceOver cannot point at a place in the picture, so its tap uses the centre.
+        .accessibilityAction { camera.focus(atViewPoint: CGPoint(x: 0.5, y: 0.5)) }
     }
 
     private func focus(at location: CGPoint, in size: CGSize, zoom: Double) {

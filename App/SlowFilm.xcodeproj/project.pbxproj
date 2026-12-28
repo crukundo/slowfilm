@@ -13,11 +13,9 @@
 		46EA9AD09D970BB59D9D7DA5 /* Darkroom.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39D79B9CEAAA6F25D76F44D1 /* Darkroom.swift */; };
 		4A4DED5052F79BC846DA8860 /* FrameScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A256D27E603149D32A3F7BA6 /* FrameScreen.swift */; };
 		53DA6A52648FAFE76BA1AA21 /* FrameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22D1565E58EB49EA60CCC697 /* FrameStore.swift */; };
-		55641D5A2E33F828891B85C3 /* GuessLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8A2921225019C527BEFABF3 /* GuessLog.swift */; };
 		5B80E9C7F3F19A8FFC9E7CD6 /* Viewfinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7522F7AEA55993FE69ADAD13 /* Viewfinder.swift */; };
 		66FD267B1F2AACB8870CE7A7 /* IBMPlexMono-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F568A0321D4B64633E7AB97A /* IBMPlexMono-SemiBold.ttf */; };
 		72222FE4FCFF42DA3CDDF566 /* IBMPlexMono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0AA7E89834F1DC987AB66798 /* IBMPlexMono-Bold.ttf */; };
-		72B5B0AE6F193B39CC796A0B /* GuessGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F437FC32D71782DAFE0F959 /* GuessGame.swift */; };
 		7734F3DA81D45CBFB41B77F2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B93C1BD3DA121571508FB211 /* Assets.xcassets */; };
 		7E3861BF7D1DB5472A91F36E /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA47EE1618D0189128F22A91 /* Theme.swift */; };
 		83CDB23561D57A551210D361 /* IBMPlexMono-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 28572A39BA763286E02AD506 /* IBMPlexMono-Medium.ttf */; };
@@ -30,19 +28,16 @@
 		C859F39305B668A7075C8DFA /* FilmLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAD9A7E8F042D819DCCCD7CC /* FilmLabel.swift */; };
 		D942A34A98E1A28A95752C61 /* ShotFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEE11BEADA11C4AA334504B0 /* ShotFlight.swift */; };
 		F83F547F5E04A5A3355BFB8F /* CameraScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67969078F8B18E1B13839A9E /* CameraScreen.swift */; };
-		F946838B93A356007B4DF012 /* LightScale.swift in Sources */ = {isa = PBXBuildFile; fileRef = 166BB9291C208AF11891C0A7 /* LightScale.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		0AA7E89834F1DC987AB66798 /* IBMPlexMono-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexMono-Bold.ttf"; sourceTree = "<group>"; };
-		166BB9291C208AF11891C0A7 /* LightScale.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightScale.swift; sourceTree = "<group>"; };
 		1A786BF1E8882292429C6198 /* Lens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lens.swift; sourceTree = "<group>"; };
 		22D1565E58EB49EA60CCC697 /* FrameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameStore.swift; sourceTree = "<group>"; };
 		28572A39BA763286E02AD506 /* IBMPlexMono-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexMono-Medium.ttf"; sourceTree = "<group>"; };
 		3092AE8ABB836D494DAA07FA /* SlowFilmApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlowFilmApp.swift; sourceTree = "<group>"; };
 		38B48D448BCC91BA2B3CC683 /* CameraSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraSession.swift; sourceTree = "<group>"; };
 		39D79B9CEAAA6F25D76F44D1 /* Darkroom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Darkroom.swift; sourceTree = "<group>"; };
-		3F437FC32D71782DAFE0F959 /* GuessGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuessGame.swift; sourceTree = "<group>"; };
 		50D09F7B008B218C08ABE065 /* SlowFilmApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SlowFilmApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		67969078F8B18E1B13839A9E /* CameraScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraScreen.swift; sourceTree = "<group>"; };
 		6853E87A65255A2AAEFCC775 /* SimulatorScene.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = SimulatorScene.jpg; sourceTree = "<group>"; };
@@ -56,7 +51,6 @@
 		EA47EE1618D0189128F22A91 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		EC593548A2C2B50A749374E7 /* RollScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RollScreen.swift; sourceTree = "<group>"; };
 		F568A0321D4B64633E7AB97A /* IBMPlexMono-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexMono-SemiBold.ttf"; sourceTree = "<group>"; };
-		F8A2921225019C527BEFABF3 /* GuessLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuessLog.swift; sourceTree = "<group>"; };
 		FAD9A7E8F042D819DCCCD7CC /* FilmLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmLabel.swift; sourceTree = "<group>"; };
 		FB44671CBCDBE5A8380651D2 /* Controls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -80,15 +74,6 @@
 				22D1565E58EB49EA60CCC697 /* FrameStore.swift */,
 			);
 			path = Darkroom;
-			sourceTree = "<group>";
-		};
-		50FFDF5B4FD889CD913CF82A /* Game */ = {
-			isa = PBXGroup;
-			children = (
-				F8A2921225019C527BEFABF3 /* GuessLog.swift */,
-				166BB9291C208AF11891C0A7 /* LightScale.swift */,
-			);
-			path = Game;
 			sourceTree = "<group>";
 		};
 		9516B8DDEA2EAA278FBF5B92 /* Products */ = {
@@ -135,7 +120,6 @@
 				FB44671CBCDBE5A8380651D2 /* Controls.swift */,
 				FAD9A7E8F042D819DCCCD7CC /* FilmLabel.swift */,
 				A256D27E603149D32A3F7BA6 /* FrameScreen.swift */,
-				3F437FC32D71782DAFE0F959 /* GuessGame.swift */,
 				EC593548A2C2B50A749374E7 /* RollScreen.swift */,
 				BEE11BEADA11C4AA334504B0 /* ShotFlight.swift */,
 				EA47EE1618D0189128F22A91 /* Theme.swift */,
@@ -151,7 +135,6 @@
 				3092AE8ABB836D494DAA07FA /* SlowFilmApp.swift */,
 				E42AE2B32FFDAAAA19AC49E2 /* Camera */,
 				0EAAB7A8EE789F9B9A7BE6BC /* Darkroom */,
-				50FFDF5B4FD889CD913CF82A /* Game */,
 				A455A7ECF3F35C22A59C977E /* Resources */,
 				BA05AB66823F9AFC843FC26E /* Views */,
 			);
@@ -264,10 +247,7 @@
 				C859F39305B668A7075C8DFA /* FilmLabel.swift in Sources */,
 				4A4DED5052F79BC846DA8860 /* FrameScreen.swift in Sources */,
 				53DA6A52648FAFE76BA1AA21 /* FrameStore.swift in Sources */,
-				72B5B0AE6F193B39CC796A0B /* GuessGame.swift in Sources */,
-				55641D5A2E33F828891B85C3 /* GuessLog.swift in Sources */,
 				95BCCE0B0CBFED5BDCCB867C /* Lens.swift in Sources */,
-				F946838B93A356007B4DF012 /* LightScale.swift in Sources */,
 				0CBC4C3880404709425AFC7A /* RollScreen.swift in Sources */,
 				D942A34A98E1A28A95752C61 /* ShotFlight.swift in Sources */,
 				15BEE8AEEFE6B4194C4F9E1B /* SlowFilmApp.swift in Sources */,

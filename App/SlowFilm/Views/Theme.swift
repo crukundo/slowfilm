@@ -58,10 +58,6 @@ enum Theme {
 
     // Readouts and labels use IBM Plex Mono. These also follow the text size setting.
 
-    /// A large value, such as a chosen exposure: 20 points, bold.
-    /// The one large number on a screen: 40 points, bold.
-    static let figure = mono(40, .bold, relativeTo: .largeTitle)
-    static let display = mono(20, .bold, relativeTo: .title3)
     /// A capital label, such as a roll's name: 15 points, bold. Pair it with `capsLabel()`.
     static let label = mono(15, .bold, relativeTo: .subheadline)
     /// Meter readings and other numbers: 13 points.
@@ -177,12 +173,13 @@ struct SectionLabel: View {
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        // The capitals are a style, so VoiceOver still reads the words as written.
+        // The capitals are a style. VoiceOver is given the words as written, so it never spells them out.
         Text(text)
             .textCase(.uppercase)
             .font(Theme.fine)
             .capsLabel()
             .foregroundStyle(Theme.dim)
+            .accessibilityLabel(text)
             .accessibilityAddTraits(.isHeader)
     }
 }

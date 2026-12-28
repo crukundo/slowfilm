@@ -4,10 +4,11 @@ import SwiftUI
 struct SlowFilmApp: App {
     @State private var store: FrameStore
     @State private var camera: CameraModel
-    @State private var guesses = GuessLog()
 
     init() {
         Theme.registerFonts()
+        // The exposure game was removed on 28 December 2026. This clears what it saved.
+        for key in ["guessLog", "guessHints"] { UserDefaults.standard.removeObject(forKey: key) }
         let store = FrameStore()
         _store = State(initialValue: store)
         _camera = State(initialValue: CameraModel(store: store))
@@ -18,7 +19,6 @@ struct SlowFilmApp: App {
             CameraScreen()
                 .environment(camera)
                 .environment(store)
-                .environment(guesses)
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
         }

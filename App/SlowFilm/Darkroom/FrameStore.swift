@@ -150,7 +150,9 @@ final class FrameStore {
 
     func frame(_ id: UUID) -> Frame? { frames.first { $0.id == id } }
 
-    func add(_ frame: Frame, negative: Data, thumbnail: Data) async throws {
+    /// Returns the frame as it joined the roll, with its number.
+    @discardableResult
+    func add(_ frame: Frame, negative: Data, thumbnail: Data) async throws -> Frame {
         let negativeURL = negativeURL(frame)
         let thumbnailURL = thumbnailURL(frame)
         // A RAW negative is tens of megabytes. Writing it on the main thread would freeze the screen.
@@ -169,6 +171,7 @@ final class FrameStore {
             finishedRoll = number / Roll.length
             UserDefaults.standard.set(number / Roll.length, forKey: Self.finishedRollKey)
         }
+        return frame
     }
 
     /// Records a new development of a frame that is already on the roll.

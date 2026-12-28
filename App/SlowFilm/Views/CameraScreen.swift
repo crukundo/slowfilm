@@ -6,9 +6,6 @@ struct CameraScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @State private var showRoll = false
-    /// The exposure game hides the meter and replaces the controls.
-    @State private var isPlaying = false
-    @State private var showEye = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Where a new photo takes off and where it lands, on the screen.
     @State private var viewfinderFrame = CGRect.zero
@@ -21,11 +18,7 @@ struct CameraScreen: View {
             Theme.ink.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                if isPlaying {
-                    GameBar(showEye: { showEye = true }) { isPlaying = false }
-                } else {
-                    MeterBar()
-                }
+                MeterBar()
 
                 Viewfinder()
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { viewfinderFrame = $0 }
@@ -33,13 +26,7 @@ struct CameraScreen: View {
                     .overlay { statusOverlay }
                     .padding(.horizontal, Theme.Space.small)
 
-                // The camera's controls always take their space, even when the game
-                // covers them. So the viewfinder keeps its size when the game starts.
                 VStack(spacing: 0) { controls }
-                    .opacity(isPlaying ? 0 : 1)
-                    .allowsHitTesting(!isPlaying)
-                    .accessibilityHidden(isPlaying)
-                    .overlay { if isPlaying { GuessPanel() } }
                     // The viewfinder takes the space it needs first. The controls take what is left.
                     .layoutPriority(-1)
             }
@@ -48,8 +35,6 @@ struct CameraScreen: View {
             ShotFlight(shot: camera.latent, from: viewfinderFrame, to: thumbnailFrame, reduceMotion: reduceMotion)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
-                // The exposure game hides the contact sheet button, so there is nowhere to land.
-                .opacity(isPlaying ? 0 : 1)
         }
         .dynamicTypeSize(Theme.cameraTextSizes)
         .task { await camera.start() }
@@ -57,7 +42,6 @@ struct CameraScreen: View {
             if phase == .active { camera.resume() } else if phase == .background { camera.pause() }
         }
         .sheet(isPresented: $showRoll) { ContactSheetScreen() }
-        .sheet(isPresented: $showEye) { EyeScreen() }
         .alert("Something went wrong", isPresented: noticeShown) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -80,6 +64,8 @@ struct CameraScreen: View {
             .foregroundStyle(Theme.dim)
             .lineLimit(1)
             .minimumScaleFactor(0.85)
+            // Each film's label already says its own summary.
+            .accessibilityHidden(true)
             .multilineTextAlignment(.center)
             .padding(.horizontal, Theme.Space.wide)
             .padding(.top, Theme.Space.tight)
@@ -161,14 +147,6 @@ struct CameraScreen: View {
 
     private var optionsMenu: some View {
         Menu {
-            Section {
-                if isPlaying {
-                    Button("Back to the camera", systemImage: "camera") { isPlaying = false }
-                } else {
-                    Button("Guess the exposure", systemImage: "sun.max") { isPlaying = true }
-                }
-                Button("Your eye", systemImage: "chart.bar.xaxis") { showEye = true }
-            }
             Toggle("Film look in viewfinder", isOn: Binding(get: { camera.filmPreview }, set: { camera.setFilmPreview($0) }))
             Toggle("Grid", isOn: Binding(get: { camera.showGrid }, set: { camera.setShowGrid($0) }))
             Toggle("Mirror saved selfies", isOn: Binding(get: { camera.mirrorSelfies }, set: { camera.setMirrorSelfies($0) }))

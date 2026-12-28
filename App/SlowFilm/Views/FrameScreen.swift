@@ -126,7 +126,6 @@ struct FrameScreen: View {
         .accessibilityElement()
         .accessibilityLabel("Photo \(place) of \(frames.count)")
         .accessibilityValue("Frame \(frame.number ?? 0), \(stock.name)")
-        .accessibilityHint("Swipe up or down for another frame.")
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: step(1)
@@ -192,10 +191,11 @@ struct FrameScreen: View {
             let reading = MeterReading(iso: frame.iso, shutter: frame.shutter, aperture: frame.aperture)
             facts += [
                 Readout(label: "ISO", value: "\(Int(frame.iso.rounded()))"),
-                Readout(label: "Shutter", value: Format.shutter(frame.shutter)),
-                Readout(label: "Aperture", value: Format.aperture(frame.aperture)),
-                // The scene's brightness, on the scale the exposure game teaches.
-                Readout(label: "Light", value: String(format: "EV %.1f", reading.ev100 + frame.exposureBias)),
+                Readout(label: "Shutter", value: Format.shutter(frame.shutter), spoken: Format.spokenShutter(frame.shutter)),
+                Readout(label: "Aperture", value: Format.aperture(frame.aperture), spoken: Format.spokenAperture(frame.aperture)),
+                // The scene's brightness as an exposure value.
+                Readout(label: "Light", value: String(format: "EV %.1f", reading.ev100 + frame.exposureBias),
+                        spoken: Format.spokenLight(reading.ev100 + frame.exposureBias)),
             ]
         }
         return ReadoutRow(facts: facts)
@@ -259,7 +259,10 @@ struct FrameScreen: View {
             do {
                 let image = try await camera.preview(frame, stock: stock)
                 // Ignore a result the user has already moved on from.
-                if choice?.id == stock.id, frameID == frame.id { show(image, in: stock) }
+                if choice?.id == stock.id, frameID == frame.id {
+                    show(image, in: stock)
+                    AccessibilityNotification.Announcement("Showing \(stock.name). Not saved yet.").post()
+                }
             } catch {
                 problem = error.localizedDescription
             }
@@ -275,6 +278,7 @@ struct FrameScreen: View {
                 // The picture on show is the one just saved, so it stays. Nothing flickers.
                 choice = nil
                 savedNote = true
+                AccessibilityNotification.Announcement("Saved to Photos as \(stock.name)").post()
             } catch {
                 problem = error.localizedDescription
             }
@@ -290,23 +294,25 @@ struct FrameScreen: View {
                 row("Taken", frame.date.formatted(date: .abbreviated, time: .shortened))
                 // The row above the labels already shows a plain focal length.
                 if frame.focalLength != frame.nativeFocalLength || frame.isFront == true {
-                    row("Lens", lensText(frame))
+                    row("Lens", lensText(frame), spoken: lensText(frame, unit: "millimetres"))
                 }
                 row("Compensation", "\(Format.bias(frame.exposureBias)) stops")
-                row("Negative", String(format: "%@ · %.1f MP", frame.negativeKind, frame.megapixels), last: true)
+                row("Negative", String(format: "%@ · %.1f MP", frame.negativeKind, frame.megapixels),
+                    spoken: String(format: "%@, %.1f megapixels", frame.negativeKind, frame.megapixels), last: true)
             }
             .background(Theme.panel, in: Theme.shape(Theme.Radius.surface))
         }
     }
 
-    private func lensText(_ frame: Frame) -> String {
-        var text = "\(frame.focalLength) mm"
-        if frame.focalLength != frame.nativeFocalLength { text += ", cropped from \(frame.nativeFocalLength) mm" }
+    private func lensText(_ frame: Frame, unit: String = "mm") -> String {
+        var text = "\(frame.focalLength) \(unit)"
+        if frame.focalLength != frame.nativeFocalLength { text += ", cropped from \(frame.nativeFocalLength) \(unit)" }
         if frame.isFront == true { text += ", selfie camera" }
         return text
     }
 
-    private func row(_ label: String, _ value: String, last: Bool = false) -> some View {
+    /// `spoken` is what VoiceOver says for the value, when the printed form is an abbreviation.
+    private func row(_ label: String, _ value: String, spoken: String? = nil, last: Bool = false) -> some View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Text(label).foregroundStyle(Theme.dim)
@@ -319,7 +325,8 @@ struct FrameScreen: View {
             .padding(.vertical, Theme.Space.medium)
             if !last { Theme.hairline.frame(height: 1).padding(.leading, Theme.Space.medium) }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label), \(spoken ?? value)")
     }
 }
 

@@ -15,6 +15,30 @@ enum Format {
     static func bias(_ stops: Double) -> String {
         abs(stops) < 0.01 ? "0.0" : String(format: "%+.1f", stops)
     }
+
+    // What VoiceOver says. The printed forms are abbreviations: it reads "1/250" as a sum, and stumbles on "ƒ".
+
+    static func spokenShutter(_ seconds: Double) -> String {
+        guard seconds > 0 else { return "no reading" }
+        if seconds >= 0.4 { return String(format: "%.1f seconds", seconds) }
+        let part = Int((1 / seconds).rounded())
+        let ordinal = ordinals.string(from: NSNumber(value: part)) ?? "\(part)th"
+        return "a \(ordinal) of a second"
+    }
+
+    static func spokenAperture(_ value: Double) -> String {
+        value > 0 ? String(format: "f %.1f", value) : "no reading"
+    }
+
+    static func spokenLight(_ ev: Double) -> String {
+        String(format: "exposure value %.1f", ev)
+    }
+
+    private static let ordinals: NumberFormatter = {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .ordinal
+        return formatter
+    }()
 }
 
 /// The meter's reading, with exposure compensation on the right.
@@ -31,7 +55,12 @@ struct MeterBar: View {
                         Text(Format.aperture(reading.aperture))
                         Text(String(format: "EV %.1f", reading.ev100)).foregroundStyle(Theme.dim)
                     }
-                    .accessibilityElement(children: .combine)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Meter")
+                    .accessibilityValue("ISO \(Int(reading.iso.rounded())), \(Format.spokenShutter(reading.shutter)), "
+                        + "\(Format.spokenAperture(reading.aperture)), \(Format.spokenLight(reading.ev100))")
+                    // The reading changes 4 times a second. This stops VoiceOver from repeating it.
+                    .accessibilityAddTraits(.updatesFrequently)
                 } else {
                     Text("Metering").foregroundStyle(Theme.dim)
                 }
@@ -56,8 +85,9 @@ struct MeterBar: View {
                         .rolls(value: camera.exposureBias)
                         .touchTarget()
                 }
-                .accessibilityLabel("Exposure compensation \(Format.bias(camera.exposureBias)) stops")
-                .accessibilityHint("Tap to reset.")
+                .accessibilityLabel("Exposure compensation")
+                .accessibilityValue("\(Format.bias(camera.exposureBias)) stops")
+                .accessibilityHint("Resets to 0.")
                 stepButton("plus", label: "Brighter by a third of a stop") { camera.adjustExposure(thirds: 1) }
             }
             .layoutPriority(1)
@@ -141,7 +171,9 @@ struct FilmPicker: View {
                         }
                         .buttonStyle(PressScale())
                         .id(stock.id)
-                        .accessibilityLabel("\(stock.name), \(Theme.family(stock.kind)). \(stock.note)")
+                        // Short, because VoiceOver reads it for all 14 films. The frame screen shows the full note.
+                        .accessibilityLabel("\(stock.name), \(Theme.family(stock.kind))")
+                        .accessibilityValue(stock.summary)
                         .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }

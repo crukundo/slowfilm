@@ -374,8 +374,11 @@ final class CameraModel {
                     number: store.nextNumber, isFront: lens.isFront,
                     fixedExposure: photo.fixedExposure ? true : nil, mirrored: mirrored ? true : nil,
                     highlightSoftness: photo.highlightSoftness)
-                try await store.add(frame, negative: negative.data, thumbnail: photo.thumbnail)
+                let added = try await store.add(frame, negative: negative.data, thumbnail: photo.thumbnail)
                 try await PhotoLibrary.save(photo.heic)
+                // The negative and its fade are only seen. This tells VoiceOver the photo is ready.
+                UIAccessibility.post(notification: .announcement,
+                                     argument: "Frame \(added.number ?? 0), \(stock.name), saved to Photos")
             } catch {
                 notice = error.localizedDescription
             }
