@@ -1,0 +1,479 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		01F574D14BC053D6DEC24CD6 /* SimulatorScene.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 6853E87A65255A2AAEFCC775 /* SimulatorScene.jpg */; };
+		0CBC4C3880404709425AFC7A /* RollScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC593548A2C2B50A749374E7 /* RollScreen.swift */; };
+		15BEE8AEEFE6B4194C4F9E1B /* SlowFilmApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3092AE8ABB836D494DAA07FA /* SlowFilmApp.swift */; };
+		46EA9AD09D970BB59D9D7DA5 /* Darkroom.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39D79B9CEAAA6F25D76F44D1 /* Darkroom.swift */; };
+		53DA6A52648FAFE76BA1AA21 /* FrameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22D1565E58EB49EA60CCC697 /* FrameStore.swift */; };
+		55641D5A2E33F828891B85C3 /* GuessLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8A2921225019C527BEFABF3 /* GuessLog.swift */; };
+		5B80E9C7F3F19A8FFC9E7CD6 /* Viewfinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7522F7AEA55993FE69ADAD13 /* Viewfinder.swift */; };
+		66FD267B1F2AACB8870CE7A7 /* IBMPlexMono-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F568A0321D4B64633E7AB97A /* IBMPlexMono-SemiBold.ttf */; };
+		72222FE4FCFF42DA3CDDF566 /* IBMPlexMono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0AA7E89834F1DC987AB66798 /* IBMPlexMono-Bold.ttf */; };
+		72B5B0AE6F193B39CC796A0B /* GuessGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F437FC32D71782DAFE0F959 /* GuessGame.swift */; };
+		7734F3DA81D45CBFB41B77F2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B93C1BD3DA121571508FB211 /* Assets.xcassets */; };
+		7E3861BF7D1DB5472A91F36E /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA47EE1618D0189128F22A91 /* Theme.swift */; };
+		83CDB23561D57A551210D361 /* IBMPlexMono-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 28572A39BA763286E02AD506 /* IBMPlexMono-Medium.ttf */; };
+		91BFB6D898DE58B4A6889904 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 76D2C24E124F3302D09E4FA1 /* OFL.txt */; };
+		95BCCE0B0CBFED5BDCCB867C /* Lens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A786BF1E8882292429C6198 /* Lens.swift */; };
+		9CD40092027B058078A80065 /* FilmKit in Frameworks */ = {isa = PBXBuildFile; productRef = 21F3089C00691C5855FB855A /* FilmKit */; };
+		A007053AAC7A3258E739E12C /* CameraModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DF2B06A82D7E584A30AB446 /* CameraModel.swift */; };
+		A9E347BF1DF30D6707374028 /* CameraSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38B48D448BCC91BA2B3CC683 /* CameraSession.swift */; };
+		B60F7D7C57CE84E0C3AF17F4 /* Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB44671CBCDBE5A8380651D2 /* Controls.swift */; };
+		F83F547F5E04A5A3355BFB8F /* CameraScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67969078F8B18E1B13839A9E /* CameraScreen.swift */; };
+		F946838B93A356007B4DF012 /* LightScale.swift in Sources */ = {isa = PBXBuildFile; fileRef = 166BB9291C208AF11891C0A7 /* LightScale.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0AA7E89834F1DC987AB66798 /* IBMPlexMono-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexMono-Bold.ttf"; sourceTree = "<group>"; };
+		166BB9291C208AF11891C0A7 /* LightScale.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightScale.swift; sourceTree = "<group>"; };
+		1A786BF1E8882292429C6198 /* Lens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lens.swift; sourceTree = "<group>"; };
+		22D1565E58EB49EA60CCC697 /* FrameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameStore.swift; sourceTree = "<group>"; };
+		28572A39BA763286E02AD506 /* IBMPlexMono-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexMono-Medium.ttf"; sourceTree = "<group>"; };
+		3092AE8ABB836D494DAA07FA /* SlowFilmApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlowFilmApp.swift; sourceTree = "<group>"; };
+		38B48D448BCC91BA2B3CC683 /* CameraSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraSession.swift; sourceTree = "<group>"; };
+		39D79B9CEAAA6F25D76F44D1 /* Darkroom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Darkroom.swift; sourceTree = "<group>"; };
+		3F437FC32D71782DAFE0F959 /* GuessGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuessGame.swift; sourceTree = "<group>"; };
+		50D09F7B008B218C08ABE065 /* SlowFilmApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SlowFilmApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		67969078F8B18E1B13839A9E /* CameraScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraScreen.swift; sourceTree = "<group>"; };
+		6853E87A65255A2AAEFCC775 /* SimulatorScene.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = SimulatorScene.jpg; sourceTree = "<group>"; };
+		7522F7AEA55993FE69ADAD13 /* Viewfinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Viewfinder.swift; sourceTree = "<group>"; };
+		76D2C24E124F3302D09E4FA1 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
+		9DF2B06A82D7E584A30AB446 /* CameraModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraModel.swift; sourceTree = "<group>"; };
+		B93C1BD3DA121571508FB211 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		BEC49F32339843541CBB3535 /* slowfilm */ = {isa = PBXFileReference; lastKnownFileType = folder; name = slowfilm; path = ..; sourceTree = SOURCE_ROOT; };
+		EA47EE1618D0189128F22A91 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		EC593548A2C2B50A749374E7 /* RollScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RollScreen.swift; sourceTree = "<group>"; };
+		F568A0321D4B64633E7AB97A /* IBMPlexMono-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexMono-SemiBold.ttf"; sourceTree = "<group>"; };
+		F8A2921225019C527BEFABF3 /* GuessLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuessLog.swift; sourceTree = "<group>"; };
+		FB44671CBCDBE5A8380651D2 /* Controls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		8A413848D94D4FEF08208501 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9CD40092027B058078A80065 /* FilmKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0EAAB7A8EE789F9B9A7BE6BC /* Darkroom */ = {
+			isa = PBXGroup;
+			children = (
+				39D79B9CEAAA6F25D76F44D1 /* Darkroom.swift */,
+				22D1565E58EB49EA60CCC697 /* FrameStore.swift */,
+			);
+			path = Darkroom;
+			sourceTree = "<group>";
+		};
+		50FFDF5B4FD889CD913CF82A /* Game */ = {
+			isa = PBXGroup;
+			children = (
+				F8A2921225019C527BEFABF3 /* GuessLog.swift */,
+				166BB9291C208AF11891C0A7 /* LightScale.swift */,
+			);
+			path = Game;
+			sourceTree = "<group>";
+		};
+		9516B8DDEA2EAA278FBF5B92 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				50D09F7B008B218C08ABE065 /* SlowFilmApp.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A455A7ECF3F35C22A59C977E /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				6853E87A65255A2AAEFCC775 /* SimulatorScene.jpg */,
+				B05A9BBBA806BF1E668E4238 /* Fonts */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		A86CDBE6B7044BFE202945A2 = {
+			isa = PBXGroup;
+			children = (
+				CFC0F14E23C11C694F3EA029 /* Packages */,
+				CD26498F497A433B05702728 /* SlowFilm */,
+				9516B8DDEA2EAA278FBF5B92 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B05A9BBBA806BF1E668E4238 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				0AA7E89834F1DC987AB66798 /* IBMPlexMono-Bold.ttf */,
+				28572A39BA763286E02AD506 /* IBMPlexMono-Medium.ttf */,
+				F568A0321D4B64633E7AB97A /* IBMPlexMono-SemiBold.ttf */,
+				76D2C24E124F3302D09E4FA1 /* OFL.txt */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
+		BA05AB66823F9AFC843FC26E /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				67969078F8B18E1B13839A9E /* CameraScreen.swift */,
+				FB44671CBCDBE5A8380651D2 /* Controls.swift */,
+				3F437FC32D71782DAFE0F959 /* GuessGame.swift */,
+				EC593548A2C2B50A749374E7 /* RollScreen.swift */,
+				EA47EE1618D0189128F22A91 /* Theme.swift */,
+				7522F7AEA55993FE69ADAD13 /* Viewfinder.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		CD26498F497A433B05702728 /* SlowFilm */ = {
+			isa = PBXGroup;
+			children = (
+				B93C1BD3DA121571508FB211 /* Assets.xcassets */,
+				3092AE8ABB836D494DAA07FA /* SlowFilmApp.swift */,
+				E42AE2B32FFDAAAA19AC49E2 /* Camera */,
+				0EAAB7A8EE789F9B9A7BE6BC /* Darkroom */,
+				50FFDF5B4FD889CD913CF82A /* Game */,
+				A455A7ECF3F35C22A59C977E /* Resources */,
+				BA05AB66823F9AFC843FC26E /* Views */,
+			);
+			path = SlowFilm;
+			sourceTree = "<group>";
+		};
+		CFC0F14E23C11C694F3EA029 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				BEC49F32339843541CBB3535 /* slowfilm */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		E42AE2B32FFDAAAA19AC49E2 /* Camera */ = {
+			isa = PBXGroup;
+			children = (
+				9DF2B06A82D7E584A30AB446 /* CameraModel.swift */,
+				38B48D448BCC91BA2B3CC683 /* CameraSession.swift */,
+				1A786BF1E8882292429C6198 /* Lens.swift */,
+			);
+			path = Camera;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		525BBB9011B75EA21BF90F4E /* SlowFilmApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 37034897888ADFD06533626C /* Build configuration list for PBXNativeTarget "SlowFilmApp" */;
+			buildPhases = (
+				E55EDA45FF6DCA3A5DE3BBA1 /* Sources */,
+				DD7D5E95C414A4F1CAF0290B /* Resources */,
+				8A413848D94D4FEF08208501 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SlowFilmApp;
+			packageProductDependencies = (
+				21F3089C00691C5855FB855A /* FilmKit */,
+			);
+			productName = SlowFilmApp;
+			productReference = 50D09F7B008B218C08ABE065 /* SlowFilmApp.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A23779C641B3AF6EA3667804 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					525BBB9011B75EA21BF90F4E = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = E04288A5E007697E6DE9EE36 /* Build configuration list for PBXProject "SlowFilm" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = A86CDBE6B7044BFE202945A2;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				509A31C347D76AB87870F97B /* XCLocalSwiftPackageReference ".." */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 9516B8DDEA2EAA278FBF5B92 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				525BBB9011B75EA21BF90F4E /* SlowFilmApp */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		DD7D5E95C414A4F1CAF0290B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7734F3DA81D45CBFB41B77F2 /* Assets.xcassets in Resources */,
+				72222FE4FCFF42DA3CDDF566 /* IBMPlexMono-Bold.ttf in Resources */,
+				83CDB23561D57A551210D361 /* IBMPlexMono-Medium.ttf in Resources */,
+				66FD267B1F2AACB8870CE7A7 /* IBMPlexMono-SemiBold.ttf in Resources */,
+				91BFB6D898DE58B4A6889904 /* OFL.txt in Resources */,
+				01F574D14BC053D6DEC24CD6 /* SimulatorScene.jpg in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		E55EDA45FF6DCA3A5DE3BBA1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A007053AAC7A3258E739E12C /* CameraModel.swift in Sources */,
+				F83F547F5E04A5A3355BFB8F /* CameraScreen.swift in Sources */,
+				A9E347BF1DF30D6707374028 /* CameraSession.swift in Sources */,
+				B60F7D7C57CE84E0C3AF17F4 /* Controls.swift in Sources */,
+				46EA9AD09D970BB59D9D7DA5 /* Darkroom.swift in Sources */,
+				53DA6A52648FAFE76BA1AA21 /* FrameStore.swift in Sources */,
+				72B5B0AE6F193B39CC796A0B /* GuessGame.swift in Sources */,
+				55641D5A2E33F828891B85C3 /* GuessLog.swift in Sources */,
+				95BCCE0B0CBFED5BDCCB867C /* Lens.swift in Sources */,
+				F946838B93A356007B4DF012 /* LightScale.swift in Sources */,
+				0CBC4C3880404709425AFC7A /* RollScreen.swift in Sources */,
+				15BEE8AEEFE6B4194C4F9E1B /* SlowFilmApp.swift in Sources */,
+				7E3861BF7D1DB5472A91F36E /* Theme.swift in Sources */,
+				5B80E9C7F3F19A8FFC9E7CD6 /* Viewfinder.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		6B779007FCFB08067BCE9F26 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		7458F76CED18E54E27907477 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AB6FCF162D9085A1353D9C43 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Slow Film";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Slow Film uses the camera to take photos.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Slow Film saves the photos you take to your library.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.slowfilm.camera;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		C8C571D6A8BFD31D8E196C3D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Slow Film";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Slow Film uses the camera to take photos.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Slow Film saves the photos you take to your library.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.slowfilm.camera;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		37034897888ADFD06533626C /* Build configuration list for PBXNativeTarget "SlowFilmApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AB6FCF162D9085A1353D9C43 /* Debug */,
+				C8C571D6A8BFD31D8E196C3D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E04288A5E007697E6DE9EE36 /* Build configuration list for PBXProject "SlowFilm" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7458F76CED18E54E27907477 /* Debug */,
+				6B779007FCFB08067BCE9F26 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		509A31C347D76AB87870F97B /* XCLocalSwiftPackageReference ".." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ..;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		21F3089C00691C5855FB855A /* FilmKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = FilmKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A23779C641B3AF6EA3667804 /* Project object */;
+}

@@ -1,0 +1,9 @@
+.build/
+.swiftpm/
+*.xcuserstate
+xcuserdata/
+DerivedData/
+Output/
+.DS_Store
+build/
+HANDOFF.md

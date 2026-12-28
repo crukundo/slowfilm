@@ -1,0 +1,343 @@
+import CoreImage
+import FilmKit
+import MetalKit
+import SwiftUI
+
+/// The live view, drawn through the chosen film stock.
+///
+/// The live view comes from the camera's video feed, which Apple has already
+/// processed. The saved photo is developed from RAW. So the viewfinder is a
+/// close guide to the result, not an exact match.
+struct Viewfinder: View {
+    @Environment(CameraModel.self) private var camera
+    @State private var focusPoint: CGPoint?
+    @State private var focusCount = 0
+    @State private var blackout = false
+
+    var body: some View {
+        GeometryReader { proxy in
+            let zoom = camera.lens?.zoom ?? 1
+            ZStack {
+                LiveView(camera: camera,
+                         look: LiveFilmView.Look(stock: camera.stock, filmOn: camera.filmPreview,
+                                                 zoom: zoom, mirrored: camera.isFront,
+                                                 switching: camera.isSwitchingCamera))
+
+                if camera.showGrid { ThirdsGrid() }
+
+                if let focusPoint {
+                    FocusReticle()
+                        .position(focusPoint)
+                        .id(focusCount)
+                        .transition(.opacity)
+                }
+
+                Color.black.opacity(blackout ? 1 : 0)
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+            .clipped()
+            .contentShape(Rectangle())
+            .onTapGesture { location in
+                focus(at: location, in: proxy.size, zoom: zoom)
+            }
+        }
+        .aspectRatio(3.0 / 4.0, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .onChange(of: camera.shutterCount) { blink() }
+        .task(id: focusCount) {
+            guard focusPoint != nil else { return }
+            try? await Task.sleep(for: .seconds(1.2))
+            if !Task.isCancelled { withAnimation(.easeOut(duration: 0.25)) { focusPoint = nil } }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Viewfinder")
+        .accessibilityHint("Tap to focus and meter at a point.")
+    }
+
+    private func focus(at location: CGPoint, in size: CGSize, zoom: Double) {
+        focusPoint = location
+        focusCount += 1
+        // Undo the crop enlargement to find the point on the full frame.
+        let x = (size.width / 2 + (location.x - size.width / 2) / zoom) / size.width
+        let y = (size.height / 2 + (location.y - size.height / 2) / zoom) / size.height
+        camera.focus(atViewPoint: CGPoint(x: x, y: y))
+    }
+
+    private func blink() {
+        blackout = true
+        withAnimation(.easeOut(duration: 0.22).delay(0.06)) { blackout = false }
+    }
+}
+
+private struct ThirdsGrid: View {
+    var body: some View {
+        GeometryReader { proxy in
+            Path { path in
+                for step in 1...2 {
+                    let x = proxy.size.width * CGFloat(step) / 3
+                    let y = proxy.size.height * CGFloat(step) / 3
+                    path.move(to: CGPoint(x: x, y: 0))
+                    path.addLine(to: CGPoint(x: x, y: proxy.size.height))
+                    path.move(to: CGPoint(x: 0, y: y))
+                    path.addLine(to: CGPoint(x: proxy.size.width, y: y))
+                }
+            }
+            .stroke(Color.white.opacity(0.28), lineWidth: 0.5)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+private struct FocusReticle: View {
+    @State private var settled = false
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 4, style: .continuous)
+            .stroke(Theme.accent, lineWidth: 1.5)
+            .frame(width: 72, height: 72)
+            .scaleEffect(settled ? 1 : 1.35)
+            .opacity(settled ? 1 : 0.4)
+            .onAppear { withAnimation(.snappy(duration: 0.25)) { settled = true } }
+            .allowsHitTesting(false)
+    }
+}
+
+private struct LiveView: UIViewRepresentable {
+    let camera: CameraModel
+    let look: LiveFilmView.Look
+
+    func makeUIView(context: Context) -> LiveFilmView {
+        let view = LiveFilmView(developer: camera.film)
+        if CameraModel.isSimulated {
+            // The simulator has no camera. Show the sample scene through the stock instead.
+            if let url = Bundle.main.url(forResource: "SimulatorScene", withExtension: "jpg"),
+               let image = CIImage(contentsOf: url, options: [.applyOrientationProperty: true]) {
+                view.setStill(image)
+            }
+        } else {
+            camera.session.onFrame = { [weak view] buffer in view?.enqueue(buffer) }
+            camera.session.liveLayer = view.layer
+            // The system can only say which way up a camera is once the view is on screen.
+            view.onJoinWindow = { [weak camera] in camera?.session.alignLiveView() }
+        }
+        view.look = look
+        return view
+    }
+
+    func updateUIView(_ view: LiveFilmView, context: Context) {
+        view.look = look
+    }
+}
+
+/// Draws live camera frames through a film stock with Metal.
+final class LiveFilmView: MTKView, MTKViewDelegate {
+    struct Look: Equatable {
+        var stock: FilmStock
+        var filmOn: Bool
+        /// Crop for the chosen focal length.
+        var zoom: Double
+        /// Only used for the simulator's still scene. Live frames arrive already mirrored.
+        var mirrored: Bool
+        /// True while the session restarts on another real camera.
+        var switching: Bool
+    }
+
+    var look: Look? {
+        didSet {
+            guard look != oldValue else { return }
+            if let look, look.switching != (oldValue?.switching ?? false) { setSwitching(look.switching) }
+            markDirty()
+        }
+    }
+
+    /// Called when the view is put on screen.
+    var onJoinWindow: (() -> Void)?
+
+    private let developer: FilmDeveloper
+    private let commandQueue: MTLCommandQueue?
+    private var still: CIImage?
+    private var frameNumber: UInt32 = 0
+
+    // Shared with the camera's queue. Guarded by `lock`.
+    private let lock = NSLock()
+    private var latest: CVPixelBuffer?
+    private var dirty = false
+    /// 1 softens the view to cover a camera restart. 0 is the clear view.
+    private var coverTarget = 0.0
+    /// The restart is done, and the cover lifts when the next frame arrives.
+    private var awaitingFrame = false
+    private var awaitingSince: CFTimeInterval = 0
+    private var snapZoom = false
+
+    // Animated values. Only touched while drawing, on the main thread.
+    private var cover = 0.0
+    private var shownZoom: Double?
+    private var lastDraw: CFTimeInterval = 0
+
+    init(developer: FilmDeveloper) {
+        self.developer = developer
+        let device = MTLCreateSystemDefaultDevice()
+        commandQueue = device?.makeCommandQueue()
+        super.init(frame: .zero, device: device)
+        // Core Image writes to the drawable, so it cannot be display-only.
+        framebufferOnly = false
+        colorPixelFormat = .bgra8Unorm
+        (layer as? CAMetalLayer)?.colorspace = FilmDeveloper.outputSpace
+        preferredFramesPerSecond = 60
+        isPaused = false
+        enableSetNeedsDisplay = false
+        isOpaque = true
+        backgroundColor = .black
+        isUserInteractionEnabled = false
+        delegate = self
+    }
+
+    @available(*, unavailable)
+    required init(coder: NSCoder) {
+        fatalError("LiveFilmView is created in code.")
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { onJoinWindow?() }
+    }
+
+    /// Hands over the newest camera frame. Safe to call from any queue.
+    func enqueue(_ buffer: CVPixelBuffer) {
+        lock.lock()
+        latest = buffer
+        dirty = true
+        if awaitingFrame {
+            // First frame from the new camera: lift the cover and jump to its framing.
+            awaitingFrame = false
+            coverTarget = 0
+            snapZoom = true
+        }
+        lock.unlock()
+    }
+
+    func setStill(_ image: CIImage) {
+        still = image
+        markDirty()
+    }
+
+    private func setSwitching(_ switching: Bool) {
+        lock.lock()
+        if switching {
+            coverTarget = 1
+            awaitingFrame = false
+        } else if latest == nil {
+            // No live frames, as in the simulator. Nothing to wait for.
+            coverTarget = 0
+            snapZoom = true
+        } else {
+            awaitingFrame = true
+            awaitingSince = CACurrentMediaTime()
+        }
+        dirty = true
+        lock.unlock()
+    }
+
+    private func markDirty() {
+        lock.lock()
+        dirty = true
+        lock.unlock()
+    }
+
+    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
+        markDirty()
+    }
+
+    func draw(in view: MTKView) {
+        let now = CACurrentMediaTime()
+        lock.lock()
+        // Never leave the view covered if the new camera sends nothing.
+        if awaitingFrame, now - awaitingSince > 1.5 {
+            awaitingFrame = false
+            coverTarget = 0
+            snapZoom = true
+        }
+        let needsDraw = dirty
+        let buffer = latest
+        let target = coverTarget
+        let covering = target > 0 || awaitingFrame
+        let snap = snapZoom
+        dirty = false
+        snapZoom = false
+        lock.unlock()
+
+        let size = drawableSize
+        guard needsDraw, size.width >= 1, size.height >= 1, let look,
+              let drawable = currentDrawable, let commandBuffer = commandQueue?.makeCommandBuffer() else { return }
+
+        // Ease the crop and the cover towards their targets, so changes glide.
+        let elapsed = min(max(now - lastDraw, 0), 0.1)
+        lastDraw = now
+        var zoom = shownZoom ?? look.zoom
+        if snap {
+            zoom = look.zoom
+        } else if !covering {
+            // While covered, the old camera's frame keeps its own framing.
+            zoom += (look.zoom - zoom) * (1 - exp(-elapsed / 0.07))
+            if abs(look.zoom - zoom) < 0.002 { zoom = look.zoom }
+        }
+        shownZoom = zoom
+        cover += (target - cover) * (1 - exp(-elapsed / (target > cover ? 0.05 : 0.10)))
+        if abs(target - cover) < 0.01 { cover = target }
+        if zoom != look.zoom || cover != target { markDirty() }
+
+        var image: CIImage
+        if let buffer {
+            image = CIImage(cvPixelBuffer: buffer)
+        } else if let still {
+            image = look.mirrored ? still.oriented(.upMirrored) : still
+        } else {
+            return
+        }
+
+        // Crop to the chosen focal length and the view's shape, then resize to
+        // the screen. Working at screen size keeps the film maths fast.
+        let extent = image.extent
+        var rect = CGRect(x: extent.midX - extent.width / zoom / 2,
+                          y: extent.midY - extent.height / zoom / 2,
+                          width: extent.width / zoom, height: extent.height / zoom)
+        let shape = size.width / size.height
+        if rect.width / rect.height > shape {
+            rect = rect.insetBy(dx: (rect.width - rect.height * shape) / 2, dy: 0)
+        } else {
+            rect = rect.insetBy(dx: 0, dy: (rect.height - rect.width / shape) / 2)
+        }
+        let scale = size.width / rect.width
+        let bounds = CGRect(x: 0, y: 0, width: size.width.rounded(.down), height: size.height.rounded(.down))
+        image = image
+            .transformed(by: CGAffineTransform(scaleX: scale, y: scale).translatedBy(x: -rect.minX, y: -rect.minY))
+            .cropped(to: bounds)
+
+        if look.filmOn {
+            var settings = DevelopSettings()
+            // The camera has already set exposure for the live feed.
+            settings.autoExposure = false
+            // A new grain pattern each frame, as film has when it moves.
+            frameNumber &+= 1
+            settings.seed = frameNumber
+            image = developer.develop(developer.liveSource(image), stock: look.stock, settings: settings)
+        }
+
+        if cover > 0 {
+            // Soften and dim the last frame while the next camera starts.
+            image = image.clampedToExtent()
+                .applyingGaussianBlur(sigma: cover * Double(bounds.width) * 0.03)
+                .applyingFilter("CIExposureAdjust", parameters: [kCIInputEVKey: -1.2 * cover])
+                .cropped(to: bounds)
+        }
+
+        let destination = CIRenderDestination(width: Int(bounds.width), height: Int(bounds.height),
+                                              pixelFormat: colorPixelFormat, commandBuffer: commandBuffer) {
+            drawable.texture
+        }
+        destination.colorSpace = FilmDeveloper.outputSpace
+        _ = try? developer.context.startTask(toRender: image, from: bounds, to: destination, at: .zero)
+        commandBuffer.present(drawable)
+        commandBuffer.commit()
+    }
+}

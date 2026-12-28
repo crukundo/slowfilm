@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:slowfilm}",
+            "name": "Debug slowfilm",
+            "target": "slowfilm",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug slowfilm"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:slowfilm}",
+            "name": "Release slowfilm",
+            "target": "slowfilm",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release slowfilm"
+        }
+    ]
+}
