@@ -92,7 +92,7 @@ private struct SheetCell: View {
     }
 }
 
-/// A frame on the roll that has no photo: not yet taken, or deleted.
+/// A frame on the roll that is not yet taken.
 private struct EmptySlot: View {
     var body: some View {
         VStack(spacing: Theme.Space.tight) {
@@ -242,16 +242,19 @@ private struct RollSection: View {
         return Array(repeating: GridItem(.flexible(), spacing: largerFrames ? Theme.Space.small : 6), count: count)
     }
 
-    /// Each frame by its place on the roll, counted from 0.
-    private var places: [Int: Frame] {
-        Dictionary(roll.frames.map { ((($0.number ?? 1) - 1) % Roll.length, $0) }, uniquingKeysWith: { first, _ in first })
+    /// Frames still to take on this roll. A roll with a newer roll after it has none.
+    ///
+    /// A deleted frame leaves no gap: the frames after it move up. A gap looked
+    /// the same as a frame not yet taken.
+    private var unexposed: Int {
+        let newest = store.nextNumber - 1
+        return min(max(roll.index * Roll.length - newest, 0), Roll.length)
     }
 
     var body: some View {
-        let places = places
-        // The whole roll shows all 36 places, so you see how much of the roll is left.
+        // The whole roll also shows the frames still to take, so you see how much of the roll is left.
         // The larger view shows only the photos.
-        let shown = largerFrames ? places.keys.sorted() : Array(0..<Roll.length)
+        let empty = largerFrames ? 0 : unexposed
 
         VStack(alignment: .leading, spacing: Theme.Space.small) {
             HStack(alignment: .firstTextBaseline) {
@@ -289,21 +292,18 @@ private struct RollSection: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             LazyVGrid(columns: columns, spacing: Theme.Space.medium) {
-                ForEach(shown, id: \.self) { place in
-                    if let frame = places[place] {
-                        NavigationLink(value: frame.id) {
-                            FrameImage(frame: frame, maxPixel: 480) {
-                                SheetCell(frame: frame, image: $0, showsName: largerFrames, zoom: zoom,
-                                          showsNegative: showsNegatives, developDelay: delay(for: place))
-                            }
+                ForEach(Array(roll.frames.enumerated()), id: \.element.id) { place, frame in
+                    NavigationLink(value: frame.id) {
+                        FrameImage(frame: frame, maxPixel: 480) {
+                            SheetCell(frame: frame, image: $0, showsName: largerFrames, zoom: zoom,
+                                      showsNegative: showsNegatives, developDelay: delay(for: place))
                         }
-                        .buttonStyle(.plain)
-                        .id(frame.id)
-                        .accessibilityLabel(label(for: frame))
-                    } else {
-                        EmptySlot()
                     }
+                    .buttonStyle(.plain)
+                    .id(frame.id)
+                    .accessibilityLabel(label(for: frame))
                 }
+                ForEach(0..<empty, id: \.self) { _ in EmptySlot() }
             }
         }
     }
