@@ -247,6 +247,7 @@ struct ReadoutRow: View {
             .font(Theme.readout)
             .monospacedDigit()
             .foregroundStyle(Theme.text)
+            .rolls(on: fact.value)
     }
 
     private func spoken(_ fact: Readout) -> String {
@@ -276,7 +277,32 @@ struct CompactButtonStyle: ButtonStyle {
     }
 }
 
+/// Rolls changed digits into place, unless the phone is set to reduce motion.
+private struct Rolling<Value: Equatable>: ViewModifier {
+    let value: Value
+    let transition: ContentTransition
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .contentTransition(reduceMotion ? .identity : transition)
+            // Shorter than the gap between 2 meter readings, so changes never queue up.
+            .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: value)
+    }
+}
+
 extension View {
+    /// Rolls the digits that change when `value` changes, as a counter does.
+    /// The digits that stay the same do not move.
+    func rolls<Value: Equatable>(on value: Value) -> some View {
+        modifier(Rolling(value: value, transition: .numericText()))
+    }
+
+    /// The same, rolling up when the number rises and down when it falls.
+    func rolls(value: Double) -> some View {
+        modifier(Rolling(value: value, transition: .numericText(value: value)))
+    }
+
     /// Spaces out a capital label, as the wordmark is spaced.
     func capsLabel() -> some View {
         tracking(1.5)
@@ -296,7 +322,10 @@ extension View {
                 ToolbarItem(placement: .principal) {
                     Text(title)
                         .font(Theme.heading)
+                        .monospacedDigit()
                         .foregroundStyle(Theme.text)
+                        // A title with a number in it, such as "Frame 4", rolls to the next number.
+                        .rolls(on: title)
                         .accessibilityAddTraits(.isHeader)
                 }
             }

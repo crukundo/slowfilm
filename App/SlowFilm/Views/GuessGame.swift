@@ -16,7 +16,9 @@ struct GameBar: View {
             if log.streak > 1 {
                 Text("\(log.streak) in a row")
                     .font(Theme.readout)
+                    .monospacedDigit()
                     .foregroundStyle(Theme.dim)
+                    .rolls(value: Double(log.streak))
             }
             Spacer(minLength: Theme.Space.small)
             Button(action: showEye) {
@@ -98,7 +100,10 @@ struct GuessPanel: View {
             VStack(spacing: Theme.Space.tight) {
                 Text("EV \(pick)")
                     .font(Theme.display)
+                    .monospacedDigit()
                     .foregroundStyle(Theme.text)
+                    // Rolls up as you drag towards brighter, and down towards darker.
+                    .rolls(value: Double(pick))
                 if log.showHints {
                     Text(LightScale.scene(pick))
                         .font(Theme.body)
@@ -106,9 +111,11 @@ struct GuessPanel: View {
                 }
                 Text("\(camera.stock.name): \(LightScale.settings(value: Double(pick), iso: camera.stock.iso).text)")
                     .font(Theme.readout)
+                    .monospacedDigit()
                     .foregroundStyle(Theme.dim)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                    .rolls(on: pick)
             }
             .multilineTextAlignment(.center)
             .accessibilityElement(children: .combine)

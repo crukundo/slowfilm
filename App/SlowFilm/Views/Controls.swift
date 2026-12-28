@@ -41,6 +41,8 @@ struct MeterBar: View {
             // A long reading shrinks a little before it pushes the buttons off the screen.
             .lineLimit(1)
             .minimumScaleFactor(0.75)
+            // Only the digits that change move, so a steady reading stays still.
+            .rolls(on: camera.reading)
 
             Spacer(minLength: Theme.Space.small)
 
@@ -51,6 +53,7 @@ struct MeterBar: View {
                         .font(Theme.readout)
                         .monospacedDigit()
                         .foregroundStyle(camera.exposureBias == 0 ? Theme.text : Theme.accent)
+                        .rolls(value: camera.exposureBias)
                         .touchTarget()
                 }
                 .accessibilityLabel("Exposure compensation \(Format.bias(camera.exposureBias)) stops")
