@@ -225,7 +225,8 @@ struct FrameImage<Content: View>: View {
 
     var body: some View {
         content(image)
-            .task(id: "\(frame.id)-\(frame.stockID)") { await load() }
+            // The size is part of the key, so a frame developed again at another size is loaded again.
+            .task(id: "\(frame.id)-\(frame.stockID)-\(frame.pixelWidth)") { await load() }
     }
 
     private func load() async {

@@ -462,6 +462,44 @@ final class CameraModel {
         try await PhotoLibrary.save(photo.heic)
     }
 
+    // MARK: One-off clean-up
+
+    /// Develops again every frame that was saved with a border, so its picture has none.
+    ///
+    /// Slow Film offered light leaks, date stamps and borders for part of 28 December 2026.
+    /// They are gone, but frames taken with a border kept it. The negative never had one,
+    /// so developing the frame again gives the plain photo. Nothing is added to Photos.
+    /// This runs until it has finished once, then never again.
+    func removeLeftoverBorders() async {
+        let key = "leftoverBordersRemoved"
+        guard !defaults.bool(forKey: key) else { return }
+        var finished = true
+        for id in store.inOrder.map(\.id) {
+            guard let frame = store.frame(id) else { continue }
+            let url = store.thumbnailURL(frame)
+            let bordered = await Task.detached(priority: .utility) { Darkroom.hasBorder(url: url) }.value
+            guard bordered else { continue }
+            do {
+                let negative = try await negativeData(frame)
+                let photo = try await darkroom.develop(
+                    negative: negative, isRAW: frame.isRAW, stock: frame.stock, zoom: frame.zoom,
+                    exposure: frame.developExposure, metered: frame.fixedExposure != true,
+                    highlightSoftness: frame.highlightSoftness,
+                    mirrored: frame.mirrored == true,
+                    seed: frame.seed, focalLength: frame.focalLength)
+                // The frame may have been deleted, or developed again, while this one was in the darkroom.
+                guard var updated = store.frame(id), updated.stockID == frame.stockID else { continue }
+                updated.pixelWidth = photo.pixelWidth
+                updated.pixelHeight = photo.pixelHeight
+                try store.update(updated, thumbnail: photo.thumbnail)
+            } catch {
+                // Try this frame again the next time the app opens.
+                finished = false
+            }
+        }
+        if finished { defaults.set(true, forKey: key) }
+    }
+
     private func negativeData(_ frame: Frame) async throws -> Data {
         let url = store.negativeURL(frame)
         return try await Task.detached(priority: .userInitiated) {
