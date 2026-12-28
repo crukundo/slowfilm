@@ -11,6 +11,7 @@
 		0CBC4C3880404709425AFC7A /* RollScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC593548A2C2B50A749374E7 /* RollScreen.swift */; };
 		15BEE8AEEFE6B4194C4F9E1B /* SlowFilmApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3092AE8ABB836D494DAA07FA /* SlowFilmApp.swift */; };
 		46EA9AD09D970BB59D9D7DA5 /* Darkroom.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39D79B9CEAAA6F25D76F44D1 /* Darkroom.swift */; };
+		4A4DED5052F79BC846DA8860 /* FrameScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A256D27E603149D32A3F7BA6 /* FrameScreen.swift */; };
 		53DA6A52648FAFE76BA1AA21 /* FrameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22D1565E58EB49EA60CCC697 /* FrameStore.swift */; };
 		55641D5A2E33F828891B85C3 /* GuessLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8A2921225019C527BEFABF3 /* GuessLog.swift */; };
 		5B80E9C7F3F19A8FFC9E7CD6 /* Viewfinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7522F7AEA55993FE69ADAD13 /* Viewfinder.swift */; };
@@ -47,6 +48,7 @@
 		7522F7AEA55993FE69ADAD13 /* Viewfinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Viewfinder.swift; sourceTree = "<group>"; };
 		76D2C24E124F3302D09E4FA1 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 		9DF2B06A82D7E584A30AB446 /* CameraModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraModel.swift; sourceTree = "<group>"; };
+		A256D27E603149D32A3F7BA6 /* FrameScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameScreen.swift; sourceTree = "<group>"; };
 		B93C1BD3DA121571508FB211 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		BEC49F32339843541CBB3535 /* slowfilm */ = {isa = PBXFileReference; lastKnownFileType = folder; name = slowfilm; path = ..; sourceTree = SOURCE_ROOT; };
 		EA47EE1618D0189128F22A91 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -130,6 +132,7 @@
 				67969078F8B18E1B13839A9E /* CameraScreen.swift */,
 				FB44671CBCDBE5A8380651D2 /* Controls.swift */,
 				FAD9A7E8F042D819DCCCD7CC /* FilmLabel.swift */,
+				A256D27E603149D32A3F7BA6 /* FrameScreen.swift */,
 				3F437FC32D71782DAFE0F959 /* GuessGame.swift */,
 				EC593548A2C2B50A749374E7 /* RollScreen.swift */,
 				EA47EE1618D0189128F22A91 /* Theme.swift */,
@@ -256,6 +259,7 @@
 				B60F7D7C57CE84E0C3AF17F4 /* Controls.swift in Sources */,
 				46EA9AD09D970BB59D9D7DA5 /* Darkroom.swift in Sources */,
 				C859F39305B668A7075C8DFA /* FilmLabel.swift in Sources */,
+				4A4DED5052F79BC846DA8860 /* FrameScreen.swift in Sources */,
 				53DA6A52648FAFE76BA1AA21 /* FrameStore.swift in Sources */,
 				72B5B0AE6F193B39CC796A0B /* GuessGame.swift in Sources */,
 				55641D5A2E33F828891B85C3 /* GuessLog.swift in Sources */,

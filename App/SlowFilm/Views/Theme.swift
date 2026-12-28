@@ -59,6 +59,8 @@ enum Theme {
     // Readouts and labels use IBM Plex Mono. These also follow the text size setting.
 
     /// A large value, such as a chosen exposure: 20 points, bold.
+    /// The one large number on a screen: 40 points, bold.
+    static let figure = mono(40, .bold, relativeTo: .largeTitle)
     static let display = mono(20, .bold, relativeTo: .title3)
     /// A capital label, such as a roll's name: 15 points, bold. Pair it with `capsLabel()`.
     static let label = mono(15, .bold, relativeTo: .subheadline)
@@ -165,6 +167,112 @@ struct PrimaryButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 48)
             .background(isEnabled ? Theme.accent : Theme.raised, in: Theme.shape(Theme.Radius.control))
             .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
+/// A small heading in spaced capitals, above a group of facts.
+struct SectionLabel: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        // The capitals are a style, so VoiceOver still reads the words as written.
+        Text(text)
+            .textCase(.uppercase)
+            .font(Theme.fine)
+            .capsLabel()
+            .foregroundStyle(Theme.dim)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// One fact for a `ReadoutRow`: a small label and a value.
+struct Readout: Identifiable {
+    let label: String
+    let value: String
+    /// What VoiceOver says for the value, when the printed form is an abbreviation.
+    var spoken: String?
+
+    var id: String { label }
+}
+
+/// A row of facts, each a small label over a value, as a camera's data panel shows them.
+///
+/// When the text is too large for 1 row, each fact takes a line of its own.
+struct ReadoutRow: View {
+    let facts: [Readout]
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: Theme.Space.small) {
+                ForEach(facts) { fact in
+                    VStack(spacing: Theme.Space.tight) {
+                        label(fact)
+                        value(fact)
+                    }
+                    .fixedSize()
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement()
+                    .accessibilityLabel(spoken(fact))
+                }
+            }
+            VStack(spacing: Theme.Space.small) {
+                ForEach(facts) { fact in
+                    HStack(alignment: .firstTextBaseline, spacing: Theme.Space.small) {
+                        label(fact)
+                        Spacer(minLength: Theme.Space.small)
+                        value(fact)
+                    }
+                    .accessibilityElement()
+                    .accessibilityLabel(spoken(fact))
+                }
+            }
+            .padding(.horizontal, Theme.Space.small)
+        }
+        .lineLimit(1)
+    }
+
+    private func label(_ fact: Readout) -> some View {
+        // The capitals are a style, so the words stay as written for anything that reads them.
+        Text(fact.label)
+            .textCase(.uppercase)
+            .font(Theme.fine)
+            .capsLabel()
+            .foregroundStyle(Theme.dim)
+    }
+
+    private func value(_ fact: Readout) -> some View {
+        Text(fact.value)
+            .font(Theme.readout)
+            .monospacedDigit()
+            .foregroundStyle(Theme.text)
+    }
+
+    private func spoken(_ fact: Readout) -> String {
+        "\(fact.label), \(fact.spoken ?? fact.value)"
+    }
+}
+
+/// The main action where a row has little room, such as beside a heading.
+struct CompactButtonStyle: ButtonStyle {
+    static let height: CGFloat = 32
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Theme.body.weight(.semibold))
+            .foregroundStyle(isEnabled ? Theme.onAccent : Theme.dim)
+            .lineLimit(1)
+            .padding(.horizontal, Theme.Space.medium)
+            .frame(minHeight: Self.height)
+            .background(isEnabled ? Theme.accent : Theme.raised, in: Theme.shape(Theme.Radius.control))
+            .opacity(configuration.isPressed ? 0.8 : 1)
+            // The tap area is 44 points tall. It reaches a little past the row above and below.
+            .frame(minHeight: Theme.touch)
+            .contentShape(Rectangle())
+            .padding(.vertical, (Self.height - Theme.touch) / 2)
     }
 }
 

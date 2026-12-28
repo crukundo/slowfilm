@@ -60,9 +60,11 @@ The project file is generated from `App/project.yml`. After adding or removing s
 - captures Bayer RAW, with ProRAW as an option
 - develops each frame through the chosen stock and saves it to Photos
 - keeps every negative, so you can develop a frame again in another stock
+- lets you swipe from frame to frame, with each frame's lens, ISO, shutter, aperture and light level under the photo
 - lays frames out as contact sheets, 36 to a roll, in the order you shot them
 - shows a whole roll at once, or larger frames when you pinch out
 - trains your eye with an exposure game: judge the light, then see what the meter read and what your film would have made of it
+- shows how your eye is doing: your average miss, a chart of recent guesses and your habits in bright and dim light
 
 The viewfinder uses the camera's video feed and the saved photo uses RAW, so the viewfinder is a close guide, not an exact match.
 
