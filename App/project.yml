@@ -23,7 +23,7 @@ targets:
         product: FilmKit
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.slowfilm.camera
+        PRODUCT_BUNDLE_IDENTIFIER: app.slowfilm.ios
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

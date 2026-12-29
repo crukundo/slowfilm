@@ -39,7 +39,7 @@ Results go to the `Output` folder. Run `slowfilm` with no arguments to see every
 
 1. Open `App/SlowFilm.xcodeproj` in Xcode.
 2. Select the SlowFilmApp target, open Signing & Capabilities and choose your team.
-3. Change the bundle identifier if Xcode says `app.slowfilm.camera` is taken.
+3. Change the bundle identifier if Xcode says `app.slowfilm.ios` is taken.
 4. Choose your iPhone as the destination and press Run.
 
 The simulator has no camera. There the app shows a sample scene and develops that, so you can still try every screen.
