@@ -229,6 +229,8 @@ private struct RollSection: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isExporting = false
+    /// The file the share sheet is showing.
+    @State private var shareFile: URL?
 
     private var columns: [GridItem] {
         // Large text needs a wider frame, so the stock's name still fits under it.
@@ -271,6 +273,12 @@ private struct RollSection: View {
                         .tint(Theme.text)
                         .touchTarget()
                 } else {
+                    Button(action: share) {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(Theme.icon)
+                            .touchTarget()
+                    }
+                    .accessibilityLabel("Share roll \(roll.index) as one picture")
                     Button(action: export) {
                         Image(systemName: "square.and.arrow.down")
                             .font(Theme.icon)
@@ -300,6 +308,7 @@ private struct RollSection: View {
                 ForEach(0..<empty, id: \.self) { _ in EmptySlot() }
             }
         }
+        .shareSheet(file: $shareFile)
     }
 
     private var summary: String {
@@ -326,26 +335,12 @@ private struct RollSection: View {
         "Frame \(frame.number ?? 0), \(frame.stock.name), \(frame.focalLength) millimetres"
     }
 
-    /// Draws the roll as one picture and saves it to Photos.
+    /// Saves the roll to Photos as one picture.
     private func export() {
         isExporting = true
-        let urls = roll.frames.map { ($0.id, store.thumbnailURL($0)) }
-        let pixels = SheetPrint.picturePixels
         Task {
             defer { isExporting = false }
-            let images = await Task.detached(priority: .userInitiated) {
-                var loaded: [UUID: UIImage] = [:]
-                for (id, url) in urls { loaded[id] = Darkroom.downsample(url: url, maxPixel: pixels) }
-                return loaded
-            }.value
-
-            let renderer = ImageRenderer(
-                content: SheetPrint(roll: roll, summary: summary, images: images, unexposed: unexposed))
-            renderer.scale = SheetPrint.scale
-            guard let image = renderer.uiImage, let data = image.jpegData(compressionQuality: 0.9) else {
-                report("The sheet could not be drawn.")
-                return
-            }
+            guard let data = await sheetPicture() else { return }
             do {
                 try await PhotoLibrary.save(data)
                 report(String(format: "Roll %02d was saved to Photos.", roll.index))
@@ -353,6 +348,43 @@ private struct RollSection: View {
                 report(error.localizedDescription)
             }
         }
+    }
+
+    /// Hands the roll to the share sheet as one picture.
+    private func share() {
+        isExporting = true
+        Task {
+            defer { isExporting = false }
+            guard let data = await sheetPicture() else { return }
+            do {
+                let file = try ShareSheet.emptyFolder()
+                    .appendingPathComponent(String(format: "Slow Film roll %02d.jpg", roll.index))
+                try data.write(to: file, options: .atomic)
+                shareFile = file
+            } catch {
+                report(error.localizedDescription)
+            }
+        }
+    }
+
+    /// Draws the roll as one JPEG picture. Reports the problem and returns nil if it cannot.
+    private func sheetPicture() async -> Data? {
+        let urls = roll.frames.map { ($0.id, store.thumbnailURL($0)) }
+        let pixels = SheetPrint.picturePixels
+        let images = await Task.detached(priority: .userInitiated) {
+            var loaded: [UUID: UIImage] = [:]
+            for (id, url) in urls { loaded[id] = Darkroom.downsample(url: url, maxPixel: pixels) }
+            return loaded
+        }.value
+
+        let renderer = ImageRenderer(
+            content: SheetPrint(roll: roll, summary: summary, images: images, unexposed: unexposed))
+        renderer.scale = SheetPrint.scale
+        guard let data = renderer.uiImage?.jpegData(compressionQuality: 0.9) else {
+            report("The sheet could not be drawn.")
+            return nil
+        }
+        return data
     }
 }
 

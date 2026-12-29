@@ -613,6 +613,13 @@ final class CameraModel {
         try await PhotoLibrary.save(photo.heic)
     }
 
+    /// A frame developed at full size as a file to share. Photos and the roll are left as they are.
+    func shareFile(_ frame: Frame, stock: FilmStock) async throws -> URL {
+        let name = "Slow Film \(stock.name) frame \(frame.number ?? 0)"
+        return try await darkroom.shareFile(negativeData(frame), isRAW: frame.isRAW,
+                                            as: frame.development(in: stock), named: name)
+    }
+
     private func negativeData(_ frame: Frame) async throws -> Data {
         let url = store.negativeURL(frame)
         return try await Task.detached(priority: .userInitiated) {

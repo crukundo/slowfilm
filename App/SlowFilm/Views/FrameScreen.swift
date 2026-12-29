@@ -23,6 +23,10 @@ struct FrameScreen: View {
     @State private var outgoing: UIImage?
     /// True while a preview is being made.
     @State private var isWorking = false
+    /// True while the full-size photo develops for the share sheet.
+    @State private var isSharing = false
+    /// The file the share sheet is showing.
+    @State private var shareFile: URL?
     @State private var confirmDelete = false
     @State private var problem: String?
     @State private var saveStage = SaveStage.ready
@@ -81,11 +85,20 @@ struct FrameScreen: View {
         .animation(reduceMotion ? nil : Theme.Motion.quick, value: changed)
         .brandTitle("Frame \(frame.number ?? 0)")
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if isSharing {
+                    ProgressView().tint(Theme.text)
+                } else {
+                    Button { share(frame, stock: stock) } label: {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .disabled(saveStage == .working || isWorking)
+                    .accessibilityLabel("Share photo")
+                }
                 Button(role: .destructive) { confirmDelete = true } label: {
                     Image(systemName: "trash")
                 }
-                .disabled(saveStage == .working)
+                .disabled(saveStage == .working || isSharing)
                 .accessibilityLabel("Delete frame")
             }
         }
@@ -113,6 +126,7 @@ struct FrameScreen: View {
             Text("Photos already saved to your library stay there.")
         }
         .notice("Something went wrong", message: $problem)
+        .shareSheet(file: $shareFile)
     }
 
     // MARK: Photos
@@ -346,6 +360,20 @@ struct FrameScreen: View {
             showsNegative = false
             withAnimation(reduceMotion ? nil : Theme.Motion.quick) { saveStage = .saved }
             AccessibilityNotification.Announcement("Saved to Photos as \(stock.name)").post()
+        }
+    }
+
+    /// Develops the photo on show at full size and hands it to the share sheet.
+    /// A stock being tried is shared as shown. The frame itself does not change.
+    private func share(_ frame: Frame, stock: FilmStock) {
+        isSharing = true
+        Task {
+            defer { isSharing = false }
+            do {
+                shareFile = try await camera.shareFile(frame, stock: stock)
+            } catch {
+                problem = error.localizedDescription
+            }
         }
     }
 

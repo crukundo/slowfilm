@@ -445,11 +445,7 @@ public final class FilmDeveloper {
     /// A developed frame as HEIC data, ready for the photo library.
     public func heifData(_ image: CIImage, source: SourceImage? = nil, stock: FilmStock? = nil,
                          focalLength35mm: Int? = nil, quality: Double = 0.93) throws -> Data {
-        var properties = metadata(from: source?.properties ?? [:], stock: stock)
-        if let focalLength35mm, var exif = properties[kCGImagePropertyExifDictionary as String] as? [String: Any] {
-            exif[kCGImagePropertyExifFocalLenIn35mmFilm as String] = focalLength35mm
-            properties[kCGImagePropertyExifDictionary as String] = exif
-        }
+        let properties = metadata(from: source?.properties ?? [:], stock: stock, focalLength35mm: focalLength35mm)
         guard let data = context.heifRepresentation(of: image.settingProperties(properties), format: .RGBA8,
                                                     colorSpace: FilmDeveloper.outputSpace,
                                                     options: FilmDeveloper.lossy(quality)) else {
@@ -460,8 +456,9 @@ public final class FilmDeveloper {
 
     /// Writes a developed frame. The file type follows the extension.
     public func write(_ image: CIImage, to url: URL, source: SourceImage? = nil,
-                      stock: FilmStock? = nil, quality: Double = 0.93) throws {
-        let tagged = image.settingProperties(metadata(from: source?.properties ?? [:], stock: stock))
+                      stock: FilmStock? = nil, focalLength35mm: Int? = nil, quality: Double = 0.93) throws {
+        let tagged = image.settingProperties(
+            metadata(from: source?.properties ?? [:], stock: stock, focalLength35mm: focalLength35mm))
         let space = FilmDeveloper.outputSpace
         let options = FilmDeveloper.lossy(quality)
         let ext = url.pathExtension.lowercased()
@@ -484,7 +481,8 @@ public final class FilmDeveloper {
     }
 
     /// Keeps the capture details, resets orientation and records the stock used.
-    private func metadata(from properties: [String: Any], stock: FilmStock?) -> [String: Any] {
+    /// A cropped lens passes its focal length, in 35 mm terms.
+    private func metadata(from properties: [String: Any], stock: FilmStock?, focalLength35mm: Int? = nil) -> [String: Any] {
         var result: [String: Any] = [:]
         let keep = [kCGImagePropertyExifDictionary, kCGImagePropertyTIFFDictionary,
                     kCGImagePropertyGPSDictionary, kCGImagePropertyExifAuxDictionary]
@@ -495,6 +493,7 @@ public final class FilmDeveloper {
         exif.removeValue(forKey: kCGImagePropertyExifPixelXDimension as String)
         exif.removeValue(forKey: kCGImagePropertyExifPixelYDimension as String)
         if let stock { exif[kCGImagePropertyExifUserComment as String] = "Film: \(stock.name) (\(stock.id))" }
+        if let focalLength35mm { exif[kCGImagePropertyExifFocalLenIn35mmFilm as String] = focalLength35mm }
         result[kCGImagePropertyExifDictionary as String] = exif
 
         // A RAW file's TIFF block describes the RAW data layout. Keep only who made the photo and when.

@@ -77,6 +77,17 @@ actor Darkroom {
         return UIImage(cgImage: try developer.makeCGImage(image))
     }
 
+    /// Develops a negative at full size into a JPEG file, for the share sheet. Nothing is added to Photos.
+    ///
+    /// JPEG is used because every app opens it, and some do not open HEIC.
+    func shareFile(_ negative: Data, isRAW: Bool, as development: Development, named name: String) throws -> URL {
+        let (image, source, _) = try render(negative, isRAW: isRAW, as: development)
+        let url = try ShareSheet.emptyFolder().appendingPathComponent("\(name).jpg")
+        try developer.write(image, to: url, source: source, stock: development.stock,
+                            focalLength35mm: development.focalLength)
+        return url
+    }
+
     private func render(_ negative: Data, isRAW: Bool, as development: Development,
                         matching viewfinder: ViewfinderReading? = nil,
                         maxLongEdge: Double? = nil) throws -> (CIImage, SourceImage, DevelopSettings) {
