@@ -28,7 +28,7 @@ THE LOOK
 
 14 films, each with its own colour, contrast and grain. Some are warm, some are cold, some are loud, and 4 are black and white. They are our own recipes, so you have not shot them before.
 
-The viewfinder shows the film as you shoot. What you see is what you get.
+The viewfinder shows the film as you shoot.
 
 NO EDITING
 
@@ -79,7 +79,7 @@ The first version of Slow Film.
 ## URLs
 
 - support URL: https://github.com/crukundo/slowfilm/issues
-- marketing URL: https://github.com/crukundo/slowfilm
+- marketing URL: https://crukundo.github.io/slowfilm/
 - privacy policy URL: https://github.com/crukundo/slowfilm/blob/main/PRIVACY.md
 
 ## Settings
