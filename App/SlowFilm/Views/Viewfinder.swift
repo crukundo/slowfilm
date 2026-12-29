@@ -13,6 +13,21 @@ struct Viewfinder: View {
     @State private var focusPoint: CGPoint?
     @State private var focusCount = 0
     @State private var blackout = false
+    /// The thirds of a stop that the drag in progress has added so far.
+    @State private var draggedThirds = 0
+    @GestureState private var isDragging = false
+
+    /// How long the focus mark stays after the last touch, in seconds.
+    private static let linger = 3.0
+    /// How far a finger moves to change exposure by a third of a stop.
+    private static let pointsPerThird: CGFloat = 16
+
+    /// What keeps the focus mark on screen. It leaves a while after the last of these changes.
+    private struct Attention: Equatable {
+        var focus: Int
+        var bias: Double
+        var dragging: Bool
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -26,7 +41,7 @@ struct Viewfinder: View {
                 if camera.showGrid { ThirdsGrid() }
 
                 if let focusPoint {
-                    FocusReticle()
+                    FocusReticle(bias: camera.exposureBias, sliderOnLeft: focusPoint.x > proxy.size.width / 2)
                         .position(focusPoint)
                         .id(focusCount)
                         .transition(.opacity)
@@ -40,20 +55,35 @@ struct Viewfinder: View {
             .onTapGesture { location in
                 focus(at: location, in: proxy.size, zoom: zoom)
             }
+            // As in Apple's camera: tap to focus, then drag up or down to change exposure.
+            .gesture(DragGesture()
+                .updating($isDragging) { _, dragging, _ in dragging = true }
+                .onChanged { drag in
+                    guard focusPoint != nil else { return }
+                    let thirds = Int((-drag.translation.height / Self.pointsPerThird).rounded())
+                    guard thirds != draggedThirds else { return }
+                    camera.adjustExposure(thirds: thirds - draggedThirds)
+                    draggedThirds = thirds
+                }
+                .onEnded { _ in draggedThirds = 0 })
         }
         .aspectRatio(Theme.frameShape, contentMode: .fit)
         .clipShape(Theme.shape(Theme.Radius.surface))
         .onChange(of: camera.shutterCount) { blink() }
-        .task(id: focusCount) {
-            guard focusPoint != nil else { return }
-            try? await Task.sleep(for: .seconds(1.2))
-            if !Task.isCancelled { withAnimation(.easeOut(duration: 0.25)) { focusPoint = nil } }
+        .task(id: Attention(focus: focusCount, bias: camera.exposureBias, dragging: isDragging)) {
+            guard focusPoint != nil, !isDragging else { return }
+            try? await Task.sleep(for: .seconds(Self.linger))
+            if !Task.isCancelled { withAnimation(Theme.Motion.slide) { focusPoint = nil } }
         }
         .accessibilityElement()
         .accessibilityLabel("Viewfinder")
-        .accessibilityHint("Focuses and meters on the centre.")
+        .accessibilityValue("Exposure compensation, \(Format.bias(camera.exposureBias)) stops")
+        .accessibilityHint("Focuses and meters on the centre. Swipe up or down to change exposure.")
         // VoiceOver cannot point at a place in the picture, so its tap uses the centre.
         .accessibilityAction { camera.focus(atViewPoint: CGPoint(x: 0.5, y: 0.5)) }
+        .accessibilityAdjustableAction { direction in
+            camera.adjustExposure(thirds: direction == .increment ? 1 : -1)
+        }
     }
 
     private func focus(at location: CGPoint, in size: CGSize, zoom: Double) {
@@ -90,13 +120,35 @@ private struct ThirdsGrid: View {
     }
 }
 
+/// The focus mark, with a slider beside it that shows exposure compensation.
 private struct FocusReticle: View {
+    /// Exposure compensation, in stops.
+    let bias: Double
+    /// The slider sits on the side with more room.
+    let sliderOnLeft: Bool
     @State private var settled = false
+
+    private static let size: CGFloat = 72
+    private static let line: CGFloat = 1.5
 
     var body: some View {
         Theme.shape(Theme.Radius.small)
-            .stroke(Theme.accent, lineWidth: 1.5)
-            .frame(width: 72, height: 72)
+            .stroke(Theme.accent, lineWidth: Self.line)
+            .frame(width: Self.size, height: Self.size)
+            .overlay {
+                ZStack {
+                    Capsule().fill(Theme.accent.opacity(0.6)).frame(width: Self.line)
+                    // The sun rides up the line as the photo gets brighter.
+                    Image(systemName: "sun.max.fill")
+                        .font(Theme.fine)
+                        .foregroundStyle(Theme.accent)
+                        .padding(Theme.Space.hair)
+                        .background(Theme.ink, in: Circle())
+                        .offset(y: -bias / CameraModel.exposureLimit * Self.size / 2)
+                        .animation(Theme.Motion.press, value: bias)
+                }
+                .offset(x: (sliderOnLeft ? -1 : 1) * (Self.size / 2 + Theme.Space.medium))
+            }
             .scaleEffect(settled ? 1 : 1.35)
             .opacity(settled ? 1 : 0.4)
             .onAppear { withAnimation(Theme.Motion.slide) { settled = true } }

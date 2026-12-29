@@ -23,6 +23,8 @@ struct FrameScreen: View {
     @State private var outgoing: UIImage?
     /// True while a preview is being made.
     @State private var isWorking = false
+    /// The preview in progress. A new choice of film cancels it.
+    @State private var previewing: Task<Void, Never>?
     @State private var confirmDelete = false
     @State private var problem: String?
     @State private var saveStage = SaveStage.ready
@@ -295,21 +297,27 @@ struct FrameScreen: View {
     private func choose(_ stock: FilmStock, for frame: Frame) {
         choice = stock
         saveStage = .ready
-        guard stock.id != frame.stockID else {
+        // The dial passes over films on its way. Only the one it stops on needs a preview.
+        previewing?.cancel()
+        isWorking = stock.id != frame.stockID
+        guard isWorking else {
             show(nil, in: nil)
             return
         }
-        isWorking = true
-        Task {
-            defer { isWorking = false }
+        previewing = Task {
             do {
                 let image = try await camera.preview(frame, stock: stock)
+                guard !Task.isCancelled else { return }
+                isWorking = false
                 // Ignore a result the user has already moved on from.
                 if choice?.id == stock.id, frameID == frame.id {
                     show(image, in: stock)
                     AccessibilityNotification.Announcement("Showing \(stock.name). Not saved yet.").post()
                 }
+            } catch is CancellationError {
+                // A newer choice has taken over.
             } catch {
+                isWorking = false
                 problem = error.localizedDescription
             }
         }

@@ -1,3 +1,4 @@
+import FilmKit
 import SwiftUI
 
 struct CameraScreen: View {
@@ -7,6 +8,8 @@ struct CameraScreen: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showRoll = false
+    /// The film whose name is on show, just after it is chosen.
+    @State private var named: FilmStock?
     /// Where a new photo takes off and where it lands, on the screen.
     @State private var viewfinderFrame = CGRect.zero
     @State private var thumbnailFrame = CGRect.zero
@@ -20,17 +23,33 @@ struct CameraScreen: View {
             Theme.ink.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                MeterBar()
+                HStack(spacing: 0) {
+                    MeterBar()
+                    Spacer(minLength: Theme.Space.small)
+                    RollCount()
+                    optionsMenu
+                }
+                .padding(.leading, Theme.Space.large)
+                .padding(.trailing, Theme.Space.tight)
+                .frame(height: Theme.touch)
 
                 Viewfinder()
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { viewfinderFrame = $0 }
-                    .overlay(alignment: .topTrailing) { optionsMenu.padding(Theme.Space.small) }
+                    .overlay(alignment: .top) { filmCaption }
+                    .overlay(alignment: .bottom) { LensPicker().padding(.bottom, Theme.Space.small) }
                     .overlay { statusOverlay }
-                    .padding(.horizontal, Theme.Space.small)
 
-                VStack(spacing: 0) { controls }
-                    // The viewfinder takes the space it needs first. The controls take what is left.
-                    .layoutPriority(-1)
+                // The shutter sits half way between the viewfinder and the bottom row, under the thumb.
+                VStack(spacing: 0) {
+                    Spacer(minLength: Theme.Space.small)
+                    ShutterButton(isBusy: camera.isCapturing || camera.status != .ready) { camera.shoot() }
+                    Spacer(minLength: Theme.Space.small)
+                    bottomBar
+                        .padding(.horizontal, Theme.Space.large)
+                        .padding(.bottom, Theme.Space.tight)
+                }
+                // The viewfinder takes the space it needs first. The controls take what is left.
+                .layoutPriority(-1)
             }
 
             // Above everything, so the picture passes over the controls on its way.
@@ -43,40 +62,41 @@ struct CameraScreen: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { camera.resume() } else if phase == .background { camera.pause() }
         }
+        .onChange(of: camera.stock) { _, stock in named = stock }
+        .task(id: named) {
+            guard named != nil else { return }
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled { named = nil }
+        }
         .sheet(isPresented: $showRoll) { ContactSheetScreen() }
         .notice("Something went wrong", message: Bindable(camera).notice)
     }
 
-    @ViewBuilder
-    private var controls: some View {
-        LensPicker()
-            .padding(.top, Theme.Space.hair)
-
-        // The labels carry their own margin above and below.
-        FilmPicker(selection: camera.stock) { camera.select($0) }
-
-        // The viewfinder shows the look. This line says when to pick the film.
-        // The frame screen has the full description.
-        Text(camera.stock.summary)
-            .font(Theme.caption)
-            .foregroundStyle(Theme.dim)
-            .lineLimit(1)
-            .minimumScaleFactor(0.85)
-            // Each film's label already says its own summary.
-            .accessibilityHidden(true)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, Theme.Space.wide)
-            .padding(.top, Theme.Space.tight)
-
-        Spacer(minLength: 0)
-
-        bottomBar
-            .padding(.horizontal, Theme.Space.wide)
-            .padding(.bottom, Theme.Space.tight)
+    /// Names a film for a moment after it is chosen. The viewfinder shows the look. This says when to pick it.
+    private var filmCaption: some View {
+        ZStack {
+            if let named {
+                VStack(spacing: Theme.Space.hair) {
+                    Text(named.name.uppercased()).font(Theme.label).capsLabel()
+                    Text(named.summary).font(Theme.caption)
+                }
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+                .padding(.horizontal, Theme.Space.medium)
+                .padding(.vertical, Theme.Space.small)
+                .background(Theme.scrim, in: Theme.shape(Theme.Radius.control))
+                .padding(Theme.Space.medium)
+                .transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : Theme.Motion.quick, value: named)
+        // Each film's label already says its own summary.
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
     }
 
     private var bottomBar: some View {
-        HStack {
+        HStack(spacing: Theme.Space.small) {
             Button { showRoll = true } label: {
                 ZStack {
                     if let latest = store.frames.first {
@@ -118,9 +138,7 @@ struct CameraScreen: View {
                 if let roll { AccessibilityNotification.Announcement("Roll \(roll) is finished").post() }
             }
 
-            Spacer()
-            ShutterButton(isBusy: camera.isCapturing || camera.status != .ready) { camera.shoot() }
-            Spacer()
+            FilmPicker(selection: camera.stock) { camera.select($0) }
 
             Button { camera.flip() } label: {
                 Image(systemName: "arrow.triangle.2.circlepath")
@@ -147,13 +165,10 @@ struct CameraScreen: View {
                 Toggle("ProRAW", isOn: Binding(get: { camera.proRAW }, set: { camera.setProRAW($0) }))
             }
         } label: {
-            // The mark is 40 points across. The tap area around it is 44.
             Image(systemName: "slider.horizontal.3")
                 .font(Theme.icon)
                 .imageScale(.small)
-                .foregroundStyle(Theme.text)
-                .frame(width: 40, height: 40)
-                .background(Theme.scrim, in: Circle())
+                .foregroundStyle(Theme.dim)
                 .touchTarget()
         }
         .accessibilityLabel("Options")
