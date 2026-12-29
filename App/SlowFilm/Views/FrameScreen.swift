@@ -361,6 +361,7 @@ struct FrameScreen: View {
                     row("Lens", lensText(frame), spoken: lensText(frame, unit: "millimetres"))
                 }
                 row("Compensation", "\(Format.bias(frame.exposureBias)) stops")
+                if frame.flash == true { row("Flash", "Fired") }
                 row("Negative", String(format: "%@ · %.1f MP", frame.negativeKind, frame.megapixels),
                     spoken: String(format: "%@, %.1f megapixels", frame.negativeKind, frame.megapixels), last: true)
             }

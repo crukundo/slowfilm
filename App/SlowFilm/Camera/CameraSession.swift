@@ -18,6 +18,8 @@ struct CapturedNegative {
     let isRAW: Bool
     /// "Bayer RAW", "ProRAW" or "HEIC".
     let kind: String
+    /// True when the flash fired.
+    let flash: Bool
 }
 
 enum CameraError: LocalizedError {
@@ -62,6 +64,13 @@ final class CameraSession: NSObject, @unchecked Sendable {
     private var turnObservation: NSObjectProtocol?
     private var newestFrame: CVPixelBuffer?
     private var currentDevice: AVCaptureDevice?
+    private var flashSupported = false
+    /// True when the camera in use has a flash. The selfie camera's flash is the screen.
+    var canFlash: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return flashSupported
+    }
     private var device: AVCaptureDevice? {
         lock.lock()
         defer { lock.unlock() }
@@ -183,6 +192,7 @@ final class CameraSession: NSObject, @unchecked Sendable {
 
         lock.lock()
         currentDevice = device
+        flashSupported = output.supportedFlashModes.contains(.on)
         lock.unlock()
     }
 
@@ -326,7 +336,7 @@ final class CameraSession: NSObject, @unchecked Sendable {
     // MARK: Capture
 
     /// Takes one photo. Prefers Bayer RAW, which carries no Apple processing.
-    func capture() async throws -> CapturedNegative {
+    func capture(flash: Bool) async throws -> CapturedNegative {
         try await withCheckedThrowingContinuation { continuation in
             queue.async {
                 guard self.session.isRunning, let connection = self.output.connection(with: .video) else {
@@ -358,7 +368,7 @@ final class CameraSession: NSObject, @unchecked Sendable {
                     kind = "HEIC"
                 }
                 settings.maxPhotoDimensions = self.output.maxPhotoDimensions
-                settings.flashMode = .off
+                settings.flashMode = flash && self.output.supportedFlashModes.contains(.on) ? .on : .off
 
                 let delegate = PhotoDelegate(kind: kind) { [weak self] id, result in
                     self?.queue.async { self?.delegates[id] = nil }
@@ -413,10 +423,12 @@ private final class PhotoDelegate: NSObject, AVCapturePhotoCaptureDelegate {
 
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings, error: Error?) {
         let id = resolvedSettings.uniqueID
+        // A hot phone can refuse the flash, so this is what happened, not what was asked for.
+        let flash = resolvedSettings.isFlashEnabled
         if let raw {
-            completion(id, .success(CapturedNegative(data: raw, isRAW: true, kind: kind)))
+            completion(id, .success(CapturedNegative(data: raw, isRAW: true, kind: kind, flash: flash)))
         } else if let processed {
-            completion(id, .success(CapturedNegative(data: processed, isRAW: false, kind: "HEIC")))
+            completion(id, .success(CapturedNegative(data: processed, isRAW: false, kind: "HEIC", flash: flash)))
         } else {
             let reason = (error ?? failure)?.localizedDescription ?? "The camera returned no data."
             completion(id, .failure(CameraError.captureFailed(reason)))

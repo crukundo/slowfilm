@@ -37,6 +37,8 @@ struct Frame: Codable, Identifiable, Hashable {
     var mirrored: Bool?
     /// The highlight roll-off used when the frame was developed. Nil means none.
     var highlightSoftness: Double?
+    /// True when the flash fired.
+    var flash: Bool?
 
     enum Rating: String, Codable {
         case pick

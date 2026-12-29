@@ -19,6 +19,8 @@ struct Shot: Codable {
     let isRAW: Bool
     /// "Bayer RAW", "ProRAW" or "HEIC".
     let negativeKind: String
+    /// True when the flash fired. Left out when it did not, so records from before flash still read.
+    var flash: Bool?
 }
 
 /// What a camera on the Lock Screen has in place of rolls and a darkroom.

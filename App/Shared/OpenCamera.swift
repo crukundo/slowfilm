@@ -11,6 +11,7 @@ struct CameraChoices: Codable, Sendable {
     var showGrid: Bool
     var filmPreview: Bool
     var mirrorSelfies: Bool
+    var flash: Bool
 }
 
 /// Opens the camera. The phone runs this from a control on the Lock Screen or in Control Centre,

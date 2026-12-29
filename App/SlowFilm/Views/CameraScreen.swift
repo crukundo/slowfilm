@@ -15,6 +15,8 @@ struct CameraScreen: View {
     @ScaledMetric(relativeTo: .caption2) private var tagLift: CGFloat = 24
     /// The contact sheet button and the button that flips the camera, either side of the shutter.
     private let sideButton: CGFloat = 52
+    /// A round mark on the viewfinder. The tap area around it is 44 points.
+    private let markSize: CGFloat = 40
 
     var body: some View {
         ZStack {
@@ -25,6 +27,7 @@ struct CameraScreen: View {
 
                 Viewfinder()
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { viewfinderFrame = $0 }
+                    .overlay(alignment: .topLeading) { flashButton.padding(Theme.Space.small) }
                     .overlay(alignment: .topTrailing) { optionsMenu.padding(Theme.Space.small) }
                     .overlay { statusOverlay }
                     .padding(.horizontal, Theme.Space.small)
@@ -178,16 +181,33 @@ struct CameraScreen: View {
                 Toggle("ProRAW", isOn: Binding(get: { camera.proRAW }, set: { camera.setProRAW($0) }))
             }
         } label: {
-            // The mark is 40 points across. The tap area around it is 44.
-            Image(systemName: "slider.horizontal.3")
-                .font(Theme.icon)
-                .imageScale(.small)
-                .foregroundStyle(Theme.text)
-                .frame(width: 40, height: 40)
-                .background(Theme.scrim, in: Circle())
-                .touchTarget()
+            mark("slider.horizontal.3")
         }
         .accessibilityLabel("Options")
+    }
+
+    /// Hidden on a camera with no flash.
+    @ViewBuilder
+    private var flashButton: some View {
+        if camera.canFlash {
+            Button { camera.setFlash(!camera.flash) } label: {
+                mark(camera.flash ? "bolt.fill" : "bolt.slash", tint: camera.flash ? Theme.accent : Theme.text)
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .accessibilityLabel("Flash")
+            .accessibilityValue(camera.flash ? "On" : "Off")
+            .accessibilityAddTraits(.isToggle)
+        }
+    }
+
+    private func mark(_ symbol: String, tint: Color = Theme.text) -> some View {
+        Image(systemName: symbol)
+            .font(Theme.icon)
+            .imageScale(.small)
+            .foregroundStyle(tint)
+            .frame(width: markSize, height: markSize)
+            .background(Theme.scrim, in: Circle())
+            .touchTarget()
     }
 
     @ViewBuilder

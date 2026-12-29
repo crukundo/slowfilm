@@ -101,6 +101,10 @@ final class CameraModel {
     private(set) var filmPreview: Bool
     /// Saves selfies flipped left to right, as the viewfinder shows them.
     private(set) var mirrorSelfies: Bool
+    /// Fires the flash with each photo.
+    private(set) var flash: Bool
+    /// True when the camera in use has a flash.
+    private(set) var canFlash = false
     var notice: String?
 
     var isFront: Bool { lens?.isFront ?? false }
@@ -137,6 +141,7 @@ final class CameraModel {
         static let showGrid = "showGrid"
         static let filmPreview = "filmPreview"
         static let mirrorSelfies = "mirrorSelfies"
+        static let flash = "flash"
         static let focalLength = "focalLength"
         static let frontFocalLength = "frontFocalLength"
     }
@@ -151,6 +156,7 @@ final class CameraModel {
         defaults.set(choices.showGrid, forKey: Key.showGrid)
         defaults.set(choices.filmPreview, forKey: Key.filmPreview)
         defaults.set(choices.mirrorSelfies, forKey: Key.mirrorSelfies)
+        defaults.set(choices.flash, forKey: Key.flash)
     }
 
     /// Passes the choices to the camera on the Lock Screen, which cannot read them from the app.
@@ -159,7 +165,8 @@ final class CameraModel {
         let choices = CameraChoices(
             stockID: stock.id, focalLength: defaults.integer(forKey: Key.focalLength),
             frontFocalLength: defaults.integer(forKey: Key.frontFocalLength),
-            proRAW: proRAW, showGrid: showGrid, filmPreview: filmPreview, mirrorSelfies: mirrorSelfies)
+            proRAW: proRAW, showGrid: showGrid, filmPreview: filmPreview, mirrorSelfies: mirrorSelfies,
+            flash: flash)
         Task { try? await OpenCamera.updateAppContext(choices) }
     }
 
@@ -171,6 +178,7 @@ final class CameraModel {
         showGrid = defaults.bool(forKey: Key.showGrid)
         filmPreview = defaults.object(forKey: Key.filmPreview) as? Bool ?? true
         mirrorSelfies = defaults.object(forKey: Key.mirrorSelfies) as? Bool ?? true
+        flash = defaults.bool(forKey: Key.flash)
 
         let film = FilmDeveloper(context: FilmDeveloper.makeContext(device: MTLCreateSystemDefaultDevice()))
         self.film = film
@@ -210,6 +218,8 @@ final class CameraModel {
             lenses = backLenses
             lens = lenses.first { $0.focalLength == wanted } ?? lenses.first { $0.focalLength == 24 }
             reading = MeterReading(iso: 64, shutter: 1.0 / 250, aperture: 1.78)
+            // No flash here. Offer one, so the button and the developing can be judged.
+            canFlash = true
             status = .ready
             return
         }
@@ -239,6 +249,7 @@ final class CameraModel {
         }
         do {
             try await session.configure(deviceID: initial.deviceID, proRAW: proRAW)
+            canFlash = session.canFlash
             lens = initial
             session.alignLiveView()
             session.start()
@@ -340,6 +351,13 @@ final class CameraModel {
         shareChoices()
     }
 
+    func setFlash(_ enabled: Bool) {
+        flash = enabled
+        defaults.set(enabled, forKey: Key.flash)
+        shareChoices()
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
+
     func setShowGrid(_ enabled: Bool) {
         showGrid = enabled
         defaults.set(enabled, forKey: Key.showGrid)
@@ -352,6 +370,7 @@ final class CameraModel {
         Task {
             do {
                 try await session.configure(deviceID: lens.deviceID, proRAW: proRAW)
+                canFlash = session.canFlash
                 session.setExposureBias(exposureBias)
                 session.alignLiveView()
             } catch {
@@ -398,6 +417,7 @@ final class CameraModel {
         // What the viewfinder shows at this instant. The photo is developed to the same brightness.
         let viewfinder = viewfinderReading(zoom: lens.zoom)
         let mirrored = lens.isFront && mirrorSelfies
+        let flash = flash && canFlash
 
         Task {
             // A photo from the Lock Screen stays in hand, as a negative, until the app develops it.
@@ -414,7 +434,7 @@ final class CameraModel {
             }
             let negative: CapturedNegative
             do {
-                negative = try await captureNegative()
+                negative = try await captureNegative(flash: flash)
             } catch {
                 isCapturing = false
                 notice = error.localizedDescription
@@ -427,7 +447,7 @@ final class CameraModel {
                 nativeFocalLength: lens.nativeFocalLength, zoom: lens.zoom, isFront: lens.isFront, mirrored: mirrored,
                 exposureBias: bias, iso: reading?.iso ?? 0, shutter: reading?.shutter ?? 0,
                 aperture: reading?.aperture ?? 0, viewfinder: viewfinder, isRAW: negative.isRAW,
-                negativeKind: negative.kind)
+                negativeKind: negative.kind, flash: negative.flash ? true : nil)
             do {
                 if let handoff {
                     // A RAW negative is tens of megabytes. Writing it on the main thread would freeze the screen.
@@ -450,12 +470,17 @@ final class CameraModel {
         defer { developing -= 1 }
         let stock = Stocks.find(shot.stockID) ?? stock
         let seed = UInt32.random(in: 1...50_000)
+        let flash = shot.flash == true
         // The exposure is used only when the frame cannot be matched to the viewfinder.
         // The meter undoes most of a compensation made in camera, so pass the rest back.
+        // A flash photo keeps the exposure the phone gave it. The viewfinder showed the scene
+        // without the flash, and the meter would lift the dark behind the subject.
         let development = Development(
             stock: stock, zoom: shot.zoom, mirrored: shot.mirrored, seed: seed, focalLength: shot.focalLength,
-            exposure: Self.isSimulated ? shot.exposureBias : shot.exposureBias * 0.8)
-        let photo = try await darkroom.develop(negative, isRAW: shot.isRAW, as: development, matching: shot.viewfinder)
+            exposure: flash ? 0 : Self.isSimulated ? shot.exposureBias : shot.exposureBias * 0.8,
+            metered: !flash)
+        let photo = try await darkroom.develop(negative, isRAW: shot.isRAW, as: development,
+                                               matching: flash ? nil : shot.viewfinder)
         let frame = Frame(
             id: UUID(), date: shot.date, stockID: stock.id,
             focalLength: shot.focalLength, nativeFocalLength: shot.nativeFocalLength, zoom: shot.zoom,
@@ -465,7 +490,7 @@ final class CameraModel {
             pixelWidth: photo.pixelWidth, pixelHeight: photo.pixelHeight, seed: seed,
             number: store.nextNumber, isFront: shot.isFront,
             fixedExposure: photo.fixedExposure ? true : nil, mirrored: shot.mirrored ? true : nil,
-            highlightSoftness: photo.highlightSoftness)
+            highlightSoftness: photo.highlightSoftness, flash: shot.flash)
         let added = try await store.add(frame, negative: negative, thumbnail: photo.thumbnail)
         // The photo is on the roll now. Its copy from the Lock Screen goes, so it is never developed twice.
         if let entry { WaitingShots.remove(entry) }
@@ -557,14 +582,14 @@ final class CameraModel {
         return film.viewfinderReading(image.cropped(to: extent.insetBy(dx: extent.width * inset, dy: extent.height * inset)))
     }
 
-    private func captureNegative() async throws -> CapturedNegative {
+    private func captureNegative(flash: Bool) async throws -> CapturedNegative {
         if Self.isSimulated {
             guard let url = Bundle.main.url(forResource: "SimulatorScene", withExtension: "jpg") else {
                 throw CameraError.captureFailed("The sample scene is missing.")
             }
-            return CapturedNegative(data: try Data(contentsOf: url), isRAW: false, kind: "Sample")
+            return CapturedNegative(data: try Data(contentsOf: url), isRAW: false, kind: "Sample", flash: flash)
         }
-        return try await session.capture()
+        return try await session.capture(flash: flash)
     }
 
     // MARK: Developing again
