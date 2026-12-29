@@ -52,7 +52,7 @@ private struct SheetCell: View {
                                 if let showsNegative {
                                     negative(of: image)
                                         .opacity(showsNegative ? 1 : 0)
-                                        .animation(.easeInOut(duration: 0.7).delay(developDelay), value: showsNegative)
+                                        .animation(Theme.Motion.develop.delay(developDelay), value: showsNegative)
                                 }
                             }
                     } else {
@@ -79,13 +79,10 @@ private struct SheetCell: View {
 
     /// The picture as a negative. It matches the negative a new photo shows on the camera screen.
     private func negative(of image: UIImage) -> some View {
-        let base = Theme.Negative.base(colour: frame.stock.kind != .blackAndWhite)
-        return Image(uiImage: image)
+        Image(uiImage: image)
             .resizable()
             .scaledToFit()
-            .colorInvert()
-            .contrast(Theme.Negative.contrast)
-            .colorMultiply(Color(red: base.red, green: base.green, blue: base.blue))
+            .negative(colour: frame.stock.kind != .blackAndWhite)
     }
 }
 

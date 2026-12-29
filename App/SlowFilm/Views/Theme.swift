@@ -164,6 +164,8 @@ enum Theme {
         static let move = Animation.snappy(duration: 0.3)
         /// 0.35 seconds: one picture fades into another.
         static let fade = Animation.easeInOut(duration: 0.35)
+        /// 0.7 seconds: a negative gives way to the photo, as a print comes up in a tray.
+        static let develop = Animation.easeInOut(duration: 0.7)
     }
 }
 
@@ -284,18 +286,45 @@ struct ReadoutRow: View {
 }
 
 /// The main action where a row has little room, such as beside a heading.
+///
+/// The button can show its own work. Its amber ground then fills from the left as the work goes.
 struct CompactButtonStyle: ButtonStyle {
+    /// How much of the button is amber, from 0 to 1.
+    var progress: Double = 1
+    /// How a change of `progress` moves. Nil changes it at once.
+    var fill: Animation?
+
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let amber = isEnabled ? progress : 0
+        let label = configuration.label
             .font(Theme.body.weight(.semibold))
-            .foregroundStyle(isEnabled ? Theme.onAccent : Theme.dim)
             .lineLimit(1)
             .padding(.horizontal, Theme.Space.medium)
             .frame(minHeight: Theme.compact)
-            .background(isEnabled ? Theme.accent : Theme.raised, in: Theme.shape(Theme.Radius.control))
-            .opacity(configuration.isPressed ? 0.8 : 1)
+        return label
+            .foregroundStyle(isEnabled ? Theme.text : Theme.dim)
+            .background(Theme.raised)
+            .overlay {
+                // The amber part carries its own dark words, so the words stay readable on both grounds.
+                label
+                    .foregroundStyle(Theme.onAccent)
+                    .background(Theme.accent)
+                    .mask {
+                        Rectangle()
+                            .scaleEffect(x: amber, anchor: .leading)
+                            // Set here, so nothing else that happens at the same moment changes how the fill moves.
+                            .animation(fill, value: amber)
+                    }
+                    .accessibilityHidden(true)
+            }
+            .clipShape(Theme.shape(Theme.Radius.control))
+            .animation(Theme.Motion.press) { button in
+                button
+                    .opacity(configuration.isPressed ? 0.8 : 1)
+                    .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            }
             // The tap area is 44 points tall. It reaches a little past the row above and below.
             .frame(minHeight: Theme.touch)
             .contentShape(Rectangle())
@@ -327,6 +356,14 @@ extension View {
     /// The same, rolling up when the number rises and down when it falls.
     func rolls(value: Double) -> some View {
         modifier(Rolling(value: value, transition: .numericText(value: value)))
+    }
+
+    /// Shows a picture as its negative. See `Theme.Negative`.
+    func negative(colour: Bool) -> some View {
+        let base = Theme.Negative.base(colour: colour)
+        return colorInvert()
+            .contrast(Theme.Negative.contrast)
+            .colorMultiply(Color(red: base.red, green: base.green, blue: base.blue))
     }
 
     /// Spaces out a capital label, as the wordmark is spaced.

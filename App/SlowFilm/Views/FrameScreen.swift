@@ -21,10 +21,22 @@ struct FrameScreen: View {
     /// The picture `preview` replaced. It stays underneath during a fade,
     /// so the fade goes from one stock to the next and never dips back to the saved photo.
     @State private var outgoing: UIImage?
+    /// True while a preview is being made.
     @State private var isWorking = false
     @State private var confirmDelete = false
     @State private var problem: String?
-    @State private var savedNote = false
+    @State private var saveStage = SaveStage.ready
+    /// How far the save button has filled, from 0 to 1.
+    @State private var saveProgress = 0.0
+    /// True while the full-size photo develops. The picture on show is seen as its negative.
+    @State private var showsNegative = false
+
+    private enum SaveStage {
+        case ready
+        /// The darkroom is developing the full-size photo.
+        case working
+        case saved
+    }
 
     /// Set when the screen opens from a contact sheet, so it grows out of the frame's picture there.
     private let zoom: Namespace.ID?
@@ -73,6 +85,7 @@ struct FrameScreen: View {
                 Button(role: .destructive) { confirmDelete = true } label: {
                     Image(systemName: "trash")
                 }
+                .disabled(saveStage == .working)
                 .accessibilityLabel("Delete frame")
             }
         }
@@ -83,7 +96,13 @@ struct FrameScreen: View {
             onShow(page)
             choice = nil
             show(nil, in: nil, fading: false)
-            savedNote = false
+            saveStage = .ready
+        }
+        .onChange(of: saveStage) { _, stage in
+            // These start once the empty button and the hidden negative are on screen, so both have a start to move from.
+            guard stage == .working, !reduceMotion else { return }
+            showsNegative = true
+            saveProgress = Self.unfinished
         }
         .confirmationDialog("Delete this frame's negative?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete negative", role: .destructive) {
@@ -114,6 +133,7 @@ struct FrameScreen: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $pageID)
         .scrollIndicators(.hidden)
+        .scrollDisabled(saveStage == .working)
         // The strip takes its height from its width. Each photo fills the strip.
         .aspectRatio(Theme.frameShape, contentMode: .fit)
         .accessibilityElement()
@@ -154,6 +174,15 @@ struct FrameScreen: View {
                         .transition(.opacity)
                 }
             }
+            .overlay {
+                // The picture on show as its negative, while the full-size photo develops.
+                if isShown, saveStage != .ready, let preview {
+                    Image(uiImage: preview).resizable().scaledToFit()
+                        .negative(colour: (choice ?? page.stock).kind != .blackAndWhite)
+                        .opacity(showsNegative ? 1 : 0)
+                        .animation(showsNegative ? Theme.Motion.fade : Theme.Motion.develop, value: showsNegative)
+                }
+            }
             .overlay { if isShown, isWorking { ProgressView().tint(Theme.text) } }
     }
 
@@ -170,7 +199,7 @@ struct FrameScreen: View {
 
     private func step(_ offset: Int) {
         let frames = store.inOrder
-        guard let index = frames.firstIndex(where: { $0.id == frameID }),
+        guard saveStage != .working, let index = frames.firstIndex(where: { $0.id == frameID }),
               frames.indices.contains(index + offset) else { return }
         withAnimation(reduceMotion ? nil : Theme.Motion.move) { pageID = frames[index + offset].id }
     }
@@ -206,22 +235,31 @@ struct FrameScreen: View {
             HStack(spacing: Theme.Space.small) {
                 SectionLabel("Develop again")
                 Spacer(minLength: Theme.Space.small)
-                if changed {
-                    Button("Save to Photos") { save(frame, stock: stock) }
-                        .buttonStyle(CompactButtonStyle())
-                        .disabled(isWorking)
+                if saveStage == .saved {
+                    SavedMark()
                         .transition(.opacity)
-                } else if savedNote {
-                    Label("Saved to Photos", systemImage: "checkmark.circle.fill")
-                        .font(Theme.caption)
-                        .foregroundStyle(Theme.accent)
-                        .transition(.opacity)
+                } else if changed || saveStage == .working {
+                    // The frame takes its new stock before the button has finished, so the stage keeps the button here.
+                    Button { save(frame, stock: stock) } label: {
+                        // The hidden words keep the button's width while it says what it is doing.
+                        ZStack {
+                            Text("Save to Photos").hidden()
+                            Text(saveStage == .working ? "Developing" : "Save to Photos")
+                        }
+                        // The words change at once. Releasing a button is animated, and would blur one into the other.
+                        .animation(nil, value: saveStage)
+                    }
+                    .buttonStyle(CompactButtonStyle(progress: saveStage == .working ? saveProgress : 1, fill: saveFill))
+                    .disabled(isWorking)
+                    .allowsHitTesting(saveStage == .ready)
+                    .transition(.opacity)
                 }
             }
             .frame(minHeight: Theme.compact)
             .padding(.horizontal, Theme.Space.large)
 
             FilmPicker(selection: stock) { choose($0, for: frame) }
+                .allowsHitTesting(saveStage != .working)
 
             VStack(alignment: .leading, spacing: Theme.Space.small) {
                 Text(stock.note)
@@ -238,9 +276,25 @@ struct FrameScreen: View {
         }
     }
 
+    /// How far the save button fills while the darkroom works. The rest fills when the work ends.
+    private static let unfinished = 0.9
+
+    /// How the save button's fill moves to where it is going.
+    private var saveFill: Animation? {
+        guard saveStage == .working else { return nil }
+        switch saveProgress {
+        // The button empties at once when the work starts.
+        case 0: return nil
+        // The darkroom does not say how far it has got. The button fills half way in the first
+        // half second, then slows for up to 6 seconds.
+        case Self.unfinished: return .timingCurve(0.1, 0.8, 0.2, 1, duration: 6)
+        default: return Theme.Motion.quick
+        }
+    }
+
     private func choose(_ stock: FilmStock, for frame: Frame) {
         choice = stock
-        savedNote = false
+        saveStage = .ready
         guard stock.id != frame.stockID else {
             show(nil, in: nil)
             return
@@ -261,19 +315,37 @@ struct FrameScreen: View {
         }
     }
 
+    /// Develops the full-size photo and saves it.
+    ///
+    /// The picture turns to its negative while the darkroom works, and the button fills.
+    /// Then the negative gives way to the photo and a tick is drawn. See the change of `saveStage` above.
     private func save(_ frame: Frame, stock: FilmStock) {
-        isWorking = true
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        saveProgress = 0
+        saveStage = .working
         Task {
-            defer { isWorking = false }
+            let started = ContinuousClock.now
             do {
                 try await camera.redevelop(frame, stock: stock)
-                // The picture on show is the one just saved, so it stays. Nothing flickers.
-                choice = nil
-                savedNote = true
-                AccessibilityNotification.Announcement("Saved to Photos as \(stock.name)").post()
             } catch {
+                UINotificationFeedbackGenerator().notificationOccurred(.error)
+                showsNegative = false
+                saveStage = .ready
                 problem = error.localizedDescription
+                return
             }
+            if !reduceMotion {
+                // A fast darkroom still leaves the negative on show for a moment, so the eye sees it.
+                try? await Task.sleep(until: started + .seconds(0.9), clock: .continuous)
+                saveProgress = 1
+                try? await Task.sleep(for: .seconds(0.2))
+            }
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            // The picture on show is the one just saved, so it stays underneath.
+            choice = nil
+            showsNegative = false
+            withAnimation(reduceMotion ? nil : Theme.Motion.quick) { saveStage = .saved }
+            AccessibilityNotification.Announcement("Saved to Photos as \(stock.name)").post()
         }
     }
 
@@ -318,6 +390,40 @@ struct FrameScreen: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label), \(spoken ?? value)")
+    }
+}
+
+/// Says the frame was saved. The tick draws itself in.
+private struct SavedMark: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .caption) private var size: CGFloat = 12
+    @State private var drawn = false
+
+    var body: some View {
+        HStack(spacing: Theme.Space.tight) {
+            Tick()
+                .trim(from: 0, to: drawn ? 1 : 0)
+                .stroke(Theme.accent, style: StrokeStyle(lineWidth: size / 6, lineCap: .round, lineJoin: .round))
+                .frame(width: size, height: size)
+            Text("Saved to Photos")
+                .font(Theme.caption)
+                .foregroundStyle(Theme.accent)
+        }
+        .accessibilityElement(children: .combine)
+        .onAppear {
+            // It waits for the button to fade away first.
+            withAnimation(reduceMotion ? nil : Theme.Motion.move.delay(0.15)) { drawn = true }
+        }
+    }
+}
+
+private struct Tick: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX + rect.width * 0.08, y: rect.minY + rect.height * 0.55))
+        path.addLine(to: CGPoint(x: rect.minX + rect.width * 0.38, y: rect.minY + rect.height * 0.85))
+        path.addLine(to: CGPoint(x: rect.minX + rect.width * 0.92, y: rect.minY + rect.height * 0.18))
+        return path
     }
 }
 
