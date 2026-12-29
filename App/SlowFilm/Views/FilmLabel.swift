@@ -45,13 +45,9 @@ struct FilmLabelStyle {
 /// - mono: a scale of greys
 struct FilmLabel: View {
     let stock: FilmStock
-
-    /// The label's printed face, at the standard text size.
-    private static let face = CGSize(width: 88, height: 48)
-    /// Room around the face for the ring that marks the chosen film. It also widens the tap area.
-    private static let margin: CGFloat = 4
-    /// The space a label takes, at the standard text size.
-    static let footprint = CGSize(width: face.width + 2 * margin, height: face.height + 2 * margin)
+    let isChosen: Bool
+    /// Shared by a strip of labels, so 1 ring slides from one label to the next.
+    let ring: Namespace.ID
 
     /// 1 at the standard text size. The whole label grows with the phone's text size setting.
     @ScaledMetric(relativeTo: .caption2) private var unit: CGFloat = 1
@@ -78,10 +74,17 @@ struct FilmLabel: View {
             .padding(.top, 5 * unit)
             .padding(.bottom, 3 * unit)
         }
-        .frame(width: Self.face.width * unit, height: Self.face.height * unit)
+        .frame(width: 88 * unit, height: 48 * unit)
         .clipShape(shape)
         .overlay { if style.outlined { shape.stroke(Theme.hairline, lineWidth: 1) } }
-        .padding(Self.margin * unit)
+        // Room for the ring that marks the chosen film. It also widens the tap area.
+        .padding(4 * unit)
+        .overlay {
+            if isChosen {
+                Theme.shape(12 * unit).strokeBorder(Theme.text, lineWidth: 2 * unit)
+                    .matchedGeometryEffect(id: "ring", in: ring)
+            }
+        }
     }
 
     /// The first word of the stock's name.
@@ -139,18 +142,6 @@ struct FilmLabel: View {
     private static let greys = [
         Theme.paper, Color(hex: 0xBDB8AF), Color(hex: 0x85817A), Color(hex: 0x4A4744), Theme.ink,
     ]
-}
-
-/// The ring around the chosen film. It stays in the middle of the dial while the labels turn under it.
-struct FilmLabelRing: View {
-    @ScaledMetric(relativeTo: .caption2) private var unit: CGFloat = 1
-
-    var body: some View {
-        Theme.shape(12 * unit)
-            .strokeBorder(Theme.text, lineWidth: 2 * unit)
-            .frame(width: FilmLabel.footprint.width * unit, height: FilmLabel.footprint.height * unit)
-            .allowsHitTesting(false)
-    }
 }
 
 /// A rounded rectangle. A negative stock's label has its top right corner cut off.

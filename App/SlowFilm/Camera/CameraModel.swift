@@ -305,14 +305,10 @@ final class CameraModel {
         }
     }
 
-    /// How far exposure compensation goes either way, in stops.
-    static let exposureLimit = 2.0
-
-    /// Moves exposure compensation in thirds of a stop, within the limit.
+    /// Moves exposure compensation in thirds of a stop, within 2 stops either way.
     func adjustExposure(thirds: Int) {
         let steps = (exposureBias * 3).rounded() + Double(thirds)
-        let limit = Self.exposureLimit * 3
-        setExposureBias(min(max(steps, -limit), limit) / 3)
+        setExposureBias(min(max(steps, -6), 6) / 3)
     }
 
     func resetExposure() { setExposureBias(0) }

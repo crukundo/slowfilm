@@ -72,8 +72,6 @@ actor Darkroom {
 
     /// A quick look at a negative in a stock, at the size a frame's screen shows. Nothing is saved.
     func preview(_ negative: Data, isRAW: Bool, as development: Development) throws -> UIImage {
-        // A preview waits its turn here. Skip it if the user has moved on to another film.
-        try Task.checkCancellation()
         let longEdge = Double(PictureSize.full.rawValue)
         let (image, _, _) = try render(negative, isRAW: isRAW, as: development, maxLongEdge: longEdge)
         return UIImage(cgImage: try developer.makeCGImage(image))

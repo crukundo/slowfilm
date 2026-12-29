@@ -140,9 +140,6 @@ final class FrameStore {
 
     var nextNumber: Int { (frames.first?.number ?? 0) + 1 }
 
-    /// How many frames of the roll in the camera are taken.
-    var takenOnRoll: Int { (nextNumber - 1) % Roll.length }
-
     /// Newest roll first.
     var rolls: [Roll] {
         Dictionary(grouping: inOrder) { (($0.number ?? 1) - 1) / Roll.length }
