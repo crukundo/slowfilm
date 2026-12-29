@@ -88,6 +88,8 @@ private struct SheetCell: View {
 
 /// A frame on the roll that is not yet taken.
 private struct EmptySlot: View {
+    var font = Theme.edgePrint
+
     var body: some View {
         VStack(spacing: Theme.Space.tight) {
             Theme.shape(Theme.Radius.small)
@@ -95,7 +97,7 @@ private struct EmptySlot: View {
                 .aspectRatio(Theme.frameShape, contentMode: .fit)
             // Keeps the row as tall as a row of photos.
             Text("00")
-                .font(Theme.edgePrint)
+                .font(font)
                 .lineLimit(1)
                 .hidden()
         }
@@ -337,7 +339,8 @@ private struct RollSection: View {
                 return loaded
             }.value
 
-            let renderer = ImageRenderer(content: SheetPrint(roll: roll, summary: summary, images: images))
+            let renderer = ImageRenderer(
+                content: SheetPrint(roll: roll, summary: summary, images: images, unexposed: unexposed))
             renderer.scale = SheetPrint.scale
             guard let image = renderer.uiImage, let data = image.jpegData(compressionQuality: 0.9) else {
                 report("The sheet could not be drawn.")
@@ -353,47 +356,59 @@ private struct RollSection: View {
     }
 }
 
-/// The contact sheet as a single picture: 6 frames across, like a real sheet.
+/// The contact sheet as a single picture: 3 rows of 4 frames on a 4:5 sheet.
 ///
-/// This is a picture, not a screen. Its sizes are fixed so every saved sheet matches.
+/// This is a picture, not a screen. Its sizes are fixed so every saved sheet matches,
+/// however many frames the roll holds.
 private struct SheetPrint: View {
     let roll: Roll
     let summary: String
     let images: [UUID: UIImage]
+    /// Frames still to take. They print as outlines, as they show on the screen.
+    let unexposed: Int
 
     /// Pixels for each point of the picture.
     static let scale: CGFloat = 2
-    /// The longest side each frame is loaded at, in pixels. A frame is drawn 380 pixels wide and 507 tall.
+    /// The longest side each frame is loaded at, in pixels. A frame is drawn 382 pixels wide and 509 tall.
     static let picturePixels = 600
 
-    private static let frameWidth: CGFloat = 190
-    private static let gap: CGFloat = 10
-    private static let margin: CGFloat = 28
-    private static let width = CGFloat(Sheet.wholeRoll) * frameWidth + CGFloat(Sheet.wholeRoll - 1) * gap + 2 * margin
+    /// 4:5. It saves as 1,728 by 2,160 pixels.
+    private static let size = CGSize(width: 864, height: 1080)
+    private static let margin: CGFloat = 32
+    private static let gap: CGFloat = 12
+    /// Between the heading and the frames, and between rows of frames.
+    private static let rowGap: CGFloat = 32
+    private static let frameWidth = (size.width - 2 * margin - CGFloat(Sheet.wholeRoll - 1) * gap) / CGFloat(Sheet.wholeRoll)
+    private static let edgePrint = Theme.mono(12, .semibold)
 
     private let columns = Array(repeating: GridItem(.fixed(frameWidth), spacing: gap), count: Sheet.wholeRoll)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .firstTextBaseline, spacing: 14) {
-                Text(Roll.name(roll.index))
-                    .font(Theme.mono(26, .bold))
-                    .tracking(2.5)
-                    .foregroundStyle(Theme.text)
-                Text(summary)
-                    .font(.system(size: 15))
-                    .foregroundStyle(Theme.dim)
-                Spacer(minLength: 14)
-                Wordmark(size: 15)
-            }
-            LazyVGrid(columns: columns, spacing: 18) {
-                ForEach(roll.frames) { frame in
-                    SheetCell(frame: frame, image: images[frame.id], font: Theme.mono(12, .semibold))
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: Self.rowGap) {
+                HStack(alignment: .firstTextBaseline, spacing: 14) {
+                    Text(Roll.name(roll.index))
+                        .font(Theme.mono(26, .bold))
+                        .tracking(2.5)
+                        .foregroundStyle(Theme.text)
+                    Text(summary)
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.dim)
+                }
+                LazyVGrid(columns: columns, spacing: Self.rowGap) {
+                    ForEach(roll.frames) { frame in
+                        SheetCell(frame: frame, image: images[frame.id], font: Self.edgePrint)
+                    }
+                    ForEach(0..<unexposed, id: \.self) { _ in EmptySlot(font: Self.edgePrint) }
                 }
             }
+            // A short roll leaves the rest of the sheet empty, and the name stays at the foot.
+            Spacer(minLength: 0)
+            Wordmark(size: 15)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(Self.margin)
-        .frame(width: Self.width, alignment: .leading)
+        .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
         .background(Theme.ink)
     }
 }
