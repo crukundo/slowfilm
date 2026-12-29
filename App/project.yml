@@ -78,6 +78,8 @@ targets:
         CFBundleDisplayName: Slow Film
         NSCameraUsageDescription: Slow Film uses the camera to take photos.
         UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
         EXAppExtensionAttributes:
           EXExtensionPointIdentifier: com.apple.securecapture
     settings:

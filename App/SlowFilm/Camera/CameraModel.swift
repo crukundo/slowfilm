@@ -111,8 +111,12 @@ final class CameraModel {
     let handoff: Handoff?
     /// True while the app is at the front.
     @ObservationIgnored private var isActive = false {
-        didSet { if isActive, !oldValue { Task { await collectWaiting() } } }
+        didSet { if isActive { lookForWaiting() } }
     }
+    @ObservationIgnored private var looking: Task<Void, Never>?
+    /// When to look for photos from the Lock Screen, counted from the app coming to the front.
+    /// The phone hands them over a moment later, and does not always say when it has.
+    private static let looks: [Duration] = [.zero, .seconds(0.5), .seconds(1), .seconds(2), .seconds(4)]
     /// True when photos from the Lock Screen may be waiting.
     @ObservationIgnored private var hasWaiting = false
     @ObservationIgnored private var isCollecting = false
@@ -178,7 +182,9 @@ final class CameraModel {
             film.prepare([first] + Stocks.all)
         }
         shareChoices()
-        if handoff == nil {
+        if handoff != nil {
+            session.followDeviceTurn()
+        } else {
             // Photos from the Lock Screen can arrive a moment after the app opens.
             Task {
                 for await _ in LockedCameraCaptureManager.shared.sessionContentUpdates { await collectWaiting() }
@@ -467,6 +473,18 @@ final class CameraModel {
         // The negative and its fade are only seen. This tells VoiceOver the photo is ready.
         UIAccessibility.post(notification: .announcement,
                              argument: "Frame \(added.number ?? 0), \(stock.name), saved to Photos")
+    }
+
+    private func lookForWaiting() {
+        guard handoff == nil else { return }
+        looking?.cancel()
+        looking = Task {
+            for wait in Self.looks {
+                try? await Task.sleep(for: wait)
+                guard !Task.isCancelled else { return }
+                await collectWaiting()
+            }
+        }
     }
 
     /// Develops the photos taken from the Lock Screen, oldest first.

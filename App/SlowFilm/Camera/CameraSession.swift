@@ -1,4 +1,5 @@
 import AVFoundation
+import UIKit
 
 /// What the camera's own meter has chosen.
 struct MeterReading: Equatable {
@@ -56,6 +57,9 @@ final class CameraSession: NSObject, @unchecked Sendable {
 
     private let lock = NSLock()
     private var liveAngle: CGFloat = 90
+    /// How far the phone is turned from upright, in degrees. Nil unless `followDeviceTurn` was called.
+    private var deviceTurn: CGFloat?
+    private var turnObservation: NSObjectProtocol?
     private var newestFrame: CVPixelBuffer?
     private var currentDevice: AVCaptureDevice?
     private var device: AVCaptureDevice? {
@@ -188,6 +192,53 @@ final class CameraSession: NSObject, @unchecked Sendable {
         lock.unlock()
     }
 
+    /// Reads which way up the phone is held from the device, for the photos it takes.
+    ///
+    /// The Lock Screen camera needs this. There the system's own angle for a level
+    /// photo stays at 0, however the phone is held.
+    @MainActor
+    func followDeviceTurn() {
+        UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+        setDeviceTurn(0)
+        readDeviceTurn()
+        turnObservation = NotificationCenter.default.addObserver(
+            forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.readDeviceTurn() }
+        }
+    }
+
+    @MainActor
+    private func readDeviceTurn() {
+        switch UIDevice.current.orientation {
+        case .portrait: setDeviceTurn(0)
+        case .landscapeLeft: setDeviceTurn(90)
+        case .portraitUpsideDown: setDeviceTurn(180)
+        case .landscapeRight: setDeviceTurn(270)
+        // Lying flat says nothing about the turn. Keep the last one.
+        default: break
+        }
+    }
+
+    private func setDeviceTurn(_ turn: CGFloat) {
+        lock.lock()
+        deviceTurn = turn
+        lock.unlock()
+    }
+
+    /// The turn that makes a photo level, for the way the phone is held now.
+    private func captureAngle() -> CGFloat? {
+        lock.lock()
+        let turn = deviceTurn
+        let upright = liveAngle
+        let isFront = currentDevice?.position == .front
+        lock.unlock()
+        guard let turn else { return rotation?.videoRotationAngleForHorizonLevelCapture }
+        // The live view's angle is right for an upright phone.
+        // A back camera's picture turns against the phone. A selfie camera's turns with it.
+        return (upright + (isFront ? turn : -turn) + 360).truncatingRemainder(dividingBy: 360)
+    }
+
     /// Asks the system which turn makes this camera upright in the live view,
     /// and applies it. Call on the main thread after `configure`, and when the
     /// live view joins a window.
@@ -283,8 +334,7 @@ final class CameraSession: NSObject, @unchecked Sendable {
                     return
                 }
                 // Records which way up the phone was held.
-                if let angle = self.rotation?.videoRotationAngleForHorizonLevelCapture,
-                   connection.isVideoRotationAngleSupported(angle) {
+                if let angle = self.captureAngle(), connection.isVideoRotationAngleSupported(angle) {
                     connection.videoRotationAngle = angle
                 }
 
