@@ -267,23 +267,37 @@ a.store:active {
   scale: 0.96;
 }
 
-/* Until the app is on the App Store it is a notice, so it must not look like a button. */
-span.store {
-  gap: 0.625rem;
-  padding: 0;
-  background: none;
-  color: var(--amber);
-  font: 500 0.8125rem/1.4 var(--mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+/* The beta opens on an iPhone. A computer shows a code to scan, and a phone shows a button. */
+.scan {
+  display: none;
+  align-items: center;
+  gap: 1rem;
+  color: var(--dim);
+  text-decoration: none;
 }
 
-span.store::before {
-  content: "";
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--amber);
+.scan img {
+  width: 5.5rem;
+  height: 5.5rem;
+  padding: 0.5rem;
+  border-radius: 0.625rem;
+  background: var(--paper);
+}
+
+.scan strong {
+  display: block;
+  color: var(--paper);
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .store.beta {
+    display: none;
+  }
+
+  .scan {
+    display: flex;
+  }
 }
 
 .facts {
