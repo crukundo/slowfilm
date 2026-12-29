@@ -108,8 +108,10 @@ The app captures RAW photos, so it needs a real iPhone. In the simulator it show
 App Store Connect needs iPhone screenshots at 1320 by 2868 pixels. The 4 in `AppStore/screenshots` are that size, with no transparency. They are plain app screens with no headline.
 
 1. `1-camera.png`: the camera screen, with Marigold 200 chosen
-2. `2-black-and-white.png`: the camera screen in Newsprint 400
-3. `3-contact-sheet.png`: roll 1, 12 of 12 frames, each in a different film
-4. `4-frame.png`: frame 6 in Prism 50, with the films to develop it again in
+2. `2-contact-sheet.png`: roll 1, 12 of 12 frames, each in a different film
+3. `3-frame.png`: frame 6 in Prism 50, with the films to develop it again in
+4. `4-black-and-white.png`: the camera screen in Newsprint 400
+
+Search results show only the first 3, so those are 3 different screens.
 
 They come from the iPhone 17 Pro Max simulator and show its sample scene, a public domain photo of a lake.
