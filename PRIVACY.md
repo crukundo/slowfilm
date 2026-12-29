@@ -21,7 +21,7 @@ Slow Film does not collect any data about you.
 
 - camera, to take photos
 - adding to Photos, to save the photos you take
-he
+
 The app can add photos to your library. It cannot read the photos already there.
 
 ## Deleting your data
