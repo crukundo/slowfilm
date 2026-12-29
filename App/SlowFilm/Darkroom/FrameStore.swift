@@ -55,9 +55,9 @@ struct Frame: Codable, Identifiable, Hashable {
     var megapixels: Double { Double(pixelWidth * pixelHeight) / 1_000_000 }
 }
 
-/// 36 frames in shooting order, like one roll of 35 mm film.
+/// 12 frames in shooting order, like one short roll of film.
 struct Roll: Identifiable {
-    static let length = 36
+    static let length = 12
 
     /// A roll's name as the film edge prints it, such as ROLL 02.
     static func name(_ index: Int) -> String { String(format: "ROLL %02d", index) }

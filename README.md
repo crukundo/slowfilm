@@ -62,9 +62,9 @@ The project file is generated from `App/project.yml`. After adding or removing s
 - shows each new photo as a negative on the contact sheet button, until the photo is developed
 - keeps every negative, so you can develop a frame again in another stock
 - lets you swipe from frame to frame, with each frame's lens, ISO, shutter, aperture and light level under the photo
-- lays frames out as contact sheets, 36 to a roll, in the order you shot them
+- lays frames out as contact sheets, 12 to a roll, in the order you shot them
 - shows a whole roll at once, or larger frames when you pinch out
-- marks a finished roll: when you open its contact sheet, all 36 frames develop from negatives
+- marks a finished roll: when you open its contact sheet, all 12 frames develop from negatives
 - works with VoiceOver: every control has a spoken name, and the app says when a photo is saved or a roll is finished
 
 The viewfinder uses the camera's video feed and the saved photo uses RAW, so the viewfinder is a close guide, not an exact match.

@@ -2,10 +2,10 @@ import FilmKit
 import SwiftUI
 
 private enum Sheet {
-    /// Frames across when the whole roll shows: 6 rows of 6, like a printed sheet.
-    static let wholeRoll = 6
+    /// Frames across when the whole roll shows: 3 rows of 4, like a printed sheet.
+    static let wholeRoll = 4
     /// Frames across when you look closer.
-    static let larger = 3
+    static let larger = 2
 }
 
 /// A small tab in the colour of a stock's label.
