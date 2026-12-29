@@ -29,6 +29,7 @@
 		66FD267B1F2AACB8870CE7A7 /* IBMPlexMono-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F568A0321D4B64633E7AB97A /* IBMPlexMono-SemiBold.ttf */; };
 		6AA075D4D0C36FBA672B1249 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA47EE1618D0189128F22A91 /* Theme.swift */; };
 		72222FE4FCFF42DA3CDDF566 /* IBMPlexMono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0AA7E89834F1DC987AB66798 /* IBMPlexMono-Bold.ttf */; };
+		72C28366D75FC48E211D1AE9 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 11A1D8ED2B25A58E73D4178E /* PrivacyInfo.xcprivacy */; };
 		76F6B2D4F08B86C90F293F76 /* CameraSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38B48D448BCC91BA2B3CC683 /* CameraSession.swift */; };
 		7734F3DA81D45CBFB41B77F2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B93C1BD3DA121571508FB211 /* Assets.xcassets */; };
 		79380E943B0ACBF09568C6CE /* IBMPlexMono-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F568A0321D4B64633E7AB97A /* IBMPlexMono-SemiBold.ttf */; };
@@ -42,6 +43,7 @@
 		9CD40092027B058078A80065 /* FilmKit in Frameworks */ = {isa = PBXBuildFile; productRef = 21F3089C00691C5855FB855A /* FilmKit */; };
 		9D7F31062678744B8DBEB813 /* LockedCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D897698ECA5A54103013CE1 /* LockedCamera.swift */; };
 		A007053AAC7A3258E739E12C /* CameraModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DF2B06A82D7E584A30AB446 /* CameraModel.swift */; };
+		A55D7C8FA9AEFECB65764CF1 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 11A1D8ED2B25A58E73D4178E /* PrivacyInfo.xcprivacy */; };
 		A9E347BF1DF30D6707374028 /* CameraSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38B48D448BCC91BA2B3CC683 /* CameraSession.swift */; };
 		AA5C8F723AB84F921CD47B2D /* CameraControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 057CF55B3AD3F12778C049CF /* CameraControl.swift */; };
 		B452C855B9FB9014634CA4F7 /* Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB44671CBCDBE5A8380651D2 /* Controls.swift */; };
@@ -104,6 +106,7 @@
 /* Begin PBXFileReference section */
 		057CF55B3AD3F12778C049CF /* CameraControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraControl.swift; sourceTree = "<group>"; };
 		0AA7E89834F1DC987AB66798 /* IBMPlexMono-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexMono-Bold.ttf"; sourceTree = "<group>"; };
+		11A1D8ED2B25A58E73D4178E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		1A786BF1E8882292429C6198 /* Lens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lens.swift; sourceTree = "<group>"; };
 		22D1565E58EB49EA60CCC697 /* FrameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameStore.swift; sourceTree = "<group>"; };
 		28572A39BA763286E02AD506 /* IBMPlexMono-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexMono-Medium.ttf"; sourceTree = "<group>"; };
@@ -194,6 +197,7 @@
 		A455A7ECF3F35C22A59C977E /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				11A1D8ED2B25A58E73D4178E /* PrivacyInfo.xcprivacy */,
 				6853E87A65255A2AAEFCC775 /* SimulatorScene.jpg */,
 				B05A9BBBA806BF1E668E4238 /* Fonts */,
 			);
@@ -396,6 +400,7 @@
 				314087378A4DDC121AA43A11 /* IBMPlexMono-Medium.ttf in Resources */,
 				79380E943B0ACBF09568C6CE /* IBMPlexMono-SemiBold.ttf in Resources */,
 				4CEEA0B5C4B56F657F5B738A /* OFL.txt in Resources */,
+				72C28366D75FC48E211D1AE9 /* PrivacyInfo.xcprivacy in Resources */,
 				F60F1429E491C95CB4CBDA9D /* SimulatorScene.jpg in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -409,6 +414,7 @@
 				83CDB23561D57A551210D361 /* IBMPlexMono-Medium.ttf in Resources */,
 				66FD267B1F2AACB8870CE7A7 /* IBMPlexMono-SemiBold.ttf in Resources */,
 				91BFB6D898DE58B4A6889904 /* OFL.txt in Resources */,
+				A55D7C8FA9AEFECB65764CF1 /* PrivacyInfo.xcprivacy in Resources */,
 				01F574D14BC053D6DEC24CD6 /* SimulatorScene.jpg in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -670,6 +676,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Slow Film";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Slow Film uses the camera to take photos.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Slow Film saves the photos you take to your library.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -694,6 +701,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Slow Film";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Slow Film uses the camera to take photos.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Slow Film saves the photos you take to your library.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

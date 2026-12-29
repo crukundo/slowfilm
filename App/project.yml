@@ -38,6 +38,8 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+        # The app has no encryption of its own. This saves a question at each upload.
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
 
   # The button for the Lock Screen, Control Centre and the Action button.
   SlowFilmControls:
