@@ -1,6 +1,7 @@
 import CoreImage
 import AVFoundation
 import FilmKit
+import LockedCameraCapture
 import Metal
 import Observation
 import UIKit
@@ -83,7 +84,8 @@ final class CameraModel {
     /// The newest photo still in the darkroom. The camera screen shows its negative until the photo is ready.
     private(set) var latent: LatentShot?
     /// Photos between the shutter and the end of the darkroom.
-    private var shotsInHand = 0
+    /// On the Lock Screen they stay in hand, because the app develops them later.
+    private(set) var shotsInHand = 0
     /// True while a photo in hand has, or is about to have, a negative to show.
     private(set) var showsNegative = false
     /// Makes the small pictures of a new photo. It is separate from the viewfinder's
@@ -105,6 +107,15 @@ final class CameraModel {
 
     let session = CameraSession()
     let store: FrameStore
+    /// Set when the camera runs from the Lock Screen.
+    let handoff: Handoff?
+    /// True while the app is at the front.
+    @ObservationIgnored private var isActive = false {
+        didSet { if isActive, !oldValue { Task { await collectWaiting() } } }
+    }
+    /// True when photos from the Lock Screen may be waiting.
+    @ObservationIgnored private var hasWaiting = false
+    @ObservationIgnored private var isCollecting = false
     /// One developer for the viewfinder and the darkroom, so they share lookup tables.
     let film: FilmDeveloper
     private let darkroom: Darkroom
@@ -126,8 +137,31 @@ final class CameraModel {
         static let frontFocalLength = "frontFocalLength"
     }
 
-    init(store: FrameStore) {
+    /// Puts the app's choices in place for a camera on the Lock Screen. Call before that camera is made.
+    static func adopt(_ choices: CameraChoices) {
+        let defaults = UserDefaults.standard
+        defaults.set(choices.stockID, forKey: Key.stock)
+        defaults.set(choices.focalLength, forKey: Key.focalLength)
+        defaults.set(choices.frontFocalLength, forKey: Key.frontFocalLength)
+        defaults.set(choices.proRAW, forKey: Key.proRAW)
+        defaults.set(choices.showGrid, forKey: Key.showGrid)
+        defaults.set(choices.filmPreview, forKey: Key.filmPreview)
+        defaults.set(choices.mirrorSelfies, forKey: Key.mirrorSelfies)
+    }
+
+    /// Passes the choices to the camera on the Lock Screen, which cannot read them from the app.
+    private func shareChoices() {
+        guard handoff == nil else { return }
+        let choices = CameraChoices(
+            stockID: stock.id, focalLength: defaults.integer(forKey: Key.focalLength),
+            frontFocalLength: defaults.integer(forKey: Key.frontFocalLength),
+            proRAW: proRAW, showGrid: showGrid, filmPreview: filmPreview, mirrorSelfies: mirrorSelfies)
+        Task { try? await OpenCamera.updateAppContext(choices) }
+    }
+
+    init(store: FrameStore, handoff: Handoff? = nil) {
         self.store = store
+        self.handoff = handoff
         stock = Stocks.find(defaults.string(forKey: Key.stock) ?? "") ?? Stocks.lantern400
         proRAW = defaults.bool(forKey: Key.proRAW)
         showGrid = defaults.bool(forKey: Key.showGrid)
@@ -143,6 +177,13 @@ final class CameraModel {
         Task.detached(priority: .userInitiated) {
             film.prepare([first] + Stocks.all)
         }
+        shareChoices()
+        if handoff == nil {
+            // Photos from the Lock Screen can arrive a moment after the app opens.
+            Task {
+                for await _ in LockedCameraCaptureManager.shared.sessionContentUpdates { await collectWaiting() }
+            }
+        }
     }
 
     // MARK: Starting and stopping
@@ -152,6 +193,7 @@ final class CameraModel {
             resume()
             return
         }
+        isActive = true
         let wanted = defaults.integer(forKey: Key.focalLength)
 
         if Self.isSimulated {
@@ -202,6 +244,7 @@ final class CameraModel {
     }
 
     func pause() {
+        isActive = false
         guard !Self.isSimulated else { return }
         meterTimer?.invalidate()
         meterTimer = nil
@@ -209,6 +252,7 @@ final class CameraModel {
     }
 
     func resume() {
+        isActive = true
         guard !Self.isSimulated, status == .ready else { return }
         session.start()
         startMeter()
@@ -232,6 +276,7 @@ final class CameraModel {
         let previous = lens
         lens = newLens
         defaults.set(newLens.focalLength, forKey: newLens.isFront ? Key.frontFocalLength : Key.focalLength)
+        shareChoices()
         UISelectionFeedbackGenerator().selectionChanged()
         guard previous?.deviceID != newLens.deviceID else { return }
         if Self.isSimulated {
@@ -250,12 +295,14 @@ final class CameraModel {
         guard newStock != stock else { return }
         stock = newStock
         defaults.set(newStock.id, forKey: Key.stock)
+        shareChoices()
         UISelectionFeedbackGenerator().selectionChanged()
     }
 
     func setProRAW(_ enabled: Bool) {
         proRAW = enabled
         defaults.set(enabled, forKey: Key.proRAW)
+        shareChoices()
         if let lens, !Self.isSimulated { reconfigure(for: lens) }
     }
 
@@ -278,16 +325,19 @@ final class CameraModel {
     func setFilmPreview(_ enabled: Bool) {
         filmPreview = enabled
         defaults.set(enabled, forKey: Key.filmPreview)
+        shareChoices()
     }
 
     func setMirrorSelfies(_ enabled: Bool) {
         mirrorSelfies = enabled
         defaults.set(enabled, forKey: Key.mirrorSelfies)
+        shareChoices()
     }
 
     func setShowGrid(_ enabled: Bool) {
         showGrid = enabled
         defaults.set(enabled, forKey: Key.showGrid)
+        shareChoices()
     }
 
     private func reconfigure(for lens: Lens) {
@@ -344,12 +394,16 @@ final class CameraModel {
         let mirrored = lens.isFront && mirrorSelfies
 
         Task {
+            // A photo from the Lock Screen stays in hand, as a negative, until the app develops it.
+            var isWaiting = false
             // The negative leaves the screen when the last photo in hand is ready, or has failed.
             defer {
-                shotsInHand -= 1
-                if shotsInHand == 0 {
-                    latent = nil
-                    showsNegative = false
+                if !isWaiting {
+                    shotsInHand -= 1
+                    if shotsInHand == 0 {
+                        latent = nil
+                        showsNegative = false
+                    }
                 }
             }
             let negative: CapturedNegative
@@ -362,35 +416,92 @@ final class CameraModel {
             }
             // The shutter is free again while the darkroom works.
             isCapturing = false
-            developing += 1
-            defer { developing -= 1 }
-
+            let shot = Shot(
+                date: Date(), stockID: stock.id, focalLength: lens.focalLength,
+                nativeFocalLength: lens.nativeFocalLength, zoom: lens.zoom, isFront: lens.isFront, mirrored: mirrored,
+                exposureBias: bias, iso: reading?.iso ?? 0, shutter: reading?.shutter ?? 0,
+                aperture: reading?.aperture ?? 0, viewfinder: viewfinder, isRAW: negative.isRAW,
+                negativeKind: negative.kind)
             do {
-                let seed = UInt32.random(in: 1...50_000)
-                // The exposure is used only when the frame cannot be matched to the viewfinder.
-                // The meter undoes most of a compensation made in camera, so pass the rest back.
-                let development = Development(
-                    stock: stock, zoom: lens.zoom, mirrored: mirrored, seed: seed, focalLength: lens.focalLength,
-                    exposure: Self.isSimulated ? bias : bias * 0.8)
-                let photo = try await darkroom.develop(negative.data, isRAW: negative.isRAW, as: development,
-                                                       matching: viewfinder)
-                let frame = Frame(
-                    id: UUID(), date: Date(), stockID: stock.id,
-                    focalLength: lens.focalLength, nativeFocalLength: lens.nativeFocalLength, zoom: lens.zoom,
-                    isRAW: negative.isRAW, negativeKind: negative.kind,
-                    iso: reading?.iso ?? 0, shutter: reading?.shutter ?? 0, aperture: reading?.aperture ?? 0,
-                    exposureBias: bias, developExposure: photo.exposure,
-                    pixelWidth: photo.pixelWidth, pixelHeight: photo.pixelHeight, seed: seed,
-                    number: store.nextNumber, isFront: lens.isFront,
-                    fixedExposure: photo.fixedExposure ? true : nil, mirrored: mirrored ? true : nil,
-                    highlightSoftness: photo.highlightSoftness)
-                let added = try await store.add(frame, negative: negative.data, thumbnail: photo.thumbnail)
-                try await PhotoLibrary.save(photo.heic)
-                // The negative and its fade are only seen. This tells VoiceOver the photo is ready.
-                UIAccessibility.post(notification: .announcement,
-                                     argument: "Frame \(added.number ?? 0), \(stock.name), saved to Photos")
+                if let handoff {
+                    // A RAW negative is tens of megabytes. Writing it on the main thread would freeze the screen.
+                    try await Task.detached(priority: .userInitiated) {
+                        try WaitingShots.add(shot, negative: negative.data, to: handoff.folder)
+                    }.value
+                    isWaiting = true
+                } else {
+                    try await develop(shot, negative: negative.data)
+                }
             } catch {
                 notice = error.localizedDescription
+            }
+        }
+    }
+
+    /// Develops a photo, adds it to the roll and saves it to Photos.
+    private func develop(_ shot: Shot, negative: Data, waiting entry: WaitingShots.Entry? = nil) async throws {
+        developing += 1
+        defer { developing -= 1 }
+        let stock = Stocks.find(shot.stockID) ?? stock
+        let seed = UInt32.random(in: 1...50_000)
+        // The exposure is used only when the frame cannot be matched to the viewfinder.
+        // The meter undoes most of a compensation made in camera, so pass the rest back.
+        let development = Development(
+            stock: stock, zoom: shot.zoom, mirrored: shot.mirrored, seed: seed, focalLength: shot.focalLength,
+            exposure: Self.isSimulated ? shot.exposureBias : shot.exposureBias * 0.8)
+        let photo = try await darkroom.develop(negative, isRAW: shot.isRAW, as: development, matching: shot.viewfinder)
+        let frame = Frame(
+            id: UUID(), date: shot.date, stockID: stock.id,
+            focalLength: shot.focalLength, nativeFocalLength: shot.nativeFocalLength, zoom: shot.zoom,
+            isRAW: shot.isRAW, negativeKind: shot.negativeKind,
+            iso: shot.iso, shutter: shot.shutter, aperture: shot.aperture,
+            exposureBias: shot.exposureBias, developExposure: photo.exposure,
+            pixelWidth: photo.pixelWidth, pixelHeight: photo.pixelHeight, seed: seed,
+            number: store.nextNumber, isFront: shot.isFront,
+            fixedExposure: photo.fixedExposure ? true : nil, mirrored: shot.mirrored ? true : nil,
+            highlightSoftness: photo.highlightSoftness)
+        let added = try await store.add(frame, negative: negative, thumbnail: photo.thumbnail)
+        // The photo is on the roll now. Its copy from the Lock Screen goes, so it is never developed twice.
+        if let entry { WaitingShots.remove(entry) }
+        try await PhotoLibrary.save(photo.heic)
+        // The negative and its fade are only seen. This tells VoiceOver the photo is ready.
+        UIAccessibility.post(notification: .announcement,
+                             argument: "Frame \(added.number ?? 0), \(stock.name), saved to Photos")
+    }
+
+    /// Develops the photos taken from the Lock Screen, oldest first.
+    ///
+    /// It works only while the app is at the front. The phone is unlocked then,
+    /// so no camera on the Lock Screen is using these folders.
+    private func collectWaiting() async {
+        guard handoff == nil else { return }
+        hasWaiting = true
+        guard !isCollecting else { return }
+        isCollecting = true
+        defer { isCollecting = false }
+        // A folder can arrive while another is being developed. The loop then goes round again.
+        while hasWaiting, isActive {
+            hasWaiting = false
+            for folder in LockedCameraCaptureManager.shared.sessionContentURLs {
+                for entry in WaitingShots.all(in: folder) {
+                    do {
+                        let negative = try await Task.detached(priority: .userInitiated) {
+                            try Data(contentsOf: entry.negative, options: .mappedIfSafe)
+                        }.value
+                        try await develop(entry.shot, negative: negative, waiting: entry)
+                    } catch {
+                        notice = error.localizedDescription
+                    }
+                }
+                guard isActive else {
+                    hasWaiting = true
+                    return
+                }
+                // The phone deletes a folder once the app says it is finished with it.
+                // A photo that failed stays in its folder, to be tried the next time the app opens.
+                if WaitingShots.all(in: folder).isEmpty {
+                    try? await LockedCameraCaptureManager.shared.invalidateSessionContent(at: folder)
+                }
             }
         }
     }

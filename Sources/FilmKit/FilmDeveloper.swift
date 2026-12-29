@@ -23,7 +23,7 @@ public struct DevelopSettings {
 }
 
 /// What the viewfinder showed for a frame, before the film curve.
-public struct ViewfinderReading: Sendable {
+public struct ViewfinderReading: Sendable, Codable {
     /// Brightness at the 20th to the 70th percentile, darkest first.
     public let tones: [Double]
     /// Brightness at the 99th percentile.

@@ -7,55 +7,142 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		00CF2C72F3239395240A41A9 /* SlowFilmCapture.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = A8A0816A75CE1A477743BF30 /* SlowFilmCapture.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		01F574D14BC053D6DEC24CD6 /* SimulatorScene.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 6853E87A65255A2AAEFCC775 /* SimulatorScene.jpg */; };
+		07787998D8F9D997EA30E191 /* Viewfinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7522F7AEA55993FE69ADAD13 /* Viewfinder.swift */; };
 		0CBC4C3880404709425AFC7A /* RollScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC593548A2C2B50A749374E7 /* RollScreen.swift */; };
 		15BEE8AEEFE6B4194C4F9E1B /* SlowFilmApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3092AE8ABB836D494DAA07FA /* SlowFilmApp.swift */; };
+		21F06C80925BDD3812533771 /* SlowFilmControls.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FA91FDD6BFB90BE235C3D925 /* SlowFilmControls.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		23D8E4817CC9AD2FCE96AA07 /* Shot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FC12F3F263FC2DA88C4C9BF /* Shot.swift */; };
+		314087378A4DDC121AA43A11 /* IBMPlexMono-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 28572A39BA763286E02AD506 /* IBMPlexMono-Medium.ttf */; };
+		31D08C2A5750B340B3C098C0 /* CameraScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67969078F8B18E1B13839A9E /* CameraScreen.swift */; };
+		32AF7C26FE738062EB6B7F44 /* Shot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FC12F3F263FC2DA88C4C9BF /* Shot.swift */; };
+		32BDEAFC9E082EDDEDDA5012 /* FrameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22D1565E58EB49EA60CCC697 /* FrameStore.swift */; };
 		46EA9AD09D970BB59D9D7DA5 /* Darkroom.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39D79B9CEAAA6F25D76F44D1 /* Darkroom.swift */; };
 		4A4DED5052F79BC846DA8860 /* FrameScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A256D27E603149D32A3F7BA6 /* FrameScreen.swift */; };
+		4CEEA0B5C4B56F657F5B738A /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 76D2C24E124F3302D09E4FA1 /* OFL.txt */; };
+		51D53A2EAC927E1E13D08618 /* ShotFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEE11BEADA11C4AA334504B0 /* ShotFlight.swift */; };
+		520E97E3688A040EB404931F /* OpenCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7396D05F3AA893F73F374405 /* OpenCamera.swift */; };
 		53DA6A52648FAFE76BA1AA21 /* FrameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22D1565E58EB49EA60CCC697 /* FrameStore.swift */; };
+		541554564015BEF7A1818D09 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B93C1BD3DA121571508FB211 /* Assets.xcassets */; };
 		5B80E9C7F3F19A8FFC9E7CD6 /* Viewfinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7522F7AEA55993FE69ADAD13 /* Viewfinder.swift */; };
 		66FD267B1F2AACB8870CE7A7 /* IBMPlexMono-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F568A0321D4B64633E7AB97A /* IBMPlexMono-SemiBold.ttf */; };
+		6AA075D4D0C36FBA672B1249 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA47EE1618D0189128F22A91 /* Theme.swift */; };
 		72222FE4FCFF42DA3CDDF566 /* IBMPlexMono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0AA7E89834F1DC987AB66798 /* IBMPlexMono-Bold.ttf */; };
+		76F6B2D4F08B86C90F293F76 /* CameraSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38B48D448BCC91BA2B3CC683 /* CameraSession.swift */; };
 		7734F3DA81D45CBFB41B77F2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B93C1BD3DA121571508FB211 /* Assets.xcassets */; };
+		79380E943B0ACBF09568C6CE /* IBMPlexMono-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F568A0321D4B64633E7AB97A /* IBMPlexMono-SemiBold.ttf */; };
+		7DF9D2B7FB23CEECA2FDFDFD /* FrameScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A256D27E603149D32A3F7BA6 /* FrameScreen.swift */; };
 		7E3861BF7D1DB5472A91F36E /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA47EE1618D0189128F22A91 /* Theme.swift */; };
 		83CDB23561D57A551210D361 /* IBMPlexMono-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 28572A39BA763286E02AD506 /* IBMPlexMono-Medium.ttf */; };
+		8615DC3EAE83A813DEC0B4C6 /* FilmLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAD9A7E8F042D819DCCCD7CC /* FilmLabel.swift */; };
 		91BFB6D898DE58B4A6889904 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 76D2C24E124F3302D09E4FA1 /* OFL.txt */; };
 		95BCCE0B0CBFED5BDCCB867C /* Lens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A786BF1E8882292429C6198 /* Lens.swift */; };
+		9B5A0D3239D0B69B17A7D7A6 /* Darkroom.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39D79B9CEAAA6F25D76F44D1 /* Darkroom.swift */; };
 		9CD40092027B058078A80065 /* FilmKit in Frameworks */ = {isa = PBXBuildFile; productRef = 21F3089C00691C5855FB855A /* FilmKit */; };
+		9D7F31062678744B8DBEB813 /* LockedCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D897698ECA5A54103013CE1 /* LockedCamera.swift */; };
 		A007053AAC7A3258E739E12C /* CameraModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DF2B06A82D7E584A30AB446 /* CameraModel.swift */; };
 		A9E347BF1DF30D6707374028 /* CameraSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38B48D448BCC91BA2B3CC683 /* CameraSession.swift */; };
+		AA5C8F723AB84F921CD47B2D /* CameraControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 057CF55B3AD3F12778C049CF /* CameraControl.swift */; };
+		B452C855B9FB9014634CA4F7 /* Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB44671CBCDBE5A8380651D2 /* Controls.swift */; };
 		B60F7D7C57CE84E0C3AF17F4 /* Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB44671CBCDBE5A8380651D2 /* Controls.swift */; };
+		BE375DE63A54A5D8327E7A43 /* RollScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC593548A2C2B50A749374E7 /* RollScreen.swift */; };
+		C2D5590DD82C0154443B944A /* IBMPlexMono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0AA7E89834F1DC987AB66798 /* IBMPlexMono-Bold.ttf */; };
+		C761859DDD05491FA6FE4FB3 /* OpenCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7396D05F3AA893F73F374405 /* OpenCamera.swift */; };
 		C859F39305B668A7075C8DFA /* FilmLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAD9A7E8F042D819DCCCD7CC /* FilmLabel.swift */; };
 		D942A34A98E1A28A95752C61 /* ShotFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEE11BEADA11C4AA334504B0 /* ShotFlight.swift */; };
+		DC788C7C867DE2D25B64BF04 /* CameraModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DF2B06A82D7E584A30AB446 /* CameraModel.swift */; };
+		EBC51F745A02A00BD8DC224F /* Lens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A786BF1E8882292429C6198 /* Lens.swift */; };
+		EE655133AB44FF3378C32B81 /* OpenCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7396D05F3AA893F73F374405 /* OpenCamera.swift */; };
+		F5A55CB5241ACA4BA5444968 /* FilmKit in Frameworks */ = {isa = PBXBuildFile; productRef = F0A551C47E2A1D4845D3A08C /* FilmKit */; };
+		F60F1429E491C95CB4CBDA9D /* SimulatorScene.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 6853E87A65255A2AAEFCC775 /* SimulatorScene.jpg */; };
 		F83F547F5E04A5A3355BFB8F /* CameraScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67969078F8B18E1B13839A9E /* CameraScreen.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		316C567350CB5996FF61A7F5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A23779C641B3AF6EA3667804 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E12573CB018FF6D830AA6311;
+			remoteInfo = SlowFilmCapture;
+		};
+		52C6E7CB9B1DA2A5DE0EE2D3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A23779C641B3AF6EA3667804 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = ABFB55ECEF054FCD038A5A8B;
+			remoteInfo = SlowFilmControls;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		4843F21D4D54ABC263CE7753 /* Embed ExtensionKit Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				00CF2C72F3239395240A41A9 /* SlowFilmCapture.appex in Embed ExtensionKit Extensions */,
+			);
+			name = "Embed ExtensionKit Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0348C3F6850ED9420AED10C /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				21F06C80925BDD3812533771 /* SlowFilmControls.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		057CF55B3AD3F12778C049CF /* CameraControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraControl.swift; sourceTree = "<group>"; };
 		0AA7E89834F1DC987AB66798 /* IBMPlexMono-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexMono-Bold.ttf"; sourceTree = "<group>"; };
 		1A786BF1E8882292429C6198 /* Lens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lens.swift; sourceTree = "<group>"; };
 		22D1565E58EB49EA60CCC697 /* FrameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameStore.swift; sourceTree = "<group>"; };
 		28572A39BA763286E02AD506 /* IBMPlexMono-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexMono-Medium.ttf"; sourceTree = "<group>"; };
+		2FC12F3F263FC2DA88C4C9BF /* Shot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shot.swift; sourceTree = "<group>"; };
 		3092AE8ABB836D494DAA07FA /* SlowFilmApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlowFilmApp.swift; sourceTree = "<group>"; };
 		38B48D448BCC91BA2B3CC683 /* CameraSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraSession.swift; sourceTree = "<group>"; };
 		39D79B9CEAAA6F25D76F44D1 /* Darkroom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Darkroom.swift; sourceTree = "<group>"; };
 		50D09F7B008B218C08ABE065 /* SlowFilmApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SlowFilmApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		67969078F8B18E1B13839A9E /* CameraScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraScreen.swift; sourceTree = "<group>"; };
 		6853E87A65255A2AAEFCC775 /* SimulatorScene.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = SimulatorScene.jpg; sourceTree = "<group>"; };
+		7396D05F3AA893F73F374405 /* OpenCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenCamera.swift; sourceTree = "<group>"; };
 		7522F7AEA55993FE69ADAD13 /* Viewfinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Viewfinder.swift; sourceTree = "<group>"; };
 		76D2C24E124F3302D09E4FA1 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
+		9D897698ECA5A54103013CE1 /* LockedCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockedCamera.swift; sourceTree = "<group>"; };
 		9DF2B06A82D7E584A30AB446 /* CameraModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraModel.swift; sourceTree = "<group>"; };
 		A256D27E603149D32A3F7BA6 /* FrameScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameScreen.swift; sourceTree = "<group>"; };
+		A8A0816A75CE1A477743BF30 /* SlowFilmCapture.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = SlowFilmCapture.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B93C1BD3DA121571508FB211 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		BEC49F32339843541CBB3535 /* slowfilm */ = {isa = PBXFileReference; lastKnownFileType = folder; name = slowfilm; path = ..; sourceTree = SOURCE_ROOT; };
 		BEE11BEADA11C4AA334504B0 /* ShotFlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShotFlight.swift; sourceTree = "<group>"; };
+		CC94D5F3CBF4295C63A1201C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		EA47EE1618D0189128F22A91 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		EC593548A2C2B50A749374E7 /* RollScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RollScreen.swift; sourceTree = "<group>"; };
 		F568A0321D4B64633E7AB97A /* IBMPlexMono-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexMono-SemiBold.ttf"; sourceTree = "<group>"; };
+		FA91FDD6BFB90BE235C3D925 /* SlowFilmControls.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = SlowFilmControls.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		FAD9A7E8F042D819DCCCD7CC /* FilmLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmLabel.swift; sourceTree = "<group>"; };
 		FB44671CBCDBE5A8380651D2 /* Controls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>"; };
+		FDE1FEFC5BF211C450362EFB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		3FE1E4EEDA445DFD51AD79D5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F5A55CB5241ACA4BA5444968 /* FilmKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		8A413848D94D4FEF08208501 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -76,10 +163,30 @@
 			path = Darkroom;
 			sourceTree = "<group>";
 		};
+		617B26DA92F1B55D2931B0AD /* Capture */ = {
+			isa = PBXGroup;
+			children = (
+				FDE1FEFC5BF211C450362EFB /* Info.plist */,
+				9D897698ECA5A54103013CE1 /* LockedCamera.swift */,
+			);
+			path = Capture;
+			sourceTree = "<group>";
+		};
+		6A1743DC6993203BA9EC33C1 /* Controls */ = {
+			isa = PBXGroup;
+			children = (
+				057CF55B3AD3F12778C049CF /* CameraControl.swift */,
+				CC94D5F3CBF4295C63A1201C /* Info.plist */,
+			);
+			path = Controls;
+			sourceTree = "<group>";
+		};
 		9516B8DDEA2EAA278FBF5B92 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				50D09F7B008B218C08ABE065 /* SlowFilmApp.app */,
+				A8A0816A75CE1A477743BF30 /* SlowFilmCapture.appex */,
+				FA91FDD6BFB90BE235C3D925 /* SlowFilmControls.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -96,7 +203,10 @@
 		A86CDBE6B7044BFE202945A2 = {
 			isa = PBXGroup;
 			children = (
+				617B26DA92F1B55D2931B0AD /* Capture */,
+				6A1743DC6993203BA9EC33C1 /* Controls */,
 				CFC0F14E23C11C694F3EA029 /* Packages */,
+				CE7553C3DF2DAC278D0A92D8 /* Shared */,
 				CD26498F497A433B05702728 /* SlowFilm */,
 				9516B8DDEA2EAA278FBF5B92 /* Products */,
 			);
@@ -141,6 +251,14 @@
 			path = SlowFilm;
 			sourceTree = "<group>";
 		};
+		CE7553C3DF2DAC278D0A92D8 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				7396D05F3AA893F73F374405 /* OpenCamera.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
 		CFC0F14E23C11C694F3EA029 /* Packages */ = {
 			isa = PBXGroup;
 			children = (
@@ -155,6 +273,7 @@
 				9DF2B06A82D7E584A30AB446 /* CameraModel.swift */,
 				38B48D448BCC91BA2B3CC683 /* CameraSession.swift */,
 				1A786BF1E8882292429C6198 /* Lens.swift */,
+				2FC12F3F263FC2DA88C4C9BF /* Shot.swift */,
 			);
 			path = Camera;
 			sourceTree = "<group>";
@@ -169,10 +288,14 @@
 				E55EDA45FF6DCA3A5DE3BBA1 /* Sources */,
 				DD7D5E95C414A4F1CAF0290B /* Resources */,
 				8A413848D94D4FEF08208501 /* Frameworks */,
+				B0348C3F6850ED9420AED10C /* Embed Foundation Extensions */,
+				4843F21D4D54ABC263CE7753 /* Embed ExtensionKit Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				ECB33D44F1A0BC17E75B5970 /* PBXTargetDependency */,
+				20BD085C63DA6675B874105B /* PBXTargetDependency */,
 			);
 			name = SlowFilmApp;
 			packageProductDependencies = (
@@ -181,6 +304,43 @@
 			productName = SlowFilmApp;
 			productReference = 50D09F7B008B218C08ABE065 /* SlowFilmApp.app */;
 			productType = "com.apple.product-type.application";
+		};
+		ABFB55ECEF054FCD038A5A8B /* SlowFilmControls */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 60423CDD1B6B37BA85B1E8DB /* Build configuration list for PBXNativeTarget "SlowFilmControls" */;
+			buildPhases = (
+				28EB6B034E9BF8CDC750F9CD /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SlowFilmControls;
+			packageProductDependencies = (
+			);
+			productName = SlowFilmControls;
+			productReference = FA91FDD6BFB90BE235C3D925 /* SlowFilmControls.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		E12573CB018FF6D830AA6311 /* SlowFilmCapture */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8714372D45DA01C7AF94ECEA /* Build configuration list for PBXNativeTarget "SlowFilmCapture" */;
+			buildPhases = (
+				59291E47BA3C792668FB9E08 /* Sources */,
+				282A727865CB5D681BE0CB4F /* Resources */,
+				3FE1E4EEDA445DFD51AD79D5 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SlowFilmCapture;
+			packageProductDependencies = (
+				F0A551C47E2A1D4845D3A08C /* FilmKit */,
+			);
+			productName = SlowFilmCapture;
+			productReference = A8A0816A75CE1A477743BF30 /* SlowFilmCapture.appex */;
+			productType = "com.apple.product-type.extensionkit-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -192,6 +352,12 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					525BBB9011B75EA21BF90F4E = {
+						ProvisioningStyle = Automatic;
+					};
+					ABFB55ECEF054FCD038A5A8B = {
+						ProvisioningStyle = Automatic;
+					};
+					E12573CB018FF6D830AA6311 = {
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -214,11 +380,26 @@
 			projectRoot = "";
 			targets = (
 				525BBB9011B75EA21BF90F4E /* SlowFilmApp */,
+				E12573CB018FF6D830AA6311 /* SlowFilmCapture */,
+				ABFB55ECEF054FCD038A5A8B /* SlowFilmControls */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		282A727865CB5D681BE0CB4F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				541554564015BEF7A1818D09 /* Assets.xcassets in Resources */,
+				C2D5590DD82C0154443B944A /* IBMPlexMono-Bold.ttf in Resources */,
+				314087378A4DDC121AA43A11 /* IBMPlexMono-Medium.ttf in Resources */,
+				79380E943B0ACBF09568C6CE /* IBMPlexMono-SemiBold.ttf in Resources */,
+				4CEEA0B5C4B56F657F5B738A /* OFL.txt in Resources */,
+				F60F1429E491C95CB4CBDA9D /* SimulatorScene.jpg in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		DD7D5E95C414A4F1CAF0290B /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -235,6 +416,38 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		28EB6B034E9BF8CDC750F9CD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA5C8F723AB84F921CD47B2D /* CameraControl.swift in Sources */,
+				520E97E3688A040EB404931F /* OpenCamera.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		59291E47BA3C792668FB9E08 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DC788C7C867DE2D25B64BF04 /* CameraModel.swift in Sources */,
+				31D08C2A5750B340B3C098C0 /* CameraScreen.swift in Sources */,
+				76F6B2D4F08B86C90F293F76 /* CameraSession.swift in Sources */,
+				B452C855B9FB9014634CA4F7 /* Controls.swift in Sources */,
+				9B5A0D3239D0B69B17A7D7A6 /* Darkroom.swift in Sources */,
+				8615DC3EAE83A813DEC0B4C6 /* FilmLabel.swift in Sources */,
+				7DF9D2B7FB23CEECA2FDFDFD /* FrameScreen.swift in Sources */,
+				32BDEAFC9E082EDDEDDA5012 /* FrameStore.swift in Sources */,
+				EBC51F745A02A00BD8DC224F /* Lens.swift in Sources */,
+				9D7F31062678744B8DBEB813 /* LockedCamera.swift in Sources */,
+				C761859DDD05491FA6FE4FB3 /* OpenCamera.swift in Sources */,
+				BE375DE63A54A5D8327E7A43 /* RollScreen.swift in Sources */,
+				32AF7C26FE738062EB6B7F44 /* Shot.swift in Sources */,
+				51D53A2EAC927E1E13D08618 /* ShotFlight.swift in Sources */,
+				6AA075D4D0C36FBA672B1249 /* Theme.swift in Sources */,
+				07787998D8F9D997EA30E191 /* Viewfinder.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		E55EDA45FF6DCA3A5DE3BBA1 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -248,7 +461,9 @@
 				4A4DED5052F79BC846DA8860 /* FrameScreen.swift in Sources */,
 				53DA6A52648FAFE76BA1AA21 /* FrameStore.swift in Sources */,
 				95BCCE0B0CBFED5BDCCB867C /* Lens.swift in Sources */,
+				EE655133AB44FF3378C32B81 /* OpenCamera.swift in Sources */,
 				0CBC4C3880404709425AFC7A /* RollScreen.swift in Sources */,
+				23D8E4817CC9AD2FCE96AA07 /* Shot.swift in Sources */,
 				D942A34A98E1A28A95752C61 /* ShotFlight.swift in Sources */,
 				15BEE8AEEFE6B4194C4F9E1B /* SlowFilmApp.swift in Sources */,
 				7E3861BF7D1DB5472A91F36E /* Theme.swift in Sources */,
@@ -258,7 +473,54 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		20BD085C63DA6675B874105B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E12573CB018FF6D830AA6311 /* SlowFilmCapture */;
+			targetProxy = 316C567350CB5996FF61A7F5 /* PBXContainerItemProxy */;
+		};
+		ECB33D44F1A0BC17E75B5970 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = ABFB55ECEF054FCD038A5A8B /* SlowFilmControls */;
+			targetProxy = 52C6E7CB9B1DA2A5DE0EE2D3 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		12489CE7F5E0D44D92C88CD2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Capture/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.slowfilm.ios.capture;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		551DD00F649E242B6AFFB079 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Controls/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.slowfilm.ios.controls;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 		6B779007FCFB08067BCE9F26 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -305,7 +567,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 0.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -369,7 +631,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 0.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -379,6 +641,23 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		90D6778B688FF3A9ED7A2538 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Capture/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.slowfilm.ios.capture;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -430,6 +709,23 @@
 			};
 			name = Release;
 		};
+		F91FA22D92A269ED4A886B5C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Controls/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.slowfilm.ios.controls;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -438,6 +734,24 @@
 			buildConfigurations = (
 				AB6FCF162D9085A1353D9C43 /* Debug */,
 				C8C571D6A8BFD31D8E196C3D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		60423CDD1B6B37BA85B1E8DB /* Build configuration list for PBXNativeTarget "SlowFilmControls" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F91FA22D92A269ED4A886B5C /* Debug */,
+				551DD00F649E242B6AFFB079 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8714372D45DA01C7AF94ECEA /* Build configuration list for PBXNativeTarget "SlowFilmCapture" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				90D6778B688FF3A9ED7A2538 /* Debug */,
+				12489CE7F5E0D44D92C88CD2 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -462,6 +776,10 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		21F3089C00691C5855FB855A /* FilmKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = FilmKit;
+		};
+		F0A551C47E2A1D4845D3A08C /* FilmKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = FilmKit;
 		};

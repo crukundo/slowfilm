@@ -1,3 +1,4 @@
+import AVKit
 import SwiftUI
 
 struct CameraScreen: View {
@@ -43,6 +44,13 @@ struct CameraScreen: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { camera.resume() } else if phase == .background { camera.pause() }
         }
+        // The volume buttons and Camera Control take a photo. A camera on the Lock Screen must
+        // answer them, or the phone closes it.
+        .onCameraCaptureEvent(isEnabled: !showRoll) { event in
+            if event.phase == .ended { camera.shoot() }
+        }
+        // A camera shortcut was used while the app was open.
+        .onReceive(NotificationCenter.default.publisher(for: .openCamera)) { _ in showRoll = false }
         .sheet(isPresented: $showRoll) { ContactSheetScreen() }
         .notice("Something went wrong", message: Bindable(camera).notice)
     }
@@ -77,7 +85,7 @@ struct CameraScreen: View {
 
     private var bottomBar: some View {
         HStack {
-            Button { showRoll = true } label: {
+            Button { openRoll() } label: {
                 ZStack {
                     if let latest = store.frames.first {
                         FrameThumbnail(frame: latest, size: .button)
@@ -99,21 +107,21 @@ struct CameraScreen: View {
                     Theme.shape(Theme.Radius.control).strokeBorder(Theme.hairline, lineWidth: 1)
                 }
             }
-            .accessibilityLabel(camera.developing > 0 ? "Contact sheet, developing" : "Contact sheet, \(frameCount)")
+            .accessibilityLabel(rollLabel)
             .accessibilityValue(store.finishedRoll.map { "Roll \($0) is finished" } ?? "")
+            .accessibilityHint(camera.handoff == nil ? "" : "Unlocks the phone and opens Slow Film.")
             .overlay(alignment: .topLeading) {
-                // Waits until the last photo has developed, then stays until the sheet is opened.
-                if let roll = store.finishedRoll, !camera.showsNegative {
+                if let tag {
                     // A button of its own, because a button only answers taps inside its own frame.
-                    Button { showRoll = true } label: { RollFinishedTag(roll: roll) }
+                    Button { openRoll() } label: { EdgeTag(text: tag) }
                         .fixedSize()
                         .offset(y: -tagLift)
                         .transition(.scale(scale: 0.8, anchor: .bottomLeading).combined(with: .opacity))
-                        // The contact sheet button already says the roll is finished.
+                        // The contact sheet button already says this.
                         .accessibilityHidden(true)
                 }
             }
-            .animation(reduceMotion ? nil : Theme.Motion.move, value: store.finishedRoll != nil && !camera.showsNegative)
+            .animation(reduceMotion ? nil : Theme.Motion.move, value: tag != nil)
             .onChange(of: store.finishedRoll) { _, roll in
                 if let roll { AccessibilityNotification.Announcement("Roll \(roll) is finished").post() }
             }
@@ -134,8 +142,31 @@ struct CameraScreen: View {
         }
     }
 
-    private var frameCount: String {
-        store.frames.count == 1 ? "1 frame" : "\(store.frames.count) frames"
+    /// Opens the contact sheets. From the Lock Screen they are out of reach, so this opens the app.
+    private func openRoll() {
+        if let handoff = camera.handoff {
+            Task { await handoff.openApp() }
+        } else {
+            showRoll = true
+        }
+    }
+
+    private var rollLabel: String {
+        if camera.handoff != nil {
+            return camera.shotsInHand == 1 ? "1 photo waiting to develop" : "\(camera.shotsInHand) photos waiting to develop"
+        }
+        if camera.developing > 0 { return "Contact sheet, developing" }
+        return store.frames.count == 1 ? "Contact sheet, 1 frame" : "Contact sheet, \(store.frames.count) frames"
+    }
+
+    /// The words above the contact sheet button, when there is something to say.
+    private var tag: String? {
+        if camera.handoff != nil {
+            return camera.shotsInHand > 0 ? "\(camera.shotsInHand) TO DEVELOP" : nil
+        }
+        // Waits until the last photo has developed, then stays until the sheet is opened.
+        if let roll = store.finishedRoll, !camera.showsNegative { return "\(Roll.name(roll)) FINISHED" }
+        return nil
     }
 
     private var optionsMenu: some View {
@@ -202,12 +233,12 @@ struct CameraScreen: View {
     }
 }
 
-/// Says a roll is finished. It sits above the contact sheet button, where the roll can be opened.
-private struct RollFinishedTag: View {
-    let roll: Int
+/// A few words in the style of a film edge. It sits above the contact sheet button.
+private struct EdgeTag: View {
+    let text: String
 
     var body: some View {
-        Text("\(Roll.name(roll)) FINISHED")
+        Text(text)
             .font(Theme.edgePrint)
             .foregroundStyle(Theme.ink)
             .lineLimit(1)
