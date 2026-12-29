@@ -1,0 +1,523 @@
+/* Slow Film website. The colours and type match the app: see Brand/README.md. */
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("fonts/IBMPlexMono-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("fonts/IBMPlexMono-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --amber: #f5a63a;
+  --ink: #131110;
+  --paper: #f4efe6;
+  --panel: #1f1c19;
+  --dim: #a9a197;
+  --hairline: rgb(244 239 230 / 0.18);
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --page: 68rem;
+  --gap: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font: 1.0625rem/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+figure {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--amber);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.skip {
+  position: absolute;
+  left: -100rem;
+}
+
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  z-index: 1;
+  padding: 0.5rem 0.75rem;
+  background: var(--ink);
+}
+
+.wrap {
+  width: min(100% - 2 * var(--gap), var(--page));
+  margin-inline: auto;
+}
+
+section {
+  padding-block: clamp(3.5rem, 9vw, 6.5rem);
+  border-top: 1px solid var(--hairline);
+}
+
+/* Type */
+
+h1 {
+  font-size: clamp(2.3rem, 6.2vw, 4rem);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(1.7rem, 3.8vw, 2.5rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+h3 {
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+
+.lead {
+  font-size: clamp(1.125rem, 2vw, 1.3125rem);
+  line-height: 1.5;
+  max-width: 34rem;
+}
+
+.dim {
+  color: var(--dim);
+}
+
+/* Small capitals in the app's monospaced face, like print on a film edge. */
+.edge {
+  font: 500 0.8125rem/1.4 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.wordmark {
+  font: 500 0.9375rem/1 var(--mono);
+  letter-spacing: 0.24em;
+  color: var(--amber);
+  text-decoration: none;
+}
+
+/* Header */
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.25rem;
+}
+
+.top .brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-decoration: none;
+}
+
+.top .brand img {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.45rem;
+}
+
+.top nav {
+  display: flex;
+  gap: 1.5rem;
+  font-size: 0.9375rem;
+}
+
+.top nav a {
+  color: var(--paper);
+  text-decoration: none;
+  padding-block: 0.75rem;
+}
+
+.top nav a:hover {
+  text-decoration: underline;
+}
+
+/* Hero */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(2rem, 6vw, 5rem);
+  padding-block: clamp(2rem, 6vw, 4.5rem) clamp(3.5rem, 9vw, 6.5rem);
+}
+
+.hero .lead {
+  margin-top: 1.5rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-top: 2rem;
+}
+
+/* The main action: a link to the App Store. */
+.store {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 1.25rem;
+  border-radius: 0.625rem;
+  border: 1.5px solid var(--amber);
+  background: var(--amber);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Until the app is on the App Store it is a notice, so it must not look like a button. */
+span.store {
+  background: none;
+  color: var(--amber);
+}
+
+.facts {
+  margin-top: 1.25rem;
+  font-size: 0.9375rem;
+  color: var(--dim);
+}
+
+.shot {
+  width: 100%;
+  border-radius: 12% / 5.5%;
+  border: 1px solid var(--hairline);
+}
+
+.hero .shot {
+  width: min(19rem, 70vw);
+}
+
+/* Steps */
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+  margin-top: 3rem;
+}
+
+.steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.steps .shot {
+  margin-bottom: 1rem;
+}
+
+/* Films */
+
+.intro {
+  max-width: 38rem;
+}
+
+.intro .edge {
+  margin-bottom: 0.75rem;
+}
+
+.intro .lead {
+  margin-top: 1rem;
+}
+
+.family {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 1rem var(--gap);
+  margin-top: 3rem;
+}
+
+.family ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 1.75rem var(--gap);
+}
+
+.film p {
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--dim);
+}
+
+/* A film's label, drawn as the app draws it: 88 by 48 units. */
+.label {
+  --u: 1.5px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: calc(88 * var(--u));
+  height: calc(48 * var(--u));
+  padding: calc(5 * var(--u)) 0 calc(3 * var(--u)) calc(8 * var(--u));
+  border-radius: calc(8 * var(--u));
+  background: var(--ground);
+  color: var(--text, var(--ink));
+  font-family: var(--mono);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.label .name {
+  font-size: calc(11 * var(--u));
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.label .speed {
+  font-size: calc(18 * var(--u));
+}
+
+.label.light {
+  --text: var(--paper);
+}
+
+/* Colour negative: a cut corner, like the start of a roll. */
+.label.negative {
+  clip-path: polygon(0 0, calc(100% - 14 * var(--u)) 0, 100% calc(14 * var(--u)), 100% 100%, 0 100%);
+}
+
+/* Slide: a frame, like a slide mount. */
+.label.slide {
+  padding-left: calc(9 * var(--u));
+}
+
+.label.slide::after {
+  content: "";
+  position: absolute;
+  inset: calc(3 * var(--u));
+  border: calc(1.5 * var(--u)) solid currentColor;
+  border-radius: calc(5 * var(--u));
+  opacity: 0.55;
+}
+
+/* Cinema: perforations down one edge. */
+.label.cinema {
+  padding-left: calc(15 * var(--u));
+}
+
+.label.cinema::after {
+  content: "";
+  position: absolute;
+  left: calc(4 * var(--u));
+  top: calc(5 * var(--u));
+  width: calc(5 * var(--u));
+  height: calc(38.5 * var(--u));
+  background: repeating-linear-gradient(var(--holes, var(--ink)) 0 calc(7 * var(--u)), transparent 0 calc(10.5 * var(--u)));
+  border-radius: calc(1.5 * var(--u));
+}
+
+/* Black and white: a scale of greys. */
+.label.mono {
+  overflow: hidden;
+}
+
+.label.mono::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: calc(8 * var(--u));
+  background: linear-gradient(var(--paper) 20%, #bdb8af 0 40%, #85817a 0 60%, #4a4744 0 80%, var(--ink) 0);
+}
+
+.label.outlined {
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+/* Details */
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.5rem var(--gap);
+  margin-top: 3rem;
+}
+
+.details p {
+  margin-top: 0.5rem;
+  color: var(--dim);
+}
+
+.control {
+  margin-top: 3.5rem;
+  padding: 1.5rem;
+  border-radius: 0.875rem;
+  background: var(--panel);
+}
+
+.control ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.5rem var(--gap);
+  margin-top: 1rem;
+  color: var(--dim);
+}
+
+.control li::before {
+  content: "+ ";
+  font-family: var(--mono);
+  color: var(--amber);
+}
+
+/* Footer */
+
+.close {
+  text-align: center;
+}
+
+.close .edge {
+  margin-bottom: 0.75rem;
+}
+
+.close .actions {
+  justify-content: center;
+}
+
+footer {
+  border-top: 1px solid var(--hairline);
+  padding-block: 2.5rem 3.5rem;
+  font-size: 0.9375rem;
+  color: var(--dim);
+}
+
+footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1.5rem 3rem;
+}
+
+footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+
+footer li a {
+  display: inline-block;
+  padding-block: 0.5rem;
+}
+
+footer p + p {
+  margin-top: 0.5rem;
+}
+
+/* Narrow screens */
+
+@media (max-width: 52rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero .shot {
+    margin-inline: auto;
+  }
+
+  /* The 3 screens sit in a row you can swipe, so the page stays short. */
+  .steps {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(72%, 17rem);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    margin-inline: calc(-1 * var(--gap));
+    padding-inline: var(--gap);
+    scroll-padding-inline: var(--gap);
+    padding-bottom: 1rem;
+  }
+
+  .steps li {
+    scroll-snap-align: start;
+  }
+
+  .family {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+}
+
+@media (max-width: 26rem) {
+  .label {
+    --u: 1.3px;
+  }
+
+  .family ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .top nav {
+    gap: 1rem;
+  }
+}

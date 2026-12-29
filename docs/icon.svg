@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<rect width="1024" height="1024" fill="#F5A63A"/>
+<path d="M1024 256 H612 C512 256 488 496 388 496 H0 V736 H1024 Z" fill="#131110"/>
+<g fill="#F5A63A"><rect x="24" y="652" width="80" height="48" rx="12"/><rect x="152" y="652" width="80" height="48" rx="12"/><rect x="280" y="652" width="80" height="48" rx="12"/><rect x="408" y="652" width="80" height="48" rx="12"/><rect x="536" y="652" width="80" height="48" rx="12"/><rect x="664" y="652" width="80" height="48" rx="12"/><rect x="792" y="652" width="80" height="48" rx="12"/><rect x="920" y="652" width="80" height="48" rx="12"/><rect x="664" y="292" width="80" height="48" rx="12"/><rect x="792" y="292" width="80" height="48" rx="12"/><rect x="920" y="292" width="80" height="48" rx="12"/></g>
+</svg>
