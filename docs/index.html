@@ -16,7 +16,8 @@
   <meta property="og:url" content="https://crukundo.github.io/slowfilm/">
   <meta property="og:image" content="https://crukundo.github.io/slowfilm/og.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preload" href="fonts/IBMPlexMono-Medium.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="fonts/IBMPlexSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/IBMPlexMono-Medium.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -36,18 +37,26 @@
 
   <main id="main">
     <div class="wrap hero">
-      <div>
+      <div class="words">
         <h1>Photos your phone can't take by itself.</h1>
-        <p class="lead">Pick a film. Take the photo. Watch it develop. What comes out has grain, colour and character, and it needs no editing.</p>
+        <p class="lead"><span>Pick a film.</span> <span>Take the photo.</span> <span>Watch it develop.</span></p>
         <!-- When the app is live, replace the span below with:
              <a class="store" href="https://apps.apple.com/app/id6853645132">Get Slow Film on the App Store</a> -->
         <div class="actions">
           <span class="store">Coming soon to the App Store</span>
-          <a href="https://github.com/crukundo/slowfilm">See the code on GitHub</a>
         </div>
-        <p class="facts">Free, for iPhone, on iOS 18 or later. No subscription, no adverts and no account.</p>
+        <p class="facts">Free for iPhone. No subscription, no adverts, no account.</p>
       </div>
-      <img class="shot" src="img/camera.webp" width="720" height="1565" alt="The Slow Film camera. The viewfinder shows a lake in a colour film, above a row of film labels and the shutter button.">
+      <div class="art">
+        <img class="shot" src="img/camera.webp" width="720" height="1565" alt="The Slow Film camera. The viewfinder shows a lake in a colour film, above a row of film labels and the shutter button.">
+        <figure class="print">
+          <div class="frame">
+            <img src="img/hero.webp" width="960" height="1280" fetchpriority="high" alt="The photo it takes: the lake under a blue sky, soft and warm, with visible grain.">
+            <img class="negative" src="img/hero.webp" width="960" height="1280" alt="" aria-hidden="true">
+          </div>
+          <figcaption class="edge">Lantern 400</figcaption>
+        </figure>
+      </div>
     </div>
 
     <section id="films">
@@ -55,7 +64,7 @@
         <div class="intro">
           <p class="edge">The look</p>
           <h2>Your phone makes every photo a little too perfect. Slow Film doesn't.</h2>
-          <p class="lead dim">Here is 1 photo, developed in each of the 14 films. Pick a label to see it change.</p>
+          <p class="lead dim">Here is 1 photo in all 14 films. Pick a label.</p>
         </div>
         <div class="picker" role="radiogroup" aria-label="Choose a film">
           <div class="stage">
@@ -79,7 +88,7 @@
             <div class="caps" aria-live="polite">
             <div class="cap" data-film="no-film">
               <p class="edge">No film · 26 mm · f/1.6 · 1/5556 · ISO 32</p>
-              <p>The same photo with no film, as Apple's standard processing shows it.</p>
+              <p>The same photo with no film.</p>
             </div>
             <div class="cap" data-film="lantern-400">
               <p class="edge">Lantern 400 · 26 mm · f/1.6 · 1/5556 · ISO 32</p>
@@ -182,7 +191,6 @@
           </div>
           </div>
         </div>
-        <p class="aside dim">Some films are warm, some are cold, some are loud, and 4 are black and white. They are our own recipes, so you have not shot them before. The photo is a public-domain sample, developed by Slow Film's own code.</p>
       </div>
     </section>
 
@@ -197,80 +205,54 @@
             <img class="shot" src="img/black-and-white.webp" width="720" height="1565" loading="lazy" alt="The camera with a black and white film chosen. The viewfinder shows the lake in black and white.">
             <p class="edge">01</p>
             <h3>Pick a film</h3>
-            <p class="dim">The viewfinder shows the film before you take the photo.</p>
+            <p class="dim">The viewfinder shows the film before you shoot.</p>
           </li>
           <li>
             <img class="shot" src="img/frame.webp" width="720" height="1565" loading="lazy" alt="One developed photo of the lake, with its lens, shutter time and light reading underneath.">
             <p class="edge">02</p>
-            <h3>Take the photo and watch it develop</h3>
-            <p class="dim">A photo is finished when it develops. It goes straight to your Photos library.</p>
+            <h3>Take the photo</h3>
+            <p class="dim">Watch it develop. It goes straight to Photos.</p>
           </li>
           <li>
             <img class="shot" src="img/contact-sheet.webp" width="720" height="1565" loading="lazy" alt="A roll of 12 photos of the lake laid out as one sheet, each in a different film.">
             <p class="edge">03</p>
             <h3>Fill a roll of 12</h3>
-            <p class="dim">Your photos gather in rolls of 12, in the order you shot them. Open a finished roll and all 12 frames develop in front of you. You can save the whole roll as 1 picture.</p>
+            <p class="dim">Open a finished roll and all 12 frames develop together. Save the roll as 1 picture.</p>
           </li>
         </ol>
       </div>
     </section>
 
     <section>
-      <div class="wrap">
+      <div class="wrap split">
         <div class="intro">
           <p class="edge">What you get</p>
           <h2>A camera, and nothing you did not ask for.</h2>
         </div>
+        <div>
         <ul class="details">
           <li>
             <h3>No editing</h3>
-            <p>The film is the edit. There are no sliders to fix a photo afterwards.</p>
+            <p>The film is the edit.</p>
           </li>
           <li>
             <h3>Not processed by your phone</h3>
-            <p>Slow Film takes the raw picture from the camera, before the phone sharpens and smooths it. The film does the rest. No AI.</p>
+            <p>Slow Film starts from the raw picture, before the phone sharpens and smooths it. No AI.</p>
           </li>
           <li>
-            <h3>Every frame remembers</h3>
-            <p>Each frame keeps its film, lens, shutter time, aperture and light level. They are saved in the photo file too.</p>
-          </li>
-          <li>
-            <h3>Negatives you can develop again</h3>
-            <p>Change your mind later, and develop a photo again in a different film. Negatives live inside the app and are not in your phone's backup, so deleting the app removes them. Your developed photos stay in Photos.</p>
+            <h3>Develop again</h3>
+            <p>Change your mind, and develop a photo again in another film. Negatives live in the app and not in your phone's backup, so deleting the app removes them.</p>
           </li>
           <li>
             <h3>Always ready</h3>
-            <p>Open Slow Film from the Lock Screen, Control Centre, the Action button or Camera Control. Press a volume button to shoot. Photos you take while the phone is locked develop when you unlock.</p>
+            <p>Open it from the Lock Screen, the Action button or Camera Control.</p>
           </li>
           <li>
             <h3>Private</h3>
-            <p>Slow Film collects no data. Your photos stay on your iPhone and in your Photos library. The app does not connect to the internet.</p>
+            <p>No data collected. The app never goes online.</p>
           </li>
         </ul>
-        <div class="control">
-          <h3>If you want more control</h3>
-          <ul>
-            <li>a meter that shows ISO, shutter time, aperture and light level</li>
-            <li>exposure compensation in thirds of a stop</li>
-            <li>real lenses by focal length, such as 28, 35 and 48 mm</li>
-            <li>RAW capture, with ProRAW as an option</li>
-            <li>a selfie camera, with mirrored selfies if you want them</li>
-            <li>a flash and a framing grid</li>
-            <li>VoiceOver support, with a spoken name for every control</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <section class="note" id="free">
-      <div class="wrap">
-        <div class="letter">
-          <p class="edge">Why it is free</p>
-          <h2>A feeling should not be rented.</h2>
-          <p>A photo with a look of its own used to be yours to keep. Now it comes with a monthly bill.</p>
-          <p>So Slow Film is free. Nothing is locked, nobody is tracked, and there is nothing to subscribe to.</p>
-          <p>Change has to start somewhere.</p>
-          <p class="sign">Indeginus Stackworks Limited</p>
+        <p class="specs edge">Light meter · exposure compensation · lenses by focal length · RAW and ProRAW · flash · grid · selfie camera · VoiceOver</p>
         </div>
       </div>
     </section>
@@ -280,7 +262,6 @@
         <div class="intro">
           <p class="edge">Open source</p>
           <h2>Each film is a short recipe. You can read every number.</h2>
-          <p class="lead dim">Slow Film's code is public, under the MIT licence. Nothing is hidden, so anyone can check how it works.</p>
           <p class="more"><a href="https://github.com/crukundo/slowfilm/blob/main/Sources/FilmKit/Stocks.swift">Read the 14 recipes on GitHub</a></p>
         </div>
         <figure class="numbers">
@@ -297,13 +278,18 @@
       </div>
     </section>
 
-    <section class="close">
+    <section class="note" id="free">
       <div class="wrap">
-        <p class="edge">Slow Film</p>
-        <h2>Shoot slower. See the light. Keep the grain.</h2>
+        <div class="swatches" aria-hidden="true"><span style="--c: #e8923a"></span><span style="--c: #f4c430"></span><span style="--c: #356b47"></span><span style="--c: #c49a7c"></span><span style="--c: #b8243c"></span><span style="--c: #6c4cd9"></span><span style="--c: #9bd3ee"></span><span style="--c: #c8e03a"></span><span style="--c: #e9d9b0"></span><span style="--c: #1f2b3d"></span><span style="--c: #d8d4ca"></span><span style="--c: #5c6369"></span><span style="--c: #f1efea"></span><span style="--c: #262321"></span></div>
+        <p class="edge">Why it is free</p>
+        <h2>A feeling should not be rented.</h2>
+        <div class="letter">
+          <p>So Slow Film is free. Nothing is locked, nobody is tracked, and there is nothing to subscribe to.</p>
+          <p class="sign">Indeginus Stackworks Limited</p>
+        </div>
+        <!-- When the app is live, replace the span below with the App Store link, as in the hero. -->
         <div class="actions">
           <span class="store">Coming soon to the App Store</span>
-          <a href="https://github.com/crukundo/slowfilm">See the code on GitHub</a>
         </div>
       </div>
     </section>
@@ -311,12 +297,9 @@
 
   <footer>
     <div class="wrap">
-      <div>
-        <p>© 2026 Indeginus Stackworks Limited</p>
-        <p>This site uses no cookies and no tracking.</p>
-      </div>
+      <p>© 2026 Indeginus Stackworks Limited</p>
       <ul>
-        <li><a href="https://github.com/crukundo/slowfilm/blob/main/PRIVACY.md">Privacy policy</a></li>
+        <li><a href="https://github.com/crukundo/slowfilm/blob/main/PRIVACY.md">Privacy</a></li>
         <li><a href="https://github.com/crukundo/slowfilm/issues">Support</a></li>
         <li><a href="https://github.com/crukundo/slowfilm">GitHub</a></li>
       </ul>

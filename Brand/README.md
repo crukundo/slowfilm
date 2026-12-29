@@ -40,7 +40,7 @@ The over-sharp, over-processed phone photo, and the editing that follows it.
 
 ## The lines
 
-- tagline: Shoot slower. See the light. Keep the grain.
+- tagline: The film is the edit.
 - the idea in 1 line: Photos your phone can't take by itself.
 
 ## The look
@@ -50,3 +50,4 @@ The over-sharp, over-processed phone photo, and the editing that follows it.
 - the colours are amber `#F5A63A`, soft black `#131110` and paper white `#F4EFE6`
 - each film has a label in its own colour
 - the wordmark and readouts use IBM Plex Mono
+- headings and body text use IBM Plex Sans. The website uses it now. The app still uses the system font for body text.

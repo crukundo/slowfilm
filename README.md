@@ -1,6 +1,6 @@
 # Slow Film
 
-Shoot slower. See the light. Keep the grain.
+The film is the edit.
 
 Slow Film is a film camera for iPhone that develops RAW photos through film stock recipes. It is free and has no subscription.
 

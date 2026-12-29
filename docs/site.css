@@ -1,15 +1,22 @@
 /* Slow Film website. The colours and type match the app: see Brand/README.md. */
 
 @font-face {
+  font-family: "IBM Plex Sans";
+  src: url("fonts/IBMPlexSans.woff2") format("woff2");
+  font-weight: 100 700;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "IBM Plex Mono";
-  src: url("fonts/IBMPlexMono-Medium.ttf") format("truetype");
+  src: url("fonts/IBMPlexMono-Medium.woff2") format("woff2");
   font-weight: 500;
   font-display: swap;
 }
 
 @font-face {
   font-family: "IBM Plex Mono";
-  src: url("fonts/IBMPlexMono-Bold.ttf") format("truetype");
+  src: url("fonts/IBMPlexMono-Bold.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
 }
@@ -21,10 +28,16 @@
   --paper: #f4efe6;
   --panel: #1f1c19;
   --dim: #a9a197;
-  --hairline: rgb(244 239 230 / 0.18);
+  --hairline: rgb(244 239 230 / 0.16);
+  /* A picture's edge. Pure white, so it does not pick up the colour under it. */
+  --outline: rgb(255 255 255 / 0.1);
+  --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  --page: 68rem;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px rgb(0 0 0 / 0.45), 0 32px 80px rgb(0 0 0 / 0.35);
+  --page: 72rem;
   --gap: clamp(1.25rem, 4vw, 2.5rem);
+  --space: clamp(4rem, 10vw, 8rem);
 }
 
 *,
@@ -46,9 +59,10 @@ html {
 
 body {
   margin: 0;
-  background: var(--ink);
+  /* A little warm light in the top corner, behind the first photo. */
+  background: radial-gradient(64rem 44rem at 88% -6rem, rgb(245 166 58 / 0.11), transparent 62%) no-repeat var(--ink);
   color: var(--paper);
-  font: 1.0625rem/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font: 400 1.0625rem/1.6 var(--sans);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -60,6 +74,11 @@ ul,
 ol,
 figure {
   margin: 0;
+}
+
+p,
+li {
+  text-wrap: pretty;
 }
 
 ul,
@@ -97,7 +116,7 @@ a:hover {
 .skip:focus {
   left: 1rem;
   top: 1rem;
-  z-index: 1;
+  z-index: 2;
   padding: 0.5rem 0.75rem;
   background: var(--ink);
 }
@@ -108,29 +127,35 @@ a:hover {
 }
 
 section {
-  padding-block: clamp(3.5rem, 9vw, 6.5rem);
+  padding-block: var(--space);
   border-top: 1px solid var(--hairline);
 }
 
 /* Type */
 
-h1 {
-  font-size: clamp(2.3rem, 6.2vw, 4rem);
-  line-height: 1.05;
-  letter-spacing: -0.025em;
+h1,
+h2 {
+  font-weight: 600;
   text-wrap: balance;
 }
 
+h1 {
+  font-size: clamp(2.6rem, 6.4vw, 4.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
 h2 {
-  font-size: clamp(1.7rem, 3.8vw, 2.5rem);
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
+  font-size: clamp(1.85rem, 4vw, 3rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
 }
 
 h3 {
   font-size: 1.125rem;
+  font-weight: 600;
   line-height: 1.3;
+  letter-spacing: -0.005em;
 }
 
 .lead {
@@ -183,7 +208,7 @@ h3 {
 
 .top nav {
   display: flex;
-  gap: 1.5rem;
+  gap: 1.75rem;
   font-size: 0.9375rem;
 }
 
@@ -194,29 +219,34 @@ h3 {
 }
 
 .top nav a:hover {
-  text-decoration: underline;
+  color: var(--amber);
 }
 
 /* Hero */
 
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 31rem);
   align-items: center;
-  gap: clamp(2rem, 6vw, 5rem);
-  padding-block: clamp(2rem, 6vw, 4.5rem) clamp(3.5rem, 9vw, 6.5rem);
+  gap: clamp(2.5rem, 6vw, 5rem);
+  padding-block: clamp(2rem, 5vw, 4rem) calc(var(--space) + 2rem);
 }
 
 .hero .lead {
   margin-top: 1.5rem;
 }
 
+/* A line breaks between sentences, not inside one. */
+.hero .lead span {
+  white-space: nowrap;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1rem 1.5rem;
-  margin-top: 2rem;
+  gap: 1rem 1.75rem;
+  margin-top: 2.25rem;
 }
 
 /* The main action: a link to the App Store. */
@@ -226,42 +256,165 @@ h3 {
   min-height: 3rem;
   padding: 0 1.25rem;
   border-radius: 0.625rem;
-  border: 1.5px solid var(--amber);
   background: var(--amber);
   color: var(--ink);
   font-weight: 600;
   text-decoration: none;
+  transition: scale 0.15s var(--ease);
+}
+
+a.store:active {
+  scale: 0.96;
 }
 
 /* Until the app is on the App Store it is a notice, so it must not look like a button. */
 span.store {
+  gap: 0.625rem;
+  padding: 0;
   background: none;
   color: var(--amber);
+  font: 500 0.8125rem/1.4 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+span.store::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--amber);
 }
 
 .facts {
-  margin-top: 1.25rem;
+  margin-top: 1.5rem;
+  max-width: 30rem;
   font-size: 0.9375rem;
   color: var(--dim);
 }
 
+/* A screen from the app. */
 .shot {
   width: 100%;
   border-radius: 12% / 5.5%;
-  border: 1px solid var(--hairline);
+  outline: 1px solid var(--outline);
+  outline-offset: -1px;
+  box-shadow: var(--lift);
 }
 
-.hero .shot {
-  width: min(19rem, 70vw);
+/* The camera stands in front of the photo it took. */
+.art {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: end;
+}
+
+.art .shot {
+  grid-area: 1 / 1 / auto / span 5;
+  z-index: 1;
+  margin-bottom: -6%;
+}
+
+.print {
+  grid-area: 1 / 3 / auto / -1;
+}
+
+.print .edge {
+  margin-top: 0.75rem;
+  text-align: right;
+}
+
+/* A photo. Its pictures are stacked, and 1 shows at a time. */
+.frame {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 0.375rem;
+  background: var(--panel);
+}
+
+.frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline: 1px solid var(--outline);
+  outline-offset: -1px;
+  pointer-events: none;
+}
+
+.frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The first photo starts as its negative and develops, as a frame does in the app. */
+.print .negative {
+  filter: invert(1) sepia(0.45) saturate(1.5) hue-rotate(-14deg) brightness(0.92);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .print .negative {
+    animation: develop 1.2s ease-in-out 0.7s backwards;
+  }
+
+  /* The words arrive one after another. */
+  .hero .words > * {
+    animation: rise 0.7s var(--ease) backwards;
+  }
+
+  .hero .words > :nth-child(2) {
+    animation-delay: 0.08s;
+  }
+
+  .hero .words > :nth-child(3) {
+    animation-delay: 0.16s;
+  }
+
+  .hero .words > :nth-child(4) {
+    animation-delay: 0.24s;
+  }
+}
+
+@keyframes develop {
+  from {
+    opacity: 1;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
+/* Section headings */
+
+.intro {
+  max-width: 40rem;
+}
+
+.intro .edge {
+  margin-bottom: 1rem;
+}
+
+.intro .lead {
+  margin-top: 1.25rem;
 }
 
 /* Steps */
 
 .steps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 17.5rem));
+  justify-content: space-between;
   gap: var(--gap);
-  margin-top: 3rem;
+  margin-top: 3.5rem;
 }
 
 .steps li {
@@ -271,21 +424,7 @@ span.store {
 }
 
 .steps .shot {
-  margin-bottom: 1rem;
-}
-
-/* Films */
-
-.intro {
-  max-width: 38rem;
-}
-
-.intro .edge {
-  margin-bottom: 0.75rem;
-}
-
-.intro .lead {
-  margin-top: 1rem;
+  margin-bottom: 1.5rem;
 }
 
 /* A film's label, drawn as the app draws it: 88 by 48 units. */
@@ -376,26 +515,13 @@ span.store {
 
 .picker {
   display: grid;
-  grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
   align-items: start;
   gap: var(--gap) clamp(2rem, 6vw, 5rem);
-  margin-top: 3rem;
+  margin-top: 3.5rem;
 }
 
-.frame {
-  position: relative;
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-  border-radius: 0.375rem;
-  background: var(--panel);
-}
-
-.frame img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.stage .frame img {
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.35s ease-in-out, visibility 0s 0.35s;
@@ -455,14 +581,14 @@ span.store {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .frame img {
+  .stage .frame img {
     transition: none !important;
   }
 }
 
 /* A browser without :has() shows the first film only. */
 @supports not selector(:has(*)) {
-  .frame [data-film="lantern-400"] {
+  .stage .frame [data-film="lantern-400"] {
     opacity: 1;
     visibility: visible;
   }
@@ -472,13 +598,15 @@ span.store {
   }
 }
 
-.racks {
-  display: grid;
-  gap: 1.75rem;
+/* Each family of films is a row: its name, then its labels. */
+.rack {
+  padding-block: 0.875rem 0.625rem;
+  border-top: 1px solid var(--hairline);
 }
 
 .rack .edge {
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.375rem;
+  color: var(--dim);
 }
 
 .rack ul {
@@ -487,7 +615,8 @@ span.store {
   gap: 0.25rem;
 }
 
-/* The chosen film has a paper white ring, as in the app. */
+/* The chosen film has a paper white ring, as in the app.
+   The ring's corner is the label's 12px corner plus the 5px between them. */
 .pick {
   position: relative;
   display: block;
@@ -495,6 +624,7 @@ span.store {
   border: 2px solid transparent;
   border-radius: 17px;
   cursor: pointer;
+  transition: border-color 0.15s var(--ease);
 }
 
 .pick input {
@@ -502,6 +632,18 @@ span.store {
   inset: 0;
   opacity: 0;
   cursor: pointer;
+}
+
+.pick .label {
+  transition: scale 0.15s var(--ease);
+}
+
+.pick:active .label {
+  scale: 0.96;
+}
+
+.pick:hover {
+  border-color: var(--hairline);
 }
 
 .pick:has(:checked) {
@@ -522,51 +664,102 @@ span.store {
   box-shadow: inset 0 0 0 1px var(--hairline);
 }
 
-.aside {
-  max-width: 38rem;
-  margin-top: 2.5rem;
-  font-size: 0.9375rem;
+/* Details: the heading stays in view while the list scrolls past it. */
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 23rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 3rem clamp(2rem, 7vw, 6rem);
 }
 
-/* The maker's note sits on paper white, like a print on a table. */
+.split .intro {
+  position: sticky;
+  top: 2.5rem;
+}
+
+.details li {
+  display: grid;
+  grid-template-columns: minmax(0, 12.5rem) minmax(0, 1fr);
+  gap: 0.5rem 2rem;
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.details p {
+  color: var(--dim);
+}
+
+/* What the camera has, in 1 line. */
+.specs {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--hairline);
+  color: var(--dim);
+  line-height: 1.9;
+}
+
+/* The page ends on why the app is free, set large, on the same ground as the rest. */
 
 .note {
   border-top: 0;
-  background: var(--paper);
-  color: var(--ink);
+}
+
+/* The 14 films' colours in a row, in the order of the film strip. */
+.swatches {
+  display: flex;
+  gap: 3px;
+  height: 0.5rem;
+  margin-bottom: var(--space);
+}
+
+.swatches span {
+  flex: 1;
+  border-radius: 2px;
+  background: var(--c);
 }
 
 .note .edge {
-  margin-bottom: 0.75rem;
-  color: #6b5a3c;
+  margin-bottom: 1.25rem;
+}
+
+.note h2 {
+  max-width: 14ch;
+  font-size: clamp(2.6rem, 8.4vw, 6.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
 }
 
 .letter {
-  max-width: 34rem;
+  max-width: 33rem;
+  margin-top: clamp(2rem, 5vw, 3rem);
 }
 
-.letter p:not(.edge) {
+.letter p {
+  font-size: clamp(1.125rem, 2vw, 1.3125rem);
+  line-height: 1.5;
+}
+
+.letter p + p {
   margin-top: 1.25rem;
-  font-size: clamp(1.125rem, 2vw, 1.25rem);
-  line-height: 1.55;
 }
 
 .letter .sign {
-  margin-top: 2rem;
+  margin-top: 2.5rem;
   font: 500 0.8125rem/1.4 var(--mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  color: var(--dim);
 }
 
-.note + section {
-  border-top: 0;
+.note .actions {
+  margin-top: clamp(3rem, 7vw, 5rem);
 }
 
 /* Recipe */
 
 .recipe {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
   align-items: center;
   gap: var(--gap) clamp(2rem, 6vw, 5rem);
 }
@@ -576,7 +769,7 @@ span.store {
 }
 
 .numbers {
-  padding: 1.5rem;
+  padding: 1.5rem 1.5rem 1rem;
   border-radius: 0.875rem;
   background: var(--panel);
 }
@@ -584,13 +777,14 @@ span.store {
 .numbers dl {
   margin: 1rem 0 0;
   font: 500 0.9375rem/1.4 var(--mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .numbers dl div {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  padding-block: 0.5rem;
+  padding-block: 0.625rem;
   border-top: 1px solid var(--hairline);
 }
 
@@ -602,58 +796,9 @@ span.store {
   margin: 0;
 }
 
-/* Details */
-
-.details {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2.5rem var(--gap);
-  margin-top: 3rem;
-}
-
-.details p {
-  margin-top: 0.5rem;
-  color: var(--dim);
-}
-
-.control {
-  margin-top: 3.5rem;
-  padding: 1.5rem;
-  border-radius: 0.875rem;
-  background: var(--panel);
-}
-
-.control ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 0.5rem var(--gap);
-  margin-top: 1rem;
-  color: var(--dim);
-}
-
-.control li::before {
-  content: "+ ";
-  font-family: var(--mono);
-  color: var(--amber);
-}
-
-/* Footer */
-
-.close {
-  text-align: center;
-}
-
-.close .edge {
-  margin-bottom: 0.75rem;
-}
-
-.close .actions {
-  justify-content: center;
-}
-
 footer {
   border-top: 1px solid var(--hairline);
-  padding-block: 2.5rem 3.5rem;
+  padding-block: 1.5rem 2.5rem;
   font-size: 0.9375rem;
   color: var(--dim);
 }
@@ -661,8 +806,9 @@ footer {
 footer .wrap {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 1.5rem 3rem;
+  gap: 0.25rem 3rem;
 }
 
 footer ul {
@@ -671,24 +817,46 @@ footer ul {
   gap: 0.25rem 1.5rem;
 }
 
-footer li a {
+footer a {
   display: inline-block;
   padding-block: 0.5rem;
+  color: inherit;
+  text-decoration: none;
 }
 
-footer p + p {
-  margin-top: 0.5rem;
+footer a:hover {
+  color: var(--paper);
+}
+
+/* Wide screens: the 3 screens step down the page, like frames on a strip. */
+
+@media (min-width: 52.01rem) {
+  .steps li:nth-child(2) {
+    margin-top: 3rem;
+  }
+
+  .steps li:nth-child(3) {
+    margin-top: 6rem;
+  }
 }
 
 /* Narrow screens */
 
 @media (max-width: 52rem) {
-  .hero {
+  .hero,
+  .picker,
+  .recipe,
+  .split {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .hero .shot {
+  .art {
+    width: min(100%, 26rem);
     margin-inline: auto;
+  }
+
+  .split .intro {
+    position: static;
   }
 
   /* The 3 screens sit in a row you can swipe, so the page stays short. */
@@ -696,25 +864,20 @@ footer p + p {
     grid-template-columns: none;
     grid-auto-flow: column;
     grid-auto-columns: min(72%, 17rem);
+    justify-content: start;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     margin-inline: calc(-1 * var(--gap));
-    padding-inline: var(--gap);
+    padding: 0 var(--gap) 3.5rem;
     scroll-padding-inline: var(--gap);
-    padding-bottom: 1rem;
   }
 
   .steps li {
     scroll-snap-align: start;
   }
 
-  .picker,
-  .recipe {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .stage {
-    width: min(100%, 20rem);
+    width: min(100%, 24rem);
   }
 
   /* The labels sit in a row you can swipe, like the film strip in the app. */
@@ -728,15 +891,16 @@ footer p + p {
 
   .rack {
     flex: none;
+    padding: 0;
+    border: 0;
   }
 
   .rack ul {
     flex-wrap: nowrap;
   }
 
-  .details {
+  .details li {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2rem;
   }
 }
 
