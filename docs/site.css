@@ -25,8 +25,6 @@
   --outline: rgb(255 255 255 / 0.1);
   /* A soft line on the amber film: the rim of a colour chip, and the ring of a frame under the pointer. */
   --rim: rgb(19 17 16 / 0.38);
-  /* How much of a frame shows while no film is in use. */
-  --faded: 0.36;
 
   --mono: "IBM Plex Mono", ui-monospace, monospace;
   --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -58,10 +56,11 @@
   --film: 12.5rem;
   --hole: 1.125rem;
   --pitch: 2.875rem;
-  /* The head of the strip, where the name sits, is this wide and twice as tall. */
-  --flag: 9.375rem;
+  /* The head of the strip, where the name sits, drawn as in the icon. There the strip is 240 wide, the head is
+     as wide again, and the curve between them is 224 long. Here 168 of straight edge comes before the curve. */
+  --head: calc(var(--film) * 392 / 240);
   /* This far down, the head's curve has left the column of text. */
-  --drop: 16rem;
+  --drop: 18rem;
   /* The claim and the button are about this tall together. It puts them in the middle of the first screen. */
   --claim: 16.5rem;
   /* A row of perforations: one tile, repeated along the strip. */
@@ -87,6 +86,12 @@ h1,
 h2,
 p {
   margin: 0;
+}
+
+/* On a phone the strip covers the top of the screen. A link to a chapter stops under it,
+   and so does anything the keyboard moves to. */
+html {
+  scroll-padding-top: var(--strip);
 }
 
 body {
@@ -299,9 +304,10 @@ header .beta {
   letter-spacing: -0.02em;
 }
 
-/* The note takes a line of its own, so a long one does not move the page. */
+/* The note takes a line of its own, so a long one does not move the page. A comparison empties it and keeps the line. */
 #note {
   flex-basis: 100%;
+  min-height: 1lh;
   color: var(--dim);
   font-size: var(--small);
 }
@@ -322,7 +328,8 @@ header .beta {
   transition: background-color var(--shift), color var(--shift), scale var(--press) var(--ease);
 }
 
-.compare[aria-pressed="true"] {
+/* During a comparison the button is filled, and names the film it brings back. */
+.compare.on {
   background: var(--paper);
   color: var(--ink);
 }
@@ -365,13 +372,6 @@ header .beta {
   display: flex;
   flex-direction: column;
   gap: 0.4375rem;
-  transition: opacity var(--shift);
-}
-
-/* With no film, the frames step back, except the one under the pointer or the keyboard,
-   and the one whose film comes back when the button is pressed again. */
-.reel:has(.compare[aria-pressed="true"]) .frame:not(:hover, :has(:focus-visible), .held) {
-  opacity: var(--faded);
 }
 
 .frame input {
@@ -396,10 +396,6 @@ header .beta {
 
 .frame:has(:checked) img {
   outline-color: var(--ink);
-}
-
-.held img {
-  outline-color: var(--rim);
 }
 
 /* Amber does not show on the film, so the keyboard's ring is a heavier ink line. */
@@ -476,11 +472,9 @@ header .beta {
   padding-block: var(--room);
 }
 
-/* A link to a chapter stops with the chapter under the strip. */
 .chapter {
   display: grid;
   gap: 2rem;
-  scroll-margin-top: var(--strip);
 }
 
 .count {
@@ -531,6 +525,60 @@ header .beta {
 
 .screens .screen {
   flex: 1;
+}
+
+/* A finished roll opens as negatives and develops as a wave from the top left, as in the app.
+   The script lays a negative over each frame of the roll's picture. The numbers are places in that picture,
+   in its own pixels: it is 720 by 1564, a frame is 166 by 221, and the first is 19 across and 334 down. */
+.negatives {
+  position: absolute;
+  left: calc(19 / 720 * 100%);
+  top: calc(334 / 1564 * 100%);
+  width: calc(682 / 720 * 100%);
+  height: calc(761 / 1564 * 100%);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: calc(49 / 761 * 100%) calc(6 / 682 * 100%);
+}
+
+.negatives i {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.negatives i::before,
+.negatives i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* The frame's own part of the picture, inverted. */
+.negatives i::before {
+  background: url("img/roll.webp") calc((19 + 172 * var(--column)) / 554 * 100%) calc((334 + 270 * var(--row)) / 1343 * 100%) / calc(720 / 166 * 100%) calc(1564 / 221 * 100%);
+  filter: invert(1) contrast(0.8);
+}
+
+/* Colour film has an orange base. Black and white film has a faint blue one. */
+.negatives i::after {
+  background: rgb(255 153 92);
+  mix-blend-mode: multiply;
+}
+
+.negatives .mono::after {
+  background: rgb(242 245 255);
+}
+
+/* The wave is the app's, a little quicker, so it is over before the roll scrolls on. */
+.developing i {
+  animation: develop 0.5s ease-in-out calc(0.2s + (var(--column) + var(--row)) * 0.07s) forwards;
+}
+
+@keyframes develop {
+  to {
+    opacity: 0;
+  }
 }
 
 .closing {
@@ -602,7 +650,7 @@ nav a {
     text-decoration: underline;
   }
 
-  .compare:not([aria-pressed="true"]):hover {
+  .compare:not(.on):hover {
     background: var(--raised);
   }
 
@@ -634,6 +682,10 @@ nav a {
 
 /* A computer: the film strip stands down the left edge, as long as the story beside it. */
 @media (min-width: 62rem) {
+  html {
+    scroll-padding-top: 0;
+  }
+
   header {
     display: block;
     position: absolute;
@@ -641,8 +693,8 @@ nav a {
     left: calc(var(--film) - 1px);
     top: 0;
     z-index: 1;
-    width: calc(var(--flag) + 1px);
-    height: calc(2 * var(--flag));
+    width: calc(var(--film) + 1px);
+    height: var(--head);
     padding: 0;
     /* The head's box reaches over the claim, so only the name takes the pointer. */
     pointer-events: none;
@@ -661,7 +713,7 @@ nav a {
   header::after {
     content: "";
     position: absolute;
-    right: 0.8125rem;
+    right: 0.9375rem;
     top: 0.5rem;
     width: var(--hole);
     height: calc(3 * var(--pitch));
@@ -799,7 +851,6 @@ nav a {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--gap);
-    scroll-margin-top: 0;
   }
 
   #pick {
@@ -886,7 +937,7 @@ nav a {
     outline-color: Highlight;
   }
 
-  .compare[aria-pressed="true"] {
+  .compare.on {
     border-color: Highlight;
   }
 }

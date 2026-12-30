@@ -1,6 +1,6 @@
 # Slow Film
 
-> Slow Film is a free film camera app for iPhone. You pick 1 of 14 original films and take a photo. The app develops it with that film's colour, contrast and grain, and saves it to Photos. It needs no editing. It has no subscription, no adverts, no account and no tracking.
+> Slow Film is a free film camera app for iPhone. You pick 1 of 14 original films and take a photo. The app develops it with that film's colour, contrast and grain, and saves it to Photos. It needs no editing. It has no subscriptions, ads, accounts or tracking.
 
 ## Facts
 
@@ -28,13 +28,13 @@ The films are original recipes. They do not copy any maker's film.
 - Fern 400: cool whites and green shadows
 - Attic 200: faded blacks and a warm pink cast
 - Carmine 64: deep blacks and bold colour
-- Prism 50: clear blues and saturated greens
+- Prism 50: bright blues and rich greens
 - Glacier 100: cool, clean colour and fine grain
 - Crossfire 100: yellow highlights and inky blue shadows
 - Matinee 50D: soft daylight colours and fine grain
 - Sodium 800T: blue shadows and a red glow around lights
 - Newsprint 400: black and white, with strong contrast and coarse grain
-- Pewter 400: black and white, with soft greys and open shadows
+- Pewter 400: black and white, with soft greys and detail in the shadows
 - Porcelain 100: black and white, with fine grain and smooth greys
 - Soot 3200: black and white, with heavy grain and a silver glow
 

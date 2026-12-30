@@ -10,13 +10,11 @@ const movement = matchMedia("(prefers-reduced-motion: no-preference)");
 const fade = {duration: 240, easing: "ease-out"};
 const noFilm = "no-film";
 
-// The film in use. With no film no frame is checked, so this is also the film to go back to.
-// It starts as the film the page is written with, whatever choice a browser restores on reload.
+// The film in use, and whether the 2 photos show no film. The page is written with the first and without the second.
 let chosen = roll.querySelector("[checked]");
-chosen.checked = true;
 let plain = false;
 let latest = 0;
-// The film and the button's state that the pictures last changed to.
+// The film and the comparison that the pictures last changed to.
 let shown = {film: chosen, plain};
 
 // The film a picture should show. A photo has a version with no film. A screen of the app does not.
@@ -92,35 +90,44 @@ async function showFilm() {
   for (const change of changes) visible.includes(change) ? replace(change) : setFilm(...change);
   shown = {film: chosen, plain};
   for (const stock of stocks) stock.textContent = plain ? "No film" : chosen.getAttribute("aria-label");
-  note.textContent = plain ? "The same 2 photos with no film." : chosen.dataset.note;
+  note.textContent = plain ? "" : chosen.dataset.note;
 }
 
 // A picture did not load. Go back to the film the pictures still show, so the choice matches them
 // and choosing the same film again is a new try.
 function undo() {
   const missing = plain ? "The photos with no film" : chosen.getAttribute("aria-label");
-  chosen.checked = false;
-  chosen = shown.film;
-  setPlain(shown.plain);
+  setState(shown.film, shown.plain);
   note.textContent = `${missing} did not load. Try again.`;
 }
 
-// With no film, no frame is chosen. The style sheet mutes the frames while a button is pressed,
-// except the frame of the film to go back to.
-function setPlain(on) {
-  plain = on;
-  for (const compare of compares) compare.setAttribute("aria-pressed", String(on));
-  chosen.checked = !on;
-  roll.querySelector(".held")?.classList.remove("held");
-  chosen.parentElement.classList.toggle("held", on);
+// Set the film and the comparison. The film stays chosen on the strip during a comparison, as the app's screens
+// still show it, and each button names the film it brings back. The browser keeps the state with the page's
+// place in its history, so Back and reload return to it.
+function setState(film, bare) {
+  chosen = film;
+  chosen.checked = true;
+  plain = bare;
+  const name = chosen.getAttribute("aria-label");
+  for (const compare of compares) {
+    compare.classList.toggle("on", plain);
+    compare.lastElementChild.textContent = plain ? `Show ${name}` : "Compare";
+    compare.setAttribute("aria-label", plain ? `Show ${name}` : "Compare with no film");
+  }
+  history.replaceState({film: chosen.value, plain}, "");
 }
 
 roll.addEventListener("change", event => {
-  chosen = event.target;
-  setPlain(false);
+  setState(event.target, false);
   // On a phone the frames scroll sideways, so bring the chosen one to the middle.
   const frame = chosen.parentElement;
   roll.scrollTo({left: frame.offsetLeft - (roll.clientWidth - frame.offsetWidth) / 2});
+  showFilm();
+});
+// Choosing the film already in use ends a comparison. It changes no frame, so only the click tells of it.
+roll.addEventListener("click", event => {
+  if (!plain || event.target !== chosen) return;
+  setState(chosen, false);
   showFilm();
 });
 
@@ -135,8 +142,53 @@ function warm(event) {
 roll.addEventListener("pointerover", warm);
 for (const compare of compares) {
   compare.addEventListener("click", () => {
-    setPlain(!plain);
+    setState(chosen, !plain);
     showFilm();
   });
   compare.addEventListener("pointerenter", warm);
+}
+
+// A finished roll opens as negatives and develops as a wave, as in the app. With reduced motion,
+// or with no script, the roll is simply developed.
+const sheet = find(".sheet");
+if (movement.matches) {
+  const negatives = document.createElement("div");
+  negatives.className = "negatives";
+  const mono = sheet.dataset.mono.split(" ");
+  for (let place = 0; place < 12; place++) {
+    const negative = document.createElement("i");
+    negative.style.setProperty("--column", place % 4);
+    negative.style.setProperty("--row", Math.floor(place / 4));
+    negative.classList.toggle("mono", mono.includes(String(place + 1)));
+    negatives.append(negative);
+  }
+  // Develop as the roll's middle row rises clear of the bottom fifth of the screen. By then the roll has been
+  // seen as negatives on its way up, and it sits where the eye is. A short screen cannot hold the whole roll,
+  // so 1 small frame is watched and not the roll.
+  const develop = new IntersectionObserver(([entry]) => {
+    if (entry.intersectionRatio === 1) negatives.classList.add("developing");
+  }, {rootMargin: "-15% 0px -20% 0px", threshold: 1});
+  // Lay the negatives as the roll comes near, once its picture has loaded, so they fetch nothing early.
+  // When the roll is far away again, make it negatives once more, so the next visit to it develops too.
+  const lay = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return negatives.classList.remove("developing");
+    if (negatives.isConnected) return;
+    const picture = sheet.firstElementChild;
+    const place = () => {
+      sheet.append(negatives);
+      develop.observe(negatives.children[4]);
+    };
+    picture.complete ? place() : picture.addEventListener("load", place, {once: true});
+  }, {rootMargin: "50% 0px"});
+  lay.observe(sheet);
+}
+
+// Come back to the film this visit last chose, or start with the film the page is written with.
+const kept = history.state;
+const keptFilm = Array.from(roll.querySelectorAll("input")).find(film => film.value === kept?.film);
+if (keptFilm) {
+  setState(keptFilm, kept.plain === true);
+  showFilm();
+} else {
+  chosen.checked = true;
 }

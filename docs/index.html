@@ -53,7 +53,7 @@
          Add this to the head, so Safari offers the app: <meta name="apple-itunes-app" content="app-id=6853645132">
          Change the "Get it" line of llms.txt to match. -->
     <header>
-      <svg class="flag" viewBox="0 0 150 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H150V140C150 207 0 233 0 300Z"/></svg>
+      <svg class="flag" viewBox="0 0 240 392" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H240V168C240 268 0 292 0 392Z"/></svg>
       <a class="mark" href="./">
         <img src="icon.svg" width="30" height="30" alt="">
         <span>Slow</span> <span>Film</span>
@@ -74,7 +74,7 @@
           </div>
           <div class="caption">
             <p class="stock">Marigold 200</p>
-            <button type="button" class="compare script" aria-pressed="false" aria-label="Compare with no film">
+            <button type="button" class="compare script" aria-label="Compare with no film">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" stroke="none" fill="currentColor"/></svg>
               <span>Compare</span>
             </button>
@@ -109,7 +109,7 @@
             <span class="edge" aria-hidden="true"><b>05</b><i style="--ground: #b8243c"></i>Carmine 64</span>
           </label>
           <label class="frame">
-            <input name="film" type="radio" value="prism-50" data-note="Clear blues and saturated greens." aria-label="Prism 50">
+            <input name="film" type="radio" value="prism-50" data-note="Bright blues and rich greens." aria-label="Prism 50">
             <img src="img/strip/prism-50.webp" width="276" height="368" loading="lazy" alt="">
             <span class="edge" aria-hidden="true"><b>06</b><i style="--ground: #6c4cd9"></i>Prism 50</span>
           </label>
@@ -139,7 +139,7 @@
             <span class="edge" aria-hidden="true"><b>11</b><i style="--ground: #d8d4ca"></i>Newsprint 400</span>
           </label>
           <label class="frame">
-            <input name="film" type="radio" value="pewter-400" data-note="Soft greys with open shadows." aria-label="Pewter 400">
+            <input name="film" type="radio" value="pewter-400" data-note="Soft greys with detail in the shadows." aria-label="Pewter 400">
             <img src="img/strip/pewter-400.webp" width="276" height="368" loading="lazy" alt="">
             <span class="edge" aria-hidden="true"><b>12</b><i style="--ground: #5c6369"></i>Pewter 400</span>
           </label>
@@ -157,13 +157,13 @@
 
         <div class="act">
           <a class="beta" href="https://testflight.apple.com/join/GRAm83mQ">Try on TestFlight</a>
-          <p><span>A free film camera for iPhone.</span> <span>No subscription, no adverts, no account, no tracking.</span></p>
+          <p><span>A free film camera for iPhone.</span> <span>No subscriptions, ads, accounts or tracking.</span></p>
         </div>
 
         <section class="chapter" id="pick" aria-labelledby="pick-title">
           <div class="lead">
             <h2 id="pick-title"><span class="count" aria-hidden="true">01</span>Pick a film.</h2>
-            <p>14 original films. Each one changes the colour, the contrast and the grain.</p>
+            <p>14 original films, each with its own colour, contrast and grain.</p>
           </div>
           <div class="stage">
             <div class="print window">
@@ -171,7 +171,7 @@
             </div>
             <div class="caption">
               <p class="stock" aria-hidden="true">Marigold 200</p>
-              <button type="button" class="compare script" aria-pressed="false" aria-label="Compare with no film">
+              <button type="button" class="compare script" aria-label="Compare with no film">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" stroke="none" fill="currentColor"/></svg>
                 <span>Compare</span>
               </button>
@@ -182,7 +182,7 @@
         <section class="chapter turned" id="shoot" aria-labelledby="shoot-title">
           <div class="lead">
             <h2 id="shoot-title"><span class="count" aria-hidden="true">02</span>Take the photo.</h2>
-            <p>The viewfinder shows the film before you shoot. Take the photo and it goes straight to Photos.</p>
+            <p>See the film through the viewfinder. Press the shutter and the photo goes straight to Photos. No editing needed.</p>
           </div>
           <div class="screen camera">
             <img data-film="marigold-200" src="img/phone/marigold-200.webp" width="660" height="1434" loading="lazy" alt="The Slow Film camera with the light meter, the focal lengths and the film labels.">
@@ -192,12 +192,13 @@
         <section class="chapter" id="develop" aria-labelledby="develop-title">
           <div class="lead">
             <h2 id="develop-title"><span class="count" aria-hidden="true">03</span>Watch it develop.</h2>
-            <p>A roll has 12 frames. Open a finished roll and all 12 develop together.</p>
-            <p>Develop the same negative in a different film.</p>
-            <p class="small">Negatives stay in the app and are not backed up, so deleting the app removes them. Saved photos stay in Photos.</p>
+            <p>Every 12 photos make a roll. Open a finished roll and watch all 12 photos appear.</p>
+            <p>Try another film on the same photo.</p>
+            <p class="small">Originals stay in the app and aren't backed up. Deleting the app removes them. Anything saved to Photos stays there.</p>
           </div>
           <div class="screens">
-            <div class="screen">
+            <!-- Frames 5 and 10 of this roll are black and white. Their negatives have no orange base. -->
+            <div class="screen sheet" data-mono="5 10">
               <img src="img/roll.webp" width="720" height="1564" loading="lazy" alt="A finished roll of 12 lake photos, each in a different film.">
             </div>
             <div class="screen">
