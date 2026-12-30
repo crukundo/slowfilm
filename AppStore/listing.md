@@ -79,7 +79,7 @@ The first version of Slow Film.
 ## URLs
 
 - support URL: https://github.com/crukundo/slowfilm/issues
-- marketing URL: https://crukundo.github.io/slowfilm/
+- marketing URL: https://slowfilmcamera.pages.dev/
 - privacy policy URL: https://github.com/crukundo/slowfilm/blob/main/PRIVACY.md
 
 ## Settings
@@ -95,13 +95,54 @@ The first version of Slow Film.
 
 Answer "No, we do not collect data from this app". The page then shows "Data Not Collected".
 
-## Notes for App Review
+## Notes for App Review (4,000 characters)
 
-No sign-in is needed.
+On 30 December 2026 App Review asked for more information under guideline 2.1. These notes answer each point Apple listed. The screen recording goes in the attachment field beside the notes.
 
-The app includes a Lock Screen camera, built with Apple's LockedCameraCapture framework. To try it, add the Slow Film control to the Lock Screen, lock the phone and press the control. Photos taken there are developed when the phone is unlocked and the app opens.
+No sign-in is needed. Slow Film has no accounts, no adverts, no paid content and no In-App Purchase.
+
+PURPOSE AND AUDIENCE
+
+Slow Film is a film camera for iPhone. You pick 1 of 14 films and take a photo. The app develops it with that film's colour, contrast and grain, then saves it to the Photos library.
+
+The problem it solves: iPhone photos come out sharp, bright and alike, and a film look usually takes editing or a subscription. Slow Film gives that look when you press the shutter, with no editing.
+
+It is for anyone who likes the look of film photos, from casual phone photographers to people who shoot real film.
+
+HOW TO USE THE APP
+
+No login details or sample files are needed.
+
+1. Open the app and allow the camera.
+2. Swipe the row of film labels under the viewfinder and tap a film. The viewfinder shows that film.
+3. Press the shutter button or a volume button. Allow adding to Photos when asked. The photo develops and saves to Photos.
+4. Tap the square button at the bottom left to open the contact sheets. Photos gather in rolls of 12. Each roll has a button to share it and a button to save it as 1 picture.
+5. Tap a frame. Under "Develop again", tap another film, then tap "Save to Photos".
+6. At the top of the frame screen, the share button opens the iOS share sheet and the delete button removes the frame's negative.
+
+Other controls on the camera screen: flash and options on the viewfinder, exposure compensation at the top right, lens buttons by focal length, and the selfie camera at the bottom right.
+
+The app includes a Lock Screen camera, built with Apple's LockedCameraCapture framework. To try it, add the Slow Film control to the Lock Screen, lock the phone and press the control. Photos taken there develop when the phone is unlocked and the app opens. The same control works in Control Centre and on the Action button.
 
 The app captures RAW photos, so it needs a real iPhone. In the simulator it shows a sample scene.
+
+EXTERNAL SERVICES
+
+None. The app does not connect to the internet. It has no analytics, no third-party SDKs and no AI services. It uses only Apple frameworks on the device: AVFoundation, Core Image, Metal, Photos, WidgetKit, App Intents and LockedCameraCapture.
+
+The app has no feed, comments or profiles. A photo leaves the app only when the user saves it to Photos or sends it through the iOS share sheet.
+
+REGIONS
+
+The app works the same in every country and region. It is in English only.
+
+REGULATED INDUSTRY AND THIRD-PARTY MATERIAL
+
+The app is not in a regulated industry. The 14 films are our own recipes with our own names. The font, IBM Plex Mono, comes under the SIL Open Font License 1.1. The sample scene shown in the simulator is a public-domain (CC0) photo. The app's code is public under the MIT licence at https://github.com/crukundo/slowfilm.
+
+IN-APP PURCHASE
+
+None. The app is free and nothing in it can be bought.
 
 ## Screenshots
 
