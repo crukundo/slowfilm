@@ -30,6 +30,8 @@
 
   --mono: "IBM Plex Mono", ui-monospace, monospace;
   --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  /* The name of a film on the strip. */
+  --label: 0.6875rem;
   --small: 0.875rem;
   --control: 0.9375rem;
   --lead: 1.1875rem;
@@ -46,6 +48,11 @@
   --press: 0.15s;
   --shift: 0.2s;
   --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* A frame of the strip on a phone, which shows 3 frames and the edge of a 4th. */
+  --frame: clamp(6rem, 27vw, 7rem);
+  /* The strip on a phone is this tall: a frame's picture, and 3.75rem of label, perforations and spacing. */
+  --strip: calc(var(--frame) * 3 / 4 + 3.75rem);
 
   /* The film strip, in the proportions of the app's icon. */
   --film: 12.5rem;
@@ -219,6 +226,13 @@ header .beta {
   color: var(--dim);
 }
 
+/* A phone has no pointer to show that these are links, so they are underlined. The padding makes them easier to tap. */
+.steps a {
+  padding-block: 0.625rem;
+  text-decoration: underline 1px;
+  white-space: nowrap;
+}
+
 .reel > .stage {
   margin-top: 1.125rem;
 }
@@ -258,7 +272,7 @@ header .beta {
 
 /* A phone crops the lake to its horizon, and a short one crops it further, so the film strip shows on the first screen. */
 .lake {
-  height: min(100cqw * 5 / 6, 44svh);
+  height: min(100cqw * 5 / 6, 41svh);
 }
 
 .lake img,
@@ -313,12 +327,14 @@ header .beta {
   color: var(--ink);
 }
 
-/* The film strip. Each frame is the lake in 1 film. On a phone it lies on its side and scrolls. */
+/* The film strip. Each frame is the lake in 1 film. On a phone it lies on its side and scrolls,
+   and it stays at the top of the screen through the chapters, so a film can be chosen beside any picture. */
 
 .roll {
   --films: 14;
-  --frame: 7rem;
-  position: relative;
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: grid;
   grid-template-columns: repeat(var(--films), var(--frame));
   gap: 0.5625rem 0.75rem;
@@ -352,8 +368,9 @@ header .beta {
   transition: opacity var(--shift);
 }
 
-/* With no film, the frames step back, except the one under the pointer or the keyboard. */
-.reel:has(.compare[aria-pressed="true"]) .frame:not(:hover, :has(:focus-visible)) {
+/* With no film, the frames step back, except the one under the pointer or the keyboard,
+   and the one whose film comes back when the button is pressed again. */
+.reel:has(.compare[aria-pressed="true"]) .frame:not(:hover, :has(:focus-visible), .held) {
   opacity: var(--faded);
 }
 
@@ -381,6 +398,10 @@ header .beta {
   outline-color: var(--ink);
 }
 
+.held img {
+  outline-color: var(--rim);
+}
+
 /* Amber does not show on the film, so the keyboard's ring is a heavier ink line. */
 .frame:has(:focus-visible) img {
   outline-color: var(--ink);
@@ -391,8 +412,8 @@ header .beta {
   display: flex;
   align-items: center;
   gap: 0.4375rem;
-  font: 500 0.625rem/1 var(--mono);
-  letter-spacing: 0.06em;
+  font: 500 var(--label) / 1 var(--mono);
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -420,6 +441,12 @@ header .beta {
   font-size: var(--small);
   line-height: 1.4;
   text-align: center;
+  text-wrap: balance;
+}
+
+/* Each sentence starts a line. When the second one wraps, its 2 lines come out even. */
+.act span {
+  display: block;
 }
 
 .reel > .act {
@@ -449,9 +476,11 @@ header .beta {
   padding-block: var(--room);
 }
 
+/* A link to a chapter stops with the chapter under the strip. */
 .chapter {
   display: grid;
   gap: 2rem;
+  scroll-margin-top: var(--strip);
 }
 
 .count {
@@ -486,8 +515,10 @@ header .beta {
   box-shadow: 0 0 0 var(--bezel) var(--well), 0 0 0 calc(var(--bezel) + 1px) var(--outline);
 }
 
+/* On a phone the whole camera fits under the strip, so a change of film shows in all of it.
+   On a short phone it stays large enough to read, and scrolls. */
 .camera {
-  width: min(17.5rem, 72%);
+  width: min(17.5rem, 72%, max(12.5rem, (100svh - var(--strip) - 2 * var(--gap)) / var(--screen)));
   margin-inline: auto;
 }
 
@@ -716,9 +747,16 @@ nav a {
     margin-top: 0.875rem;
   }
 
+  /* The lake sets the width of its column. The words under it do not. */
+  .reel > .stage .caption {
+    contain: inline-size;
+  }
+
   /* The strip takes its length from the story beside it: its frames spread out on a long page and shrink on a short one. */
   .roll {
     grid-area: roll;
+    position: relative;
+    z-index: auto;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -750,7 +788,6 @@ nav a {
   }
 
   .edge {
-    font-size: 0.65625rem;
     letter-spacing: 0.08em;
   }
 
@@ -762,6 +799,7 @@ nav a {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--gap);
+    scroll-margin-top: 0;
   }
 
   #pick {
@@ -807,6 +845,17 @@ nav a {
 
   .screens .screen + .screen {
     margin-top: 4.5rem;
+  }
+}
+
+/* A phone on its side is too short to give the strip a place at the top, so the strip scrolls away. */
+@media (max-height: 26rem) {
+  :root {
+    --strip: 0px;
+  }
+
+  .roll {
+    position: relative;
   }
 }
 

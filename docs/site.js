@@ -2,7 +2,7 @@
 
 const find = selector => document.querySelector(selector);
 const roll = find(".roll");
-const compare = find(".compare");
+const compares = document.querySelectorAll(".compare");
 const pictures = Array.from(document.querySelectorAll("img[data-film]"));
 const stocks = document.querySelectorAll(".stock");
 const note = find("#note");
@@ -16,6 +16,8 @@ let chosen = roll.querySelector("[checked]");
 chosen.checked = true;
 let plain = false;
 let latest = 0;
+// The film and the button's state that the pictures last changed to.
+let shown = {film: chosen, plain};
 
 // The film a picture should show. A photo has a version with no film. A screen of the app does not.
 const due = (picture, film = chosen.value, bare = plain) => bare && picture.closest(".print") ? noFilm : film;
@@ -77,47 +79,64 @@ function replace([picture, id]) {
 async function showFilm() {
   const request = ++latest;
   const changes = plan(chosen.value, plain);
-  const shown = changes.filter(onScreen);
+  const visible = changes.filter(onScreen);
   try {
-    await Promise.all(shown.map(ready));
+    await Promise.all(visible.map(ready));
   } catch {
-    if (request === latest) for (const stock of stocks) stock.textContent = "Preview unavailable";
+    if (request === latest) undo();
     return;
   }
   // A newer choice was made while these pictures loaded.
   if (request !== latest) return;
   // A picture off the screen has nothing to fade from.
-  for (const change of changes) shown.includes(change) ? replace(change) : setFilm(...change);
+  for (const change of changes) visible.includes(change) ? replace(change) : setFilm(...change);
+  shown = {film: chosen, plain};
   for (const stock of stocks) stock.textContent = plain ? "No film" : chosen.getAttribute("aria-label");
   note.textContent = plain ? "The same 2 photos with no film." : chosen.dataset.note;
 }
 
-// With no film, no frame is chosen. The style sheet mutes the frames while the button is pressed.
+// A picture did not load. Go back to the film the pictures still show, so the choice matches them
+// and choosing the same film again is a new try.
+function undo() {
+  const missing = plain ? "The photos with no film" : chosen.getAttribute("aria-label");
+  chosen.checked = false;
+  chosen = shown.film;
+  setPlain(shown.plain);
+  note.textContent = `${missing} did not load. Try again.`;
+}
+
+// With no film, no frame is chosen. The style sheet mutes the frames while a button is pressed,
+// except the frame of the film to go back to.
 function setPlain(on) {
   plain = on;
-  compare.setAttribute("aria-pressed", String(on));
+  for (const compare of compares) compare.setAttribute("aria-pressed", String(on));
   chosen.checked = !on;
+  roll.querySelector(".held")?.classList.remove("held");
+  chosen.parentElement.classList.toggle("held", on);
 }
 
 roll.addEventListener("change", event => {
   chosen = event.target;
   setPlain(false);
   // On a phone the frames scroll sideways, so bring the chosen one to the middle.
-  chosen.parentElement.scrollIntoView({inline: "center", block: "nearest"});
-  showFilm();
-});
-compare.addEventListener("click", () => {
-  setPlain(!plain);
+  const frame = chosen.parentElement;
+  roll.scrollTo({left: frame.offsetLeft - (roll.clientWidth - frame.offsetWidth) / 2});
   showFilm();
 });
 
-// Start loading what a click would show as a mouse reaches a frame or the button, so it is ready by the click.
+// Start loading what a click would show as a mouse reaches a frame or a button, so it is ready by the click.
 // A finger on a frame may only be scrolling the strip, so a touch loads nothing.
 function warm(event) {
-  const toggle = event.currentTarget === compare;
+  const toggle = event.currentTarget !== roll;
   const film = toggle ? chosen.value : event.target.value;
   if (!film || event.pointerType !== "mouse") return;
   for (const change of plan(film, toggle && !plain).filter(onScreen)) ready(change).catch(() => {});
 }
 roll.addEventListener("pointerover", warm);
-compare.addEventListener("pointerenter", warm);
+for (const compare of compares) {
+  compare.addEventListener("click", () => {
+    setPlain(!plain);
+    showFilm();
+  });
+  compare.addEventListener("pointerenter", warm);
+}

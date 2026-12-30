@@ -33,7 +33,7 @@
   <link rel="preload" href="fonts/IBMPlexSans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/IBMPlexMono-Medium.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
-  <!-- Without the script, nothing can change the film: the button is hidden and the frames are only pictures. -->
+  <!-- Without the script, nothing can change the film: the buttons are hidden and the frames are only pictures. -->
   <noscript><style>.script, .frame input { display: none }</style></noscript>
   <script src="site.js" defer></script>
 </head>
@@ -63,9 +63,13 @@
           <div class="print lake">
             <img data-film="marigold-200" src="img/lake/marigold-200.webp" srcset="img/lake/marigold-200-s.webp 600w, img/lake/marigold-200.webp 960w" sizes="(max-width: 62rem) 92vw, 34vw" width="960" height="1280" fetchpriority="high" alt="A blue sky and trees reflected in a still lake.">
           </div>
-          <div class="caption" role="status" aria-atomic="true">
+          <div class="caption">
             <p class="stock">Marigold 200</p>
-            <p id="note">Golden highlights and rich colour.</p>
+            <button type="button" class="compare script" aria-pressed="false" aria-label="Compare with no film">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" stroke="none" fill="currentColor"/></svg>
+              <span>Compare</span>
+            </button>
+            <p id="note" role="status">Golden highlights and rich colour.</p>
           </div>
         </div>
 
@@ -144,7 +148,7 @@
 
         <div class="act">
           <a class="beta" href="https://testflight.apple.com/join/GRAm83mQ">Try on TestFlight</a>
-          <p>Free for iPhone.<br>No subscription, no adverts, no account.</p>
+          <p><span>Free for iPhone.</span> <span>No subscription, no adverts, no account, no tracking.</span></p>
         </div>
 
         <section class="chapter" id="pick" aria-labelledby="pick-title">
@@ -180,8 +184,8 @@
           <div class="lead">
             <h2 id="develop-title"><span class="count" aria-hidden="true">03</span>Watch it develop.</h2>
             <p>A roll has 12 frames. Open a finished roll and all 12 develop together.</p>
-            <p>Change your mind, and develop a photo again in another film.</p>
-            <p class="small">Negatives live in the app and not in your phone's backup, so deleting the app removes them.</p>
+            <p>Develop the same negative in a different film.</p>
+            <p class="small">Negatives stay in the app and are not backed up, so deleting the app removes them. Saved photos stay in Photos.</p>
           </div>
           <div class="screens">
             <div class="screen">
@@ -199,7 +203,7 @@
           <h2 id="closing-title">The film is the edit.</h2>
           <div class="act">
             <a class="beta" href="https://testflight.apple.com/join/GRAm83mQ">Try on TestFlight</a>
-            <p>Free for iPhone.<br>No subscription, no adverts, no account.</p>
+            <p><span>Free for iPhone.</span> <span>No subscription, no adverts, no account, no tracking.</span></p>
           </div>
         </div>
         <div class="scan">
