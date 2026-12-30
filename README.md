@@ -4,6 +4,8 @@ The film is the edit.
 
 Slow Film is a film camera for iPhone that develops RAW photos through film stock recipes. It is free and has no subscription.
 
+See the 14 films at [crukundo.github.io/slowfilm](https://crukundo.github.io/slowfilm/), or try the [beta on TestFlight](https://testflight.apple.com/join/GRAm83mQ).
+
 This repository holds 3 things:
 
 - FilmKit, the develop pipeline

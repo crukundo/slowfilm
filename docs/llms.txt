@@ -1,0 +1,46 @@
+# Slow Film
+
+> Slow Film is a free film camera app for iPhone. You pick 1 of 14 original films and take a photo. The app develops it with that film's colour, contrast and grain, and saves it to Photos. It needs no editing. It has no subscription, no adverts, no account and no tracking.
+
+## Facts
+
+- Platform: iPhone
+- Price: free, with nothing to buy inside the app
+- Get it: public beta on TestFlight at https://testflight.apple.com/join/GRAm83mQ
+- Maker: Indeginus Stackworks Limited
+- Licence: open source under the MIT licence
+- Privacy: the app collects no data and does not connect to the internet
+
+## How it works
+
+- Pick a film. The viewfinder shows the film before you shoot.
+- Take the photo. The app captures RAW, before the phone sharpens and smooths the picture, and develops it with the film. The photo goes straight to Photos.
+- Watch it develop. Photos gather in rolls of 12, and a finished roll develops together as a contact sheet.
+- The app keeps each negative, so a photo can be developed again in a different film.
+- The camera opens from the Lock Screen, Control Centre, the Action button or Camera Control.
+
+## The 14 films
+
+The films are original recipes. They do not copy any maker's film.
+
+- Lantern 400: soft colour with a little warmth
+- Marigold 200: golden highlights and rich colour
+- Fern 400: cool whites and green shadows
+- Attic 200: faded blacks and a warm pink cast
+- Carmine 64: deep blacks and bold colour
+- Prism 50: clear blues and saturated greens
+- Glacier 100: cool, clean colour and fine grain
+- Crossfire 100: yellow highlights and inky blue shadows
+- Matinee 50D: soft daylight colours and fine grain
+- Sodium 800T: blue shadows and a red glow around lights
+- Newsprint 400: black and white, with strong contrast and coarse grain
+- Pewter 400: black and white, with soft greys and open shadows
+- Porcelain 100: black and white, with fine grain and smooth greys
+- Soot 3200: black and white, with heavy grain and a silver glow
+
+## Links
+
+- [Website](https://crukundo.github.io/slowfilm/): choose a film and see 2 photos in it
+- [Source code](https://github.com/crukundo/slowfilm): the app and FilmKit, its develop pipeline
+- [Privacy policy](https://github.com/crukundo/slowfilm/blob/main/PRIVACY.md)
+- [Support](https://github.com/crukundo/slowfilm/issues)
