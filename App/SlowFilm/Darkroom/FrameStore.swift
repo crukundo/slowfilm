@@ -68,21 +68,6 @@ struct Roll: Identifiable {
     let frames: [Frame]
 
     var id: Int { index }
-
-    /// The focal length and stock used most on this roll.
-    var habits: String {
-        // Only a clear favourite counts. A tie says nothing about habits.
-        func mostCommon<T: Hashable>(_ values: [T]) -> T? {
-            let counts = Dictionary(grouping: values, by: { $0 }).mapValues(\.count)
-            guard let top = counts.values.max(), top > 1 || counts.count == 1 else { return nil }
-            let leaders = counts.filter { $0.value == top }
-            return leaders.count == 1 ? leaders.first?.key : nil
-        }
-        var parts: [String] = []
-        if let focal = mostCommon(frames.map(\.focalLength)) { parts.append("\(focal) mm") }
-        if let stockID = mostCommon(frames.map(\.stockID)), let stock = Stocks.find(stockID) { parts.append(stock.name) }
-        return parts.joined(separator: " · ")
-    }
 }
 
 /// Keeps every frame's negative, so a frame can be developed again in another stock.

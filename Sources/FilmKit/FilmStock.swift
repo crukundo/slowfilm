@@ -97,9 +97,11 @@ public struct FilmStock: Codable, Hashable, Identifiable {
     public var name: String
     public var iso: Int
     public var kind: Kind
-    /// 1 short line for the camera screen: the look, then when to pick it.
+    /// 1 short line: the look, then when to pick it. The app does not show it.
+    /// VoiceOver reads it for the film's label, where the look cannot be seen.
     public var summary: String
-    /// The full description. Each claim about the look is checked against a developed test chart.
+    /// The full description, for the command line tool's list of films. The app does not show it.
+    /// Each claim about the look is checked against a developed test chart.
     public var note: String
     public var tone = Tone()
     public var colour = Colour()

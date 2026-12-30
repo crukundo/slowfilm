@@ -275,18 +275,14 @@ struct FrameScreen: View {
             FilmPicker(selection: stock) { choose($0, for: frame) }
                 .allowsHitTesting(saveStage != .working)
 
-            VStack(alignment: .leading, spacing: Theme.Space.small) {
-                Text(stock.note)
-                    .font(Theme.body)
-                    .foregroundStyle(Theme.text)
-                if changed {
-                    Text("Not saved yet. This frame is still \(frame.stock.name).")
-                        .font(Theme.caption)
-                        .foregroundStyle(Theme.dim)
-                }
+            // The photo above shows the film's look, so no words describe it here.
+            if changed {
+                Text("Not saved yet. This frame is still \(frame.stock.name).")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Theme.Space.large)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, Theme.Space.large)
         }
     }
 

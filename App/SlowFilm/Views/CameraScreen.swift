@@ -60,30 +60,23 @@ struct CameraScreen: View {
 
     @ViewBuilder
     private var controls: some View {
+        // The 3 rows share the spare height, so a taller phone gives each of them more room.
+        // The viewfinder shows the film's look, so no words describe it here.
+        Spacer(minLength: Theme.Space.hair)
+
         LensPicker()
-            .padding(.top, Theme.Space.hair)
+
+        Spacer(minLength: 0)
 
         // The labels carry their own margin above and below.
         FilmPicker(selection: camera.stock) { camera.select($0) }
-
-        // The viewfinder shows the look. This line says when to pick the film.
-        // The frame screen has the full description.
-        Text(camera.stock.summary)
-            .font(Theme.caption)
-            .foregroundStyle(Theme.dim)
-            .lineLimit(1)
-            .minimumScaleFactor(0.85)
-            // Each film's label already says its own summary.
-            .accessibilityHidden(true)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, Theme.Space.wide)
-            .padding(.top, Theme.Space.tight)
 
         Spacer(minLength: 0)
 
         bottomBar
             .padding(.horizontal, Theme.Space.wide)
-            .padding(.bottom, Theme.Space.tight)
+
+        Spacer(minLength: Theme.Space.tight)
     }
 
     private var bottomBar: some View {

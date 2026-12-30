@@ -107,7 +107,7 @@ private struct EmptySlot: View {
 
 /// Every roll as a contact sheet, newest first.
 ///
-/// A contact sheet shows a whole roll at once, so you can compare frames and see your habits.
+/// A contact sheet shows a whole roll at once, so you can compare frames.
 /// Pinch out, or use the magnifier, to look closer.
 struct ContactSheetScreen: View {
     @Environment(FrameStore.self) private var store
@@ -259,13 +259,17 @@ private struct RollSection: View {
                         .font(Theme.label)
                         .capsLabel()
                         .foregroundStyle(Theme.text)
-                    Text("\(roll.frames.count) of \(Roll.length)")
+                    // A long range of dates shrinks a little before it pushes the buttons off the screen.
+                    Text(dates)
                         .font(Theme.readout)
                         .foregroundStyle(Theme.dim)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                 }
                 // A heading, so VoiceOver can jump from roll to roll.
+                // It also gives the count, because VoiceOver does not read the empty frames.
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Roll \(roll.index), \(roll.frames.count) of \(Roll.length) frames")
+                .accessibilityLabel("Roll \(roll.index), \(roll.frames.count) of \(Roll.length) frames, \(dates)")
                 .accessibilityAddTraits(.isHeader)
                 Spacer()
                 if isExporting {
@@ -288,11 +292,6 @@ private struct RollSection: View {
                 }
             }
 
-            Text(summary)
-                .font(Theme.caption)
-                .foregroundStyle(Theme.dim)
-                .fixedSize(horizontal: false, vertical: true)
-
             LazyVGrid(columns: columns, spacing: Theme.Space.medium) {
                 ForEach(Array(roll.frames.enumerated()), id: \.element.id) { place, frame in
                     NavigationLink(value: frame.id) {
@@ -311,15 +310,11 @@ private struct RollSection: View {
         .shareSheet(file: $shareFile)
     }
 
-    private var summary: String {
-        var parts: [String] = []
-        if let first = roll.frames.first?.date, let last = roll.frames.last?.date {
-            let start = first.formatted(.dateTime.day().month(.wide).year())
-            let end = last.formatted(.dateTime.day().month(.wide).year())
-            parts.append(start == end ? start : "\(start) to \(end)")
-        }
-        if !roll.habits.isEmpty { parts.append("mostly \(roll.habits)") }
-        return parts.joined(separator: " · ")
+    /// When the roll was shot: 1 date, or the first and last when it took more than a day.
+    /// The months are short, so a range still fits beside the roll's name.
+    private var dates: String {
+        guard let first = roll.frames.first?.date, let last = roll.frames.last?.date else { return "" }
+        return (min(first, last)..<max(first, last)).formatted(.interval.day().month(.abbreviated).year())
     }
 
     /// The wave runs from the top left corner of the sheet to the bottom right.
@@ -378,7 +373,7 @@ private struct RollSection: View {
         }.value
 
         let renderer = ImageRenderer(
-            content: SheetPrint(roll: roll, summary: summary, images: images, unexposed: unexposed))
+            content: SheetPrint(roll: roll, dates: dates, images: images, unexposed: unexposed))
         renderer.scale = SheetPrint.scale
         guard let data = renderer.uiImage?.jpegData(compressionQuality: 0.9) else {
             report("The sheet could not be drawn.")
@@ -394,7 +389,7 @@ private struct RollSection: View {
 /// however many frames the roll holds.
 private struct SheetPrint: View {
     let roll: Roll
-    let summary: String
+    let dates: String
     let images: [UUID: UIImage]
     /// Frames still to take. They print as outlines, as they show on the screen.
     let unexposed: Int
@@ -423,7 +418,7 @@ private struct SheetPrint: View {
                         .font(Theme.mono(26, .bold))
                         .tracking(2.5)
                         .foregroundStyle(Theme.text)
-                    Text(summary)
+                    Text(dates)
                         .font(.system(size: 15))
                         .foregroundStyle(Theme.dim)
                 }

@@ -171,7 +171,7 @@ struct FilmPicker: View {
                         }
                         .buttonStyle(PressScale())
                         .id(stock.id)
-                        // Short, because VoiceOver reads it for all 14 films. The frame screen shows the full note.
+                        // Short, because VoiceOver reads it for all 14 films. No screen shows it.
                         .accessibilityLabel("\(stock.name), \(Theme.family(stock.kind))")
                         .accessibilityValue(stock.summary)
                         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -189,18 +189,19 @@ struct FilmPicker: View {
     }
 }
 
-/// A ring with a disc inside it, larger than any other control.
+/// An amber ring with a disc inside it, larger than any other control.
+/// It is the only amber control at rest, so the eye finds it first.
 struct ShutterButton: View {
     let isBusy: Bool
     let action: () -> Void
 
-    private let ring: CGFloat = 74
-    private let disc: CGFloat = 60
+    private let ring: CGFloat = 84
+    private let disc: CGFloat = 66
 
     var body: some View {
         Button(action: action) {
             ZStack {
-                Circle().strokeBorder(Theme.text, lineWidth: 3).frame(width: ring, height: ring)
+                Circle().strokeBorder(Theme.accent, lineWidth: 4).frame(width: ring, height: ring)
                 Circle().fill(Theme.text).frame(width: disc, height: disc)
             }
             .opacity(isBusy ? 0.5 : 1)
