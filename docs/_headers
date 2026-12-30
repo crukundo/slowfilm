@@ -1,0 +1,7 @@
+# How long a browser keeps each kind of file. Cloudflare Pages reads this file.
+# The fonts never change. A picture keeps its name when it is retaken, so it is kept for 1 day.
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/img/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

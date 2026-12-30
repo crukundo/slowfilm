@@ -40,7 +40,7 @@ The films are original recipes. They do not copy any maker's film.
 
 ## Links
 
-- [Website](https://crukundo.github.io/slowfilm/): choose a film and see 2 photos in it
+- [Website](https://slowfilmcamera.pages.dev/): choose a film and see 2 photos in it
 - [Source code](https://github.com/crukundo/slowfilm): the app and FilmKit, its develop pipeline
 - [Privacy policy](https://github.com/crukundo/slowfilm/blob/main/PRIVACY.md)
 - [Support](https://github.com/crukundo/slowfilm/issues)
