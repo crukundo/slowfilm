@@ -1,23 +1,24 @@
 "use strict";
 
 const find = selector => document.querySelector(selector);
-const strip = find(".strip");
-const films = Array.from(strip.querySelectorAll("input"));
+const roll = find(".roll");
 const compare = find(".compare");
-const prints = [find(".lake img"), find(".window img")];
-const camera = find("#camera img");
-const stock = find("#stock");
+const pictures = Array.from(document.querySelectorAll("img[data-film]"));
+const stocks = document.querySelectorAll(".stock");
 const note = find("#note");
 const movement = matchMedia("(prefers-reduced-motion: no-preference)");
 const fade = {duration: 240, easing: "ease-out"};
 const noFilm = "no-film";
 
-// The film in use. With no film no label is checked, so this is also the film to go back to.
+// The film in use. With no film no frame is checked, so this is also the film to go back to.
 // It starts as the film the page is written with, whatever choice a browser restores on reload.
-let chosen = films.find(film => film.defaultChecked);
+let chosen = roll.querySelector("[checked]");
 chosen.checked = true;
 let plain = false;
 let latest = 0;
+
+// The film a picture should show. A photo has a version with no film. A screen of the app does not.
+const due = (picture, film = chosen.value, bare = plain) => bare && picture.closest(".print") ? noFilm : film;
 
 // A picture's addresses hold its film's name. Swapping the name gives the same picture in another film.
 function setFilm(picture, id) {
@@ -27,52 +28,81 @@ function setFilm(picture, id) {
   picture.dataset.film = id;
 }
 
-// Fetch and decode a print in a film before it is shown, so a film never changes to a blank print.
-function ready(print, id) {
-  const picture = print.cloneNode();
-  setFilm(picture, id);
-  return picture.decode();
+// The pictures on the screen or within half a screen of it. A loaded picture further away keeps its old film
+// until the page scrolls near it, so choosing a film fetches nothing that is out of sight.
+const near = new Set();
+const watch = new IntersectionObserver(entries => {
+  for (const {target, isIntersecting} of entries) {
+    if (!isIntersecting) {
+      near.delete(target);
+      continue;
+    }
+    near.add(target);
+    if (target.dataset.film !== due(target)) setFilm(target, due(target));
+  }
+}, {rootMargin: "50% 0px"});
+for (const picture of pictures) watch.observe(picture);
+
+// Each picture to change now, with its new film: the ones nearby, and the ones the browser has not loaded yet.
+// Those cost nothing to change, as the browser still waits for the page to scroll to them.
+const plan = (film, bare) => pictures
+  .filter(picture => near.has(picture) || !picture.complete)
+  .map(picture => [picture, due(picture, film, bare)])
+  .filter(([picture, id]) => picture.dataset.film !== id);
+
+const onScreen = ([picture]) => {
+  const box = picture.getBoundingClientRect();
+  return box.bottom > 0 && box.top < innerHeight;
+};
+
+// Fetch and decode a picture in a film before it is shown, so a film never changes to a blank picture.
+function ready([picture, id]) {
+  const copy = picture.cloneNode();
+  copy.loading = "eager";
+  setFilm(copy, id);
+  return copy.decode();
 }
 
-// Put a copy of the old print on top and fade it out.
-function replace(print, id) {
-  if (print.dataset.film === id) return;
+// Put a copy of the old picture on top and fade it out.
+function replace([picture, id]) {
   if (movement.matches) {
-    const previous = print.cloneNode();
+    const previous = picture.cloneNode();
     previous.alt = "";
-    print.after(previous);
+    picture.after(previous);
     previous.animate({opacity: [1, 0]}, fade).onfinish = () => previous.remove();
   }
-  setFilm(print, id);
+  setFilm(picture, id);
 }
 
 async function showFilm() {
   const request = ++latest;
-  const id = plain ? noFilm : chosen.value;
+  const changes = plan(chosen.value, plain);
+  const shown = changes.filter(onScreen);
   try {
-    await Promise.all(prints.map(print => ready(print, id)));
+    await Promise.all(shown.map(ready));
   } catch {
-    if (request === latest) stock.textContent = "Preview unavailable";
+    if (request === latest) for (const stock of stocks) stock.textContent = "Preview unavailable";
     return;
   }
-  // A newer choice was made while these photos loaded.
+  // A newer choice was made while these pictures loaded.
   if (request !== latest) return;
-  for (const print of prints) replace(print, id);
-  stock.textContent = plain ? "No film" : chosen.getAttribute("aria-label");
+  // A picture off the screen has nothing to fade from.
+  for (const change of changes) shown.includes(change) ? replace(change) : setFilm(...change);
+  for (const stock of stocks) stock.textContent = plain ? "No film" : chosen.getAttribute("aria-label");
   note.textContent = plain ? "The same 2 photos with no film." : chosen.dataset.note;
 }
 
-// With no film, no label is chosen. The style sheet mutes the labels while the button is pressed.
+// With no film, no frame is chosen. The style sheet mutes the frames while the button is pressed.
 function setPlain(on) {
   plain = on;
   compare.setAttribute("aria-pressed", String(on));
   chosen.checked = !on;
 }
 
-strip.addEventListener("change", event => {
+roll.addEventListener("change", event => {
   chosen = event.target;
   setPlain(false);
-  // On a phone the labels scroll sideways, so bring the chosen one to the middle.
+  // On a phone the frames scroll sideways, so bring the chosen one to the middle.
   chosen.parentElement.scrollIntoView({inline: "center", block: "nearest"});
   showFilm();
 });
@@ -81,35 +111,13 @@ compare.addEventListener("click", () => {
   showFilm();
 });
 
-// Start loading a film's photos as a mouse reaches its label, so they are ready by the click.
-// A finger on a label may only be scrolling the row, so a touch loads nothing.
+// Start loading what a click would show as a mouse reaches a frame or the button, so it is ready by the click.
+// A finger on a frame may only be scrolling the strip, so a touch loads nothing.
 function warm(event) {
-  const id = event.target === compare ? noFilm : event.target.value;
-  if (id && event.pointerType === "mouse") for (const print of prints) ready(print, id).catch(() => {});
+  const toggle = event.currentTarget === compare;
+  const film = toggle ? chosen.value : event.target.value;
+  if (!film || event.pointerType !== "mouse") return;
+  for (const change of plan(film, toggle && !plain).filter(onScreen)) ready(change).catch(() => {});
 }
-strip.addEventListener("pointerover", warm);
+roll.addEventListener("pointerover", warm);
 compare.addEventListener("pointerenter", warm);
-
-const app = find("#app");
-const tabs = Array.from(app.querySelectorAll(".tabs button"));
-function showScreen(button) {
-  for (const tab of tabs) {
-    tab.setAttribute("aria-pressed", String(tab === button));
-    document.getElementById(tab.getAttribute("aria-controls")).hidden = tab !== button;
-  }
-}
-for (const tab of tabs) tab.addEventListener("click", () => showScreen(tab));
-find(".app-open").addEventListener("click", () => {
-  // The camera screen in the dialog shows the film that is chosen on the page.
-  setFilm(camera, chosen.value);
-  showScreen(tabs[0]);
-  app.showModal();
-});
-find(".qr-button").addEventListener("click", () => find("#scan").showModal());
-for (const dialog of document.querySelectorAll("dialog")) {
-  dialog.querySelector(".close").addEventListener("click", () => dialog.close());
-  // A click on the backdrop lands on the dialog itself.
-  dialog.addEventListener("click", event => {
-    if (event.target === dialog) dialog.close();
-  });
-}

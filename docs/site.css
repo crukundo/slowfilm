@@ -12,51 +12,61 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: "IBM Plex Mono";
-  src: url("fonts/IBMPlexMono-Bold.woff2") format("woff2");
-  font-weight: 700;
-  font-display: swap;
-}
-
 :root {
   color-scheme: dark;
 
   --ink: #131110;
   --well: #201e1b;
   --raised: #2d2a27;
-  --faint: #756f68;
   --dim: #b8b2ab;
   --paper: #f4efe6;
   --amber: #f5a63a;
-  --amber-lit: #ffba57;
   --hairline: rgb(244 239 230 / 0.17);
   --outline: rgb(255 255 255 / 0.1);
-  --shade: rgb(0 0 0 / 0.76);
+  /* A soft line on the amber film: the rim of a colour chip, and the ring of a frame under the pointer. */
+  --rim: rgb(19 17 16 / 0.38);
+  /* How much of a frame shows while no film is in use. */
+  --faded: 0.36;
 
   --mono: "IBM Plex Mono", ui-monospace, monospace;
   --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --small: 0.875rem;
   --control: 0.9375rem;
+  --lead: 1.1875rem;
 
   --gap: clamp(1.25rem, 4vw, 3.75rem);
-  --gutter: clamp(0.5rem, 1.15vw, 1rem);
+  /* The space above and below a chapter. */
+  --room: clamp(3.5rem, 8vw, 6.5rem);
   --tap: 44px;
   --radius: 10px;
+  /* The corners of a picture. */
+  --corner: 3px;
   --pill: 999px;
 
   --press: 0.15s;
   --shift: 0.2s;
   --ease: cubic-bezier(0.2, 0, 0, 1);
 
-  /* The height of everything on the screen but the 2 photos. */
-  --around: 21rem;
-  /* Side by side, the 2 photos are this many times as wide as they are tall: 3:4 plus 1380:1080. */
-  --pair: 2.028;
-  /* A short screen may crop the wider photo to 3:2, and no further, so the page does not get too small. */
-  --widest: 2.25;
+  /* The film strip, in the proportions of the app's icon. */
+  --film: 12.5rem;
+  --hole: 1.125rem;
+  --pitch: 2.875rem;
+  /* The head of the strip, where the name sits, is this wide and twice as tall. */
+  --flag: 9.375rem;
+  /* This far down, the head's curve has left the column of text. */
+  --drop: 16rem;
+  /* The claim and the button are about this tall together. It puts them in the middle of the first screen. */
+  --claim: 16.5rem;
+  /* A row of perforations: one tile, repeated along the strip. */
+  --down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 46' preserveAspectRatio='none'%3E%3Crect width='18' height='30' rx='5'/%3E%3C/svg%3E") 0 0 / var(--hole) var(--pitch) repeat-y;
+  --across: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 10' preserveAspectRatio='none'%3E%3Crect width='18' height='10' rx='3'/%3E%3C/svg%3E") 0 0 / 1.875rem 100% repeat-x;
+
+  /* The height of the first screen that is not the lake photo. */
+  --around: 13rem;
   /* A phone's screen is this many times as tall as it is wide. */
   --screen: 2.173;
+  /* The edge of the phone around an app screen. */
+  --bezel: 0.375rem;
 }
 
 *,
@@ -68,9 +78,7 @@
 body,
 h1,
 h2,
-h3,
-p,
-figure {
+p {
   margin: 0;
 }
 
@@ -83,16 +91,19 @@ body {
 }
 
 h1,
-h2,
-h3 {
+h2 {
   font-weight: 550;
-  line-height: 1.1;
+  line-height: 1;
   letter-spacing: -0.04em;
   text-wrap: balance;
 }
 
+h1 {
+  font-size: clamp(2.25rem, 10.8vw, 2.625rem);
+}
+
 h2 {
-  font-size: 1.5rem;
+  font-size: clamp(2.5rem, 4.4vw, 4rem);
 }
 
 button,
@@ -102,26 +113,9 @@ label {
   touch-action: manipulation;
 }
 
-button {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: var(--tap);
-  padding: 0;
-  border: none;
-  border-radius: var(--radius);
-  color: inherit;
-  background: none;
-  font: 500 var(--control) / 1.3 var(--sans);
-  cursor: pointer;
-  transition: background-color var(--shift), color var(--shift), scale var(--press) var(--ease);
-}
-
-button:active,
+.compare:active,
 .beta:active,
-.pick:active .label {
+.frame:active img {
   scale: 0.96;
 }
 
@@ -131,8 +125,7 @@ a {
   text-underline-offset: 0.25em;
 }
 
-:focus-visible,
-.pick:has(:focus-visible) {
+:focus-visible {
   outline: 2px solid var(--amber);
   outline-offset: 3px;
 }
@@ -170,134 +163,80 @@ img {
   top: 1rem;
 }
 
-/* The page is 1 screen. The photos take the height that the rest leaves, and their shapes then set the page's width. */
 .page {
-  display: flex;
-  flex-direction: column;
-  width: min(100% - 2 * var(--gap), 86rem, max(49rem, (100svh - var(--around)) * var(--widest) + var(--gutter)));
-  min-height: 100svh;
+  position: relative;
+  width: min(100% - 2 * var(--gap), 86rem);
   margin-inline: auto;
 }
 
-/* On a screen with height to spare, the photos and films sit in the middle. */
-main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-}
-
-/* Header */
+/* The name. A phone shows it beside the icon. */
 
 header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 1rem;
-  min-height: 4rem;
+  padding-top: 0.75rem;
 }
 
-.identity {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
+/* A phone browser's bars can push the large button off the first screen, so the top bar has a small one. */
+header .beta {
+  min-height: var(--tap);
+  padding: 0.5rem 0.875rem;
+  font-size: var(--small);
 }
 
-.identity img {
-  border-radius: 22%;
+.flag {
+  display: none;
 }
 
 .mark {
-  font: 500 1.125rem/1.2 var(--mono);
-  letter-spacing: 0.22em;
-  color: var(--amber);
-}
-
-.kind {
-  margin-left: 0.5rem;
-  border-left: 1px solid var(--hairline);
-  padding-left: 1.5rem;
-  color: var(--dim);
-}
-
-.install {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 0.5rem;
-  margin-left: auto;
-}
-
-.beta {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-height: var(--tap);
-  padding: 0.625rem 1.125rem;
-  border-radius: var(--pill);
-  color: var(--ink);
-  background: var(--amber);
-  font-size: var(--control);
-  font-weight: 600;
-  transition: background-color var(--shift), scale var(--press) var(--ease);
+  gap: 0.75rem;
+  color: var(--amber);
+  font: 500 var(--control) / 1 var(--mono);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
 }
 
-/* Only a computer needs a code to scan: a phone opens TestFlight from the button. */
-.qr-button {
-  display: none;
-  width: var(--tap);
-  border: 1px solid var(--hairline);
-  border-radius: 50%;
+.mark img {
+  border-radius: 22%;
 }
 
-/* The claim, 2 photos and the films. */
+/* The first screen: the claim, the lake in the chosen film, the film strip and the way to get the app. */
 
-.viewer {
+.reel {
   container-type: inline-size;
 }
 
 .claim {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem 2rem;
-  padding-block: 0.25rem 0.875rem;
+  padding-top: 1.125rem;
 }
 
-h1 {
-  font-size: clamp(1.75rem, 3.1cqw, 2.75rem);
-}
-
-.claim p {
+.steps {
+  margin-top: 0.75rem;
   color: var(--dim);
 }
 
-/* As tall as the screen allows, and no taller than keeps both photos uncropped. */
-.prints {
-  display: flex;
-  gap: var(--gutter);
-  height: clamp(22rem, 100svh - var(--around), (100cqw - var(--gutter)) / var(--pair));
+.reel > .stage {
+  margin-top: 1.125rem;
 }
 
-.print {
+.print,
+.screen {
   position: relative;
   overflow: hidden;
-  border-radius: 3px;
   background: var(--well);
 }
 
-.lake {
-  flex: none;
-  height: 100%;
-  aspect-ratio: 3 / 4;
+.print {
+  border-radius: var(--corner);
 }
 
-.window {
-  flex: 1;
-  min-width: 0;
-}
-
-.print img {
+/* A picture fills its box, so a copy laid over it for a fade lines up. */
+.print img,
+.screen img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -306,12 +245,8 @@ h1 {
   pointer-events: none;
 }
 
-/* Keep the lit windows in view when a short screen crops the photo. */
-.window img {
-  object-position: 50% 64%;
-}
-
-.print::after {
+.print::after,
+.screen::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -321,45 +256,56 @@ h1 {
   pointer-events: none;
 }
 
-.band {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.5rem 2rem;
-  padding-block: 0.75rem;
+/* A phone crops the lake to its horizon, and a short one crops it further, so the film strip shows on the first screen. */
+.lake {
+  height: min(100cqw * 5 / 6, 44svh);
 }
 
-/* With no film, the labels step back. */
-.band:has(.compare[aria-pressed="true"]) {
-  --muted: 0.36;
+.lake img,
+.frame img {
+  object-position: 50% 62%;
 }
 
-.readout {
+.window {
+  aspect-ratio: 1380 / 1080;
+}
+
+.caption {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin-top: 0.625rem;
 }
 
 .stock {
-  font-size: clamp(1.5rem, 2.6cqw, 2rem);
+  font-size: 1.125rem;
+  font-weight: 550;
+  letter-spacing: -0.02em;
 }
 
-.caption p {
-  margin-top: 0.125rem;
+/* The note takes a line of its own, so a long one does not move the page. */
+#note {
+  flex-basis: 100%;
   color: var(--dim);
-  text-wrap: pretty;
+  font-size: var(--small);
 }
 
-.tools {
-  display: flex;
+.compare {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
   gap: 0.5rem;
-}
-
-.pill {
-  padding-inline: 0.875rem;
+  min-height: var(--tap);
+  padding: 0 0.875rem;
   border: 1px solid var(--hairline);
   border-radius: var(--pill);
+  color: inherit;
+  background: none;
+  font: 500 var(--control) / 1.3 var(--sans);
+  cursor: pointer;
+  transition: background-color var(--shift), color var(--shift), scale var(--press) var(--ease);
 }
 
 .compare[aria-pressed="true"] {
@@ -367,33 +313,51 @@ h1 {
   color: var(--ink);
 }
 
-/* 8 labels to a row: colour films above, cinema and black and white below. */
-.strip {
-  --columns: 8;
-  /* The room a chosen label's ring takes on each side: a 2px line and 3px of space. */
-  --ring: 5px;
-  /* A label is 88 units wide. A unit is at most 1px, its size in the app, and less when the film's name needs its 17rem. */
-  --u: clamp(0.84px, ((100cqw - 17rem) / var(--columns) - 2 * var(--ring)) / 88, 1px);
-  display: grid;
-  grid-template-columns: repeat(var(--columns), max-content);
-  margin-right: calc(-1 * var(--ring));
-}
+/* The film strip. Each frame is the lake in 1 film. On a phone it lies on its side and scrolls. */
 
-.pick {
-  display: block;
+.roll {
+  --films: 14;
+  --frame: 7rem;
   position: relative;
-  padding: calc(var(--ring) - 2px);
-  border: 2px solid transparent;
-  border-radius: calc(8 * var(--u) + var(--ring));
-  cursor: pointer;
-  transition: border-color var(--shift);
+  display: grid;
+  grid-template-columns: repeat(var(--films), var(--frame));
+  gap: 0.5625rem 0.75rem;
+  margin: 0.875rem calc(-1 * var(--gap)) 0;
+  padding: 0.8125rem var(--gap) 0.625rem;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-padding-inline: var(--gap);
+  scrollbar-width: none;
+  background: var(--amber);
+  color: var(--ink);
 }
 
-.pick:has(:checked) {
-  border-color: var(--paper);
+.roll::-webkit-scrollbar {
+  display: none;
 }
 
-.pick input {
+.roll::after {
+  content: "";
+  grid-column: 1 / -1;
+  height: 0.625rem;
+  background: var(--ink);
+  mask: var(--across);
+}
+
+.frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+  transition: opacity var(--shift);
+}
+
+/* With no film, the frames step back, except the one under the pointer or the keyboard. */
+.reel:has(.compare[aria-pressed="true"]) .frame:not(:hover, :has(:focus-visible)) {
+  opacity: var(--faded);
+}
+
+.frame input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -403,100 +367,184 @@ h1 {
   cursor: pointer;
 }
 
-/* A film's label, drawn as the app draws it: 88 by 48 units. */
-.label {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  width: calc(88 * var(--u));
-  height: calc(48 * var(--u));
-  padding: calc(5 * var(--u)) 0 calc(3 * var(--u)) calc(8 * var(--u));
-  border-radius: calc(8 * var(--u));
-  background: var(--ground);
-  color: var(--text, var(--ink));
-  font-family: var(--mono);
-  font-weight: 700;
-  line-height: 1;
-  opacity: var(--muted, 1);
-  pointer-events: none;
-  transition: scale var(--press) var(--ease), opacity var(--shift);
+.frame img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--corner);
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition: outline-color var(--shift), scale var(--press) var(--ease);
 }
 
-.label .name {
-  font-size: calc(11.5 * var(--u));
-  letter-spacing: 0.04em;
+.frame:has(:checked) img {
+  outline-color: var(--ink);
+}
+
+/* Amber does not show on the film, so the keyboard's ring is a heavier ink line. */
+.frame:has(:focus-visible) img {
+  outline-color: var(--ink);
+  outline-width: 4px;
+}
+
+.edge {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  font: 500 0.625rem/1 var(--mono);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
-.label .speed {
-  font-size: calc(18 * var(--u));
+/* A phone's frames are too narrow for the frame number. */
+.edge b {
+  display: none;
+  font-weight: inherit;
 }
 
-.label.light {
-  --text: var(--paper);
+.edge i {
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border-radius: var(--corner);
+  background: var(--ground);
+  box-shadow: 0 0 0 1px var(--rim);
 }
 
-/* Colour negative: a cut corner, like the start of a roll. */
-.label.negative {
-  clip-path: polygon(0 0, calc(100% - 14 * var(--u)) 0, 100% calc(14 * var(--u)), 100% 100%, 0 100%);
+.act {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5625rem;
+  margin-top: 0.875rem;
+  color: var(--dim);
+  font-size: var(--small);
+  line-height: 1.4;
+  text-align: center;
 }
 
-/* Slide: a frame, like a slide mount. */
-.label.slide {
-  padding-left: calc(9 * var(--u));
+.reel > .act {
+  padding-bottom: 2.5rem;
 }
 
-.label.slide::after {
-  content: "";
-  position: absolute;
-  inset: calc(3 * var(--u));
-  border: calc(1.5 * var(--u)) solid currentColor;
-  border-radius: calc(5 * var(--u));
-  opacity: 0.55;
+.beta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: 0.625rem 1.625rem;
+  border-radius: var(--pill);
+  color: var(--ink);
+  background: var(--paper);
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color var(--shift), scale var(--press) var(--ease);
 }
 
-/* Cinema: perforations down one edge. */
-.label.cinema {
-  padding-left: calc(15 * var(--u));
+/* The chapters: each has its words and a picture of the app or of a film. */
+
+.chapter,
+.closing {
+  border-top: 1px solid var(--hairline);
+  padding-block: var(--room);
 }
 
-.label.cinema::after {
-  content: "";
-  position: absolute;
-  left: calc(4 * var(--u));
-  top: calc(5 * var(--u));
-  width: calc(5 * var(--u));
-  height: calc(38.5 * var(--u));
-  border-radius: calc(1.5 * var(--u));
-  background: repeating-linear-gradient(var(--holes, var(--ink)) 0 calc(7 * var(--u)), transparent 0 calc(10.5 * var(--u)));
+.chapter {
+  display: grid;
+  gap: 2rem;
 }
 
-/* Black and white: a scale of greys. */
-.label.mono {
-  overflow: hidden;
+.count {
+  display: block;
+  margin-bottom: 0.875rem;
+  color: var(--amber);
+  font: 500 var(--small) / 1 var(--mono);
+  letter-spacing: 0.14em;
 }
 
-.label.mono::after {
-  content: "";
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: calc(8 * var(--u));
-  background: linear-gradient(var(--paper) 20%, #bdb8af 0 40%, #85817a 0 60%, #4a4744 0 80%, var(--ink) 0);
+.lead p {
+  max-width: 26rem;
+  margin-top: 1.25rem;
+  color: var(--dim);
+  font-size: var(--lead);
+  text-wrap: pretty;
 }
 
-.label.outlined {
-  box-shadow: inset 0 0 0 1px var(--hairline);
+.lead p + p {
+  margin-top: 0.75rem;
+}
+
+.lead .small {
+  margin-top: 1.5rem;
+  font-size: var(--small);
+}
+
+/* An app screen, with a thin edge for the phone around it. */
+.screen {
+  aspect-ratio: 1 / var(--screen);
+  border-radius: 12% / 5.5%;
+  box-shadow: 0 0 0 var(--bezel) var(--well), 0 0 0 calc(var(--bezel) + 1px) var(--outline);
+}
+
+.camera {
+  width: min(17.5rem, 72%);
+  margin-inline: auto;
+}
+
+.screens {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.25rem;
+  padding-inline: var(--bezel);
+}
+
+.screens .screen {
+  flex: 1;
+}
+
+.closing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2.5rem 4rem;
+}
+
+.closing > div:first-child {
+  flex: 1 1 18rem;
+}
+
+.closing h2 {
+  font-size: clamp(2.75rem, 5.6vw, 5.125rem);
+}
+
+.closing .act {
+  margin-top: 1.75rem;
+}
+
+/* Only a computer needs a code to scan: a phone opens TestFlight from the button. */
+.scan {
+  display: none;
+  color: var(--dim);
+  font-size: var(--small);
+  text-align: center;
+}
+
+.scan img {
+  width: 11.25rem;
+  margin-bottom: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: var(--paper);
 }
 
 footer {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
   gap: 0 1rem;
   border-top: 1px solid var(--hairline);
-  padding: 0.25rem 0 max(0.25rem, env(safe-area-inset-bottom));
+  padding-block: 0.75rem max(0.5rem, env(safe-area-inset-bottom));
   color: var(--dim);
   font-size: var(--small);
 }
@@ -512,340 +560,267 @@ nav a {
   min-height: var(--tap);
 }
 
-/* Dialogs */
-
-body:has(dialog[open]) {
-  overflow: hidden;
-}
-
-dialog {
-  width: min(47rem, 100% - 2rem);
-  max-width: 100%;
-  max-height: calc(100dvh - 2rem);
-  padding: 0;
-  border: 1px solid var(--hairline);
-  border-radius: 1.5rem;
-  background: var(--ink);
-  color: var(--paper);
-  overscroll-behavior: contain;
-}
-
-dialog::backdrop {
-  background: var(--shade);
-  backdrop-filter: blur(12px);
-}
-
-.close {
-  position: absolute;
-  right: 0.9rem;
-  top: 0.9rem;
-  z-index: 1;
-  width: var(--tap);
-  border-radius: 50%;
-}
-
-.close svg {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-
-#scan {
-  width: min(23rem, 100% - 2rem);
-}
-
-.scan-body {
-  padding: 3.75rem 1rem 1.5rem;
-  text-align: center;
-}
-
-.scan-body img {
-  width: min(100%, 222px);
-  margin: 1.25rem auto;
-  padding: 1.5rem;
-  border-radius: var(--radius);
-  background: var(--paper);
-}
-
-.scan-body p,
-.facts p,
-figcaption .small {
-  font-size: var(--small);
-  color: var(--dim);
-}
-
-.scan-body p,
-.facts p {
-  margin-top: 0.75rem;
-}
-
-/* The app's screens: a phone on the left, and its tabs, words and button on the right. */
-.inside {
-  --phone: min(15rem, 33svh);
-  --room: clamp(1.5rem, 4vw, 3rem);
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--phone) 1fr;
-  grid-template-rows: 1fr auto 1fr;
-  align-items: center;
-  gap: 1.75rem var(--room);
-  min-height: calc(var(--phone) * var(--screen) + 2 * var(--room));
-  padding: var(--room);
-}
-
-.tabs {
-  grid-column: 2;
-  align-self: end;
-  display: flex;
-  gap: 1.375rem;
-  padding-top: 1.125rem;
-}
-
-.tabs button {
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  color: var(--dim);
-}
-
-.tabs button[aria-pressed="true"] {
-  border-color: currentColor;
-  color: var(--amber);
-}
-
-.slides,
-.facts {
-  grid-column: 2;
-}
-
-.facts {
-  align-self: start;
-}
-
-.slides img {
-  position: absolute;
-  left: var(--room);
-  top: 50%;
-  width: var(--phone);
-  border-radius: 12% / 5.5%;
-  outline: 1px solid var(--outline);
-  outline-offset: -1px;
-  transform: translateY(-50%);
-}
-
-h3 {
-  font-size: clamp(1.9rem, 3.75vw, 2.75rem);
-}
-
-figcaption p {
-  margin-top: 1rem;
-  font-size: 1.125rem;
-  line-height: 1.5;
-  text-wrap: pretty;
-}
-
 @media (hover: hover) {
-  .pick:not(:has(:checked)):hover {
-    border-color: var(--faint);
+  .frame:not(:has(:checked)):hover img {
+    outline-color: var(--rim);
   }
 
-  .pick:hover .label {
-    opacity: 1;
-  }
-
-  a:hover,
-  .tabs button:hover {
+  p a:hover,
+  nav a:hover {
     color: var(--paper);
-  }
-
-  a:hover {
     text-decoration: underline;
   }
 
-  .pill:not([aria-pressed="true"]):hover,
-  .close:hover,
-  .qr-button:hover {
+  .compare:not([aria-pressed="true"]):hover {
     background: var(--raised);
   }
 
   .beta:hover {
-    background: var(--amber-lit);
-    color: var(--ink);
-    text-decoration: none;
+    background: var(--amber);
+  }
+}
+
+@media (min-width: 48.01rem) {
+  .act {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    text-align: left;
+  }
+
+  footer {
+    flex-direction: row;
+    justify-content: space-between;
+    padding-block: 0.25rem max(0.25rem, env(safe-area-inset-bottom));
   }
 }
 
 @media (min-width: 48.01rem) and (any-pointer: fine) {
-  .qr-button {
-    display: inline-flex;
+  .scan {
+    display: block;
   }
 }
 
-/* A short or narrow window makes a narrow page, where the films sit under their caption and take more height. */
-@media (max-height: 47.5rem), (max-width: 66rem) {
-  :root {
-    --around: 24rem;
-  }
-}
-
-@container (max-width: 60rem) {
-  .band {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .strip {
-    --u: min(1px, ((100cqw + 2 * var(--ring)) / var(--columns) - 2 * var(--ring)) / 88);
-    margin-inline: calc(-1 * var(--ring));
-  }
-
-  /* A phone keeps the buttons under the caption. A wider screen has room for them beside it. */
-  @media (min-width: 48.01rem) {
-    .readout {
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .caption {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 0.25rem 1.125rem;
-    }
-  }
-}
-
-/* A phone: the 2 photos and the labels scroll sideways. */
-@media (max-width: 48rem) {
-  :root {
-    --gap: clamp(1rem, 5vw, 1.5rem);
-    --around: 25.5rem;
+/* A computer: the film strip stands down the left edge, as long as the story beside it. */
+@media (min-width: 62rem) {
+  header {
+    display: block;
+    position: absolute;
+    /* 1px over the strip, so no line of the page shows between them. */
+    left: calc(var(--film) - 1px);
+    top: 0;
+    z-index: 1;
+    width: calc(var(--flag) + 1px);
+    height: calc(2 * var(--flag));
+    padding: 0;
+    /* The head's box reaches over the claim, so only the name takes the pointer. */
+    pointer-events: none;
   }
 
-  .kind {
-    display: none;
-  }
-
-  .beta {
-    padding-inline: 0.875rem;
-    font-size: var(--small);
-  }
-
-  .prints,
-  .strip {
-    margin-inline: calc(-1 * var(--gap));
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-padding-inline: var(--gap);
-    scrollbar-width: none;
-  }
-
-  .prints::-webkit-scrollbar,
-  .strip::-webkit-scrollbar {
-    display: none;
-  }
-
-  .prints {
-    gap: 0.625rem;
-    height: clamp(19rem, 100svh - var(--around), 30rem);
-    padding-inline: var(--gap);
-    scroll-snap-type: x mandatory;
-  }
-
-  /* The window photo comes first, and the edge of the lake shows that there is more. */
-  .window {
-    order: -1;
-    flex: none;
-    width: calc(100% - 4.25rem);
-    scroll-snap-align: start;
-  }
-
-  .lake {
-    scroll-snap-align: end;
-  }
-
-  /* The labels fade as they pass under the edges of the screen. */
-  .strip {
-    --u: 1px;
-    --edge: calc(var(--gap) - var(--ring));
-    display: flex;
-    padding: 0.375rem var(--edge);
-    scroll-snap-type: x proximity;
-    mask-image: linear-gradient(90deg, transparent, black var(--edge), black calc(100% - var(--edge)), transparent);
-  }
-
-  .pick {
-    flex: none;
-    scroll-snap-align: center;
-  }
-
-  footer {
-    flex-direction: column;
-    padding-block: 0.75rem max(0.5rem, env(safe-area-inset-bottom));
-  }
-
-  /* The app's screens stack: tabs, phone, words, button. */
-  .inside {
-    --phone: min(20svh, 11.5rem);
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    min-height: 0;
-    padding: 0.75rem 1.25rem 1.25rem;
-  }
-
-  .close {
-    right: 0.375rem;
-    top: 0.6rem;
-  }
-
-  .tabs {
-    align-self: center;
-    gap: 1rem;
-    padding: 0 2rem 0 0;
-  }
-
-  .tabs button {
-    font-size: var(--small);
-  }
-
-  .slides,
-  .facts {
+  .flag {
+    display: block;
+    position: absolute;
+    inset: 0;
     width: 100%;
-    text-align: center;
+    height: 100%;
+    stroke: none;
+    fill: var(--amber);
   }
 
-  .slides img {
-    position: static;
-    margin: 0 auto 1.375rem;
-    transform: none;
+  header::after {
+    content: "";
+    position: absolute;
+    right: 0.8125rem;
+    top: 0.5rem;
+    width: var(--hole);
+    height: calc(3 * var(--pitch));
+    background: var(--ink);
+    mask: var(--down);
   }
 
-  figcaption p {
-    margin-top: 0.625rem;
-    font-size: 1rem;
+  .mark {
+    position: relative;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3em;
+    margin: 1.75rem 0 0 1.4375rem;
+    color: var(--ink);
+    font-size: 1.4375rem;
+    letter-spacing: 0.24em;
+    pointer-events: auto;
+  }
+
+  .mark:focus-visible {
+    outline-color: var(--ink);
+  }
+
+  .mark img,
+  header .beta {
+    display: none;
+  }
+
+  /* The row under the button takes what is left of the first screen. */
+  .reel {
+    display: grid;
+    grid-template-columns: var(--film) minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "roll claim   stage"
+      "roll act     stage"
+      "roll .       stage"
+      "roll pick    pick"
+      "roll shoot   shoot"
+      "roll develop develop";
+    column-gap: var(--gap);
+  }
+
+  /* The claim sits in the middle of the first screen, and never under the head of the strip. */
+  .claim {
+    grid-area: claim;
+    padding-top: max(var(--drop), (100svh - var(--claim)) / 2);
+  }
+
+  h1 {
+    font-size: clamp(2.625rem, 4.6vw, 4.125rem);
+  }
+
+  .steps {
+    margin-top: 1.375rem;
+    font-size: 1.125rem;
+  }
+
+  .reel > .act {
+    grid-area: act;
+    margin-top: 1.875rem;
+    padding: 0;
+  }
+
+  .reel > .stage {
+    grid-area: stage;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100svh;
+    margin: 0;
+    padding-block: 2.5rem;
+  }
+
+  /* As tall as the screen allows, and no wider than leaves room for the claim. */
+  .lake {
+    align-self: flex-start;
+    height: min(clamp(20rem, 100svh - var(--around), 46rem), 48cqw);
+    aspect-ratio: 3 / 4;
+  }
+
+  .caption {
+    margin-top: 0.875rem;
+  }
+
+  /* The strip takes its length from the story beside it: its frames spread out on a long page and shrink on a short one. */
+  .roll {
+    grid-area: roll;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 1.125rem 0.875rem 1.125rem 3rem;
+    overflow: visible;
+    contain: size;
+  }
+
+  .roll::after {
+    position: absolute;
+    left: 0.9375rem;
+    top: 0.5rem;
+    bottom: 0;
+    width: var(--hole);
+    height: auto;
+    mask: var(--down);
+  }
+
+  .frame {
+    gap: 0.5rem;
+    min-height: 0;
+  }
+
+  .frame img {
+    min-height: 0;
+    aspect-ratio: 3 / 4;
+  }
+
+  .edge {
+    font-size: 0.65625rem;
+    letter-spacing: 0.08em;
+  }
+
+  .edge b {
+    display: inline;
+  }
+
+  .chapter {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--gap);
+  }
+
+  #pick {
+    grid-area: pick;
+  }
+
+  #shoot {
+    grid-area: shoot;
+  }
+
+  #develop {
+    grid-area: develop;
+  }
+
+  /* Every other chapter has its picture on the left. */
+  .turned {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: clamp(3rem, 8cqw, 6rem);
+  }
+
+  .turned .lead {
+    order: 1;
+  }
+
+  .chapter .stage {
+    width: min(46rem, 56cqw);
+  }
+
+  .camera {
+    width: min(20.625rem, 26cqw);
+    margin-inline: var(--gap) 0;
+  }
+
+  .screens {
+    gap: 1.75rem;
+    padding: 0;
+  }
+
+  .screens .screen {
+    flex: none;
+    width: min(16.875rem, 19cqw);
+  }
+
+  .screens .screen + .screen {
+    margin-top: 4.5rem;
   }
 }
 
 /* The narrowest phones have no room for the icon beside the name. */
 @media (max-width: 23rem) {
-  .identity img {
+  .mark img {
     display: none;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .strip {
+  html,
+  .roll {
     scroll-behavior: smooth;
-  }
-
-  dialog[open],
-  figure:not([hidden]) {
-    animation: reveal var(--shift) var(--ease);
-  }
-
-  @keyframes reveal {
-    from {
-      opacity: 0;
-    }
   }
 }
 
@@ -858,8 +833,10 @@ figcaption p {
 }
 
 @media (forced-colors: active) {
-  .pick:has(:checked),
-  .tabs button[aria-pressed="true"],
+  .frame:has(:checked) img {
+    outline-color: Highlight;
+  }
+
   .compare[aria-pressed="true"] {
     border-color: Highlight;
   }

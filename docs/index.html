@@ -32,120 +32,179 @@
   </script>
   <link rel="preload" href="fonts/IBMPlexSans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/IBMPlexMono-Medium.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/IBMPlexMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
-  <!-- Without the script, the buttons that need it are hidden. -->
-  <noscript><style>.script { display: none }</style></noscript>
+  <!-- Without the script, nothing can change the film: the button is hidden and the frames are only pictures. -->
+  <noscript><style>.script, .frame input { display: none }</style></noscript>
   <script src="site.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to the main content</a>
 
   <div class="page">
+    <!-- On a computer the name sits in the head of the film strip, on the curve of the app's icon. -->
+    <!-- When the app is live, put this in place of each TestFlight link: <a class="beta" href="https://apps.apple.com/app/id6853645132">Get it on the App Store</a> -->
     <header>
-      <a class="identity" href="./">
-        <img src="icon.svg" width="38" height="38" alt="">
-        <span class="mark">SLOW FILM</span>
+      <svg class="flag" viewBox="0 0 150 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H150V140C150 207 0 233 0 300Z"/></svg>
+      <a class="mark" href="./">
+        <img src="icon.svg" width="30" height="30" alt="">
+        <span>Slow</span> <span>Film</span>
       </a>
-      <p class="kind">Free film camera for iPhone</p>
-      <div class="install">
-        <!-- When the app is live, put this in place of the TestFlight link: <a class="beta" href="https://apps.apple.com/app/id6853645132">Get it on the App Store</a> -->
-        <a class="beta" href="https://testflight.apple.com/join/GRAm83mQ">Try on TestFlight</a>
-        <button type="button" class="qr-button script" aria-label="Show a QR code to scan with your iPhone" aria-haspopup="dialog" aria-controls="scan" title="Scan with your iPhone">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 0v4h3m4-7v.1M21 21v.1"/></svg>
-        </button>
-      </div>
+      <a class="beta" href="https://testflight.apple.com/join/GRAm83mQ">Try on TestFlight</a>
     </header>
 
     <main id="main">
-      <section class="viewer" aria-label="2 photos in the film you pick">
+      <div class="reel">
         <div class="claim">
           <h1>Photos your phone can't take by itself.</h1>
-          <p>Pick a film. Take the photo. Watch it develop.</p>
+          <p class="steps"><a href="#pick">Pick a film.</a> <a href="#shoot">Take the photo.</a> <a href="#develop">Watch it develop.</a></p>
         </div>
 
-        <div class="prints">
+        <div class="stage">
           <div class="print lake">
-            <img data-film="marigold-200" src="img/lake/marigold-200.webp" srcset="img/lake/marigold-200-s.webp 600w, img/lake/marigold-200.webp 960w" sizes="(max-width: 48rem) 70vw, 30vw" width="960" height="1280" fetchpriority="high" alt="A blue sky and trees reflected in a still lake.">
+            <img data-film="marigold-200" src="img/lake/marigold-200.webp" srcset="img/lake/marigold-200-s.webp 600w, img/lake/marigold-200.webp 960w" sizes="(max-width: 62rem) 92vw, 34vw" width="960" height="1280" fetchpriority="high" alt="A blue sky and trees reflected in a still lake.">
           </div>
-          <div class="print window">
-            <img data-film="marigold-200" src="img/window/marigold-200.webp" srcset="img/window/marigold-200-s.webp 800w, img/window/marigold-200.webp 1380w" sizes="(max-width: 48rem) 80vw, 60vw" width="1380" height="1080" fetchpriority="high" alt="The last sunlight reflected in windows above a wall of ivy.">
+          <div class="caption" role="status" aria-atomic="true">
+            <p class="stock">Marigold 200</p>
+            <p id="note">Golden highlights and rich colour.</p>
           </div>
         </div>
 
-        <div class="band">
-          <div class="readout">
-            <div class="caption" role="status" aria-atomic="true">
-              <h2 class="stock" id="stock">Marigold 200</h2>
-              <p id="note">Golden highlights and rich colour.</p>
+        <div class="roll" role="radiogroup" aria-label="Choose a film">
+          <label class="frame">
+            <input name="film" type="radio" value="lantern-400" data-note="Soft colour with a little warmth." aria-label="Lantern 400">
+            <img src="img/strip/lantern-400.webp" width="276" height="368" alt="">
+            <span class="edge" aria-hidden="true"><b>01</b><i style="--ground: #e8923a"></i>Lantern 400</span>
+          </label>
+          <label class="frame">
+            <input name="film" type="radio" value="marigold-200" data-note="Golden highlights and rich colour." aria-label="Marigold 200" checked>
+            <img src="img/strip/marigold-200.webp" width="276" height="368" alt="">
+            <span class="edge" aria-hidden="true"><b>02</b><i style="--ground: #f4c430"></i>Marigold 200</span>
+          </label>
+          <label class="frame">
+            <input name="film" type="radio" value="fern-400" data-note="Cool whites and green shadows." aria-label="Fern 400">
+            <img src="img/strip/fern-400.webp" width="276" height="368" alt="">
+            <span class="edge" aria-hidden="true"><b>03</b><i style="--ground: #356b47"></i>Fern 400</span>
+          </label>
+          <label class="frame">
+            <input name="film" type="radio" value="attic-200" data-note="Faded blacks and a warm pink cast." aria-label="Attic 200">
+            <img src="img/strip/attic-200.webp" width="276" height="368" alt="">
+            <span class="edge" aria-hidden="true"><b>04</b><i style="--ground: #c49a7c"></i>Attic 200</span>
+          </label>
+          <label class="frame">
+            <input name="film" type="radio" value="carmine-64" data-note="Deep blacks and bold colour." aria-label="Carmine 64">
+            <img src="img/strip/carmine-64.webp" width="276" height="368" loading="lazy" alt="">
+            <span class="edge" aria-hidden="true"><b>05</b><i style="--ground: #b8243c"></i>Carmine 64</span>
+          </label>
+          <label class="frame">
+            <input name="film" type="radio" value="prism-50" data-note="Clear blues and saturated greens." aria-label="Prism 50">
+            <img src="img/strip/prism-50.webp" width="276" height="368" loading="lazy" alt="">
+            <span class="edge" aria-hidden="true"><b>06</b><i style="--ground: #6c4cd9"></i>Prism 50</span>
+          </label>
+          <label class="frame">
+            <input name="film" type="radio" value="glacier-100" data-note="Cool, clean colour and fine grain." aria-label="Glacier 100">
+            <img src="img/strip/glacier-100.webp" width="276" height="368" loading="lazy" alt="">
+            <span class="edge" aria-hidden="true"><b>07</b><i style="--ground: #9bd3ee"></i>Glacier 100</span>
+          </label>
+          <label class="frame">
+            <input name="film" type="radio" value="crossfire-100" data-note="Yellow highlights and inky blue shadows." aria-label="Crossfire 100">
+            <img src="img/strip/crossfire-100.webp" width="276" height="368" loading="lazy" alt="">
+            <span class="edge" aria-hidden="true"><b>08</b><i style="--ground: #c8e03a"></i>Crossfire 100</span>
+          </label>
+          <label class="frame">
+            <input name="film" type="radio" value="matinee-50d" data-note="Soft daylight colours and fine grain." aria-label="Matinee 50D">
+            <img src="img/strip/matinee-50d.webp" width="276" height="368" loading="lazy" alt="">
+            <span class="edge" aria-hidden="true"><b>09</b><i style="--ground: #e9d9b0"></i>Matinee 50D</span>
+          </label>
+          <label class="frame">
+            <input name="film" type="radio" value="sodium-800t" data-note="Blue shadows and a red glow around lights." aria-label="Sodium 800T">
+            <img src="img/strip/sodium-800t.webp" width="276" height="368" loading="lazy" alt="">
+            <span class="edge" aria-hidden="true"><b>10</b><i style="--ground: #1f2b3d"></i>Sodium 800T</span>
+          </label>
+          <label class="frame">
+            <input name="film" type="radio" value="newsprint-400" data-note="Strong contrast and coarse grain." aria-label="Newsprint 400">
+            <img src="img/strip/newsprint-400.webp" width="276" height="368" loading="lazy" alt="">
+            <span class="edge" aria-hidden="true"><b>11</b><i style="--ground: #d8d4ca"></i>Newsprint 400</span>
+          </label>
+          <label class="frame">
+            <input name="film" type="radio" value="pewter-400" data-note="Soft greys with open shadows." aria-label="Pewter 400">
+            <img src="img/strip/pewter-400.webp" width="276" height="368" loading="lazy" alt="">
+            <span class="edge" aria-hidden="true"><b>12</b><i style="--ground: #5c6369"></i>Pewter 400</span>
+          </label>
+          <label class="frame">
+            <input name="film" type="radio" value="porcelain-100" data-note="Fine grain and smooth greys." aria-label="Porcelain 100">
+            <img src="img/strip/porcelain-100.webp" width="276" height="368" loading="lazy" alt="">
+            <span class="edge" aria-hidden="true"><b>13</b><i style="--ground: #f1efea"></i>Porcelain 100</span>
+          </label>
+          <label class="frame">
+            <input name="film" type="radio" value="soot-3200" data-note="Heavy grain and a silver glow." aria-label="Soot 3200">
+            <img src="img/strip/soot-3200.webp" width="276" height="368" loading="lazy" alt="">
+            <span class="edge" aria-hidden="true"><b>14</b><i style="--ground: #262321"></i>Soot 3200</span>
+          </label>
+        </div>
+
+        <div class="act">
+          <a class="beta" href="https://testflight.apple.com/join/GRAm83mQ">Try on TestFlight</a>
+          <p>Free for iPhone.<br>No subscription, no adverts, no account.</p>
+        </div>
+
+        <section class="chapter" id="pick" aria-labelledby="pick-title">
+          <div class="lead">
+            <h2 id="pick-title"><span class="count" aria-hidden="true">01</span>Pick a film.</h2>
+            <p>14 original films. Each one changes the colour, the contrast and the grain.</p>
+          </div>
+          <div class="stage">
+            <div class="print window">
+              <img data-film="marigold-200" src="img/window/marigold-200.webp" srcset="img/window/marigold-200-s.webp 800w, img/window/marigold-200.webp 1380w" sizes="(max-width: 62rem) 92vw, 46rem" width="1380" height="1080" loading="lazy" alt="The last sunlight reflected in windows above a wall of ivy.">
             </div>
-            <div class="tools script">
-              <button type="button" class="pill compare" aria-pressed="false" aria-label="Compare with no film">
+            <div class="caption">
+              <p class="stock" aria-hidden="true">Marigold 200</p>
+              <button type="button" class="compare script" aria-pressed="false" aria-label="Compare with no film">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" stroke="none" fill="currentColor"/></svg>
                 <span>Compare</span>
               </button>
-              <button type="button" class="pill app-open" aria-haspopup="dialog" aria-controls="app">See the app</button>
             </div>
           </div>
+        </section>
 
-          <div class="strip" role="radiogroup" aria-label="Choose a film">
-            <label class="pick">
-              <input name="film" type="radio" value="lantern-400" data-note="Soft colour with a little warmth." aria-label="Lantern 400">
-              <span class="label negative" style="--ground: #e8923a"><span class="name">Lantern</span> <span class="speed">400</span></span>
-            </label>
-            <label class="pick">
-              <input name="film" type="radio" value="marigold-200" data-note="Golden highlights and rich colour." aria-label="Marigold 200" checked>
-              <span class="label negative" style="--ground: #f4c430"><span class="name">Marigold</span> <span class="speed">200</span></span>
-            </label>
-            <label class="pick">
-              <input name="film" type="radio" value="fern-400" data-note="Cool whites and green shadows." aria-label="Fern 400">
-              <span class="label negative light" style="--ground: #356b47"><span class="name">Fern</span> <span class="speed">400</span></span>
-            </label>
-            <label class="pick">
-              <input name="film" type="radio" value="attic-200" data-note="Faded blacks and a warm pink cast." aria-label="Attic 200">
-              <span class="label negative" style="--ground: #c49a7c"><span class="name">Attic</span> <span class="speed">200</span></span>
-            </label>
-            <label class="pick">
-              <input name="film" type="radio" value="carmine-64" data-note="Deep blacks and bold colour." aria-label="Carmine 64">
-              <span class="label slide light" style="--ground: #b8243c"><span class="name">Carmine</span> <span class="speed">64</span></span>
-            </label>
-            <label class="pick">
-              <input name="film" type="radio" value="prism-50" data-note="Clear blues and saturated greens." aria-label="Prism 50">
-              <span class="label slide light" style="--ground: #6c4cd9"><span class="name">Prism</span> <span class="speed">50</span></span>
-            </label>
-            <label class="pick">
-              <input name="film" type="radio" value="glacier-100" data-note="Cool, clean colour and fine grain." aria-label="Glacier 100">
-              <span class="label slide" style="--ground: #9bd3ee"><span class="name">Glacier</span> <span class="speed">100</span></span>
-            </label>
-            <label class="pick">
-              <input name="film" type="radio" value="crossfire-100" data-note="Yellow highlights and inky blue shadows." aria-label="Crossfire 100">
-              <span class="label slide" style="--ground: #c8e03a"><span class="name">Crossfire</span> <span class="speed">100</span></span>
-            </label>
-            <label class="pick">
-              <input name="film" type="radio" value="matinee-50d" data-note="Soft daylight colours and fine grain." aria-label="Matinee 50D">
-              <span class="label cinema" style="--ground: #e9d9b0"><span class="name">Matinee</span> <span class="speed">50D</span></span>
-            </label>
-            <label class="pick">
-              <input name="film" type="radio" value="sodium-800t" data-note="Blue shadows and a red glow around lights." aria-label="Sodium 800T">
-              <span class="label cinema" style="--ground: #1f2b3d; --text: #ffa033; --holes: #ffa033"><span class="name">Sodium</span> <span class="speed">800T</span></span>
-            </label>
-            <label class="pick">
-              <input name="film" type="radio" value="newsprint-400" data-note="Strong contrast and coarse grain." aria-label="Newsprint 400">
-              <span class="label mono" style="--ground: #d8d4ca"><span class="name">Newsprint</span> <span class="speed">400</span></span>
-            </label>
-            <label class="pick">
-              <input name="film" type="radio" value="pewter-400" data-note="Soft greys with open shadows." aria-label="Pewter 400">
-              <span class="label mono light" style="--ground: #5c6369"><span class="name">Pewter</span> <span class="speed">400</span></span>
-            </label>
-            <label class="pick">
-              <input name="film" type="radio" value="porcelain-100" data-note="Fine grain and smooth greys." aria-label="Porcelain 100">
-              <span class="label mono" style="--ground: #f1efea"><span class="name">Porcelain</span> <span class="speed">100</span></span>
-            </label>
-            <label class="pick">
-              <input name="film" type="radio" value="soot-3200" data-note="Heavy grain and a silver glow." aria-label="Soot 3200">
-              <span class="label mono light outlined" style="--ground: #262321"><span class="name">Soot</span> <span class="speed">3200</span></span>
-            </label>
+        <section class="chapter turned" id="shoot" aria-labelledby="shoot-title">
+          <div class="lead">
+            <h2 id="shoot-title"><span class="count" aria-hidden="true">02</span>Take the photo.</h2>
+            <p>The viewfinder shows the film before you shoot. Take the photo and it goes straight to Photos.</p>
           </div>
+          <div class="screen camera">
+            <img data-film="marigold-200" src="img/phone/marigold-200.webp" width="660" height="1434" loading="lazy" alt="The Slow Film camera with the light meter, the focal lengths and the film labels.">
+          </div>
+        </section>
+
+        <section class="chapter" id="develop" aria-labelledby="develop-title">
+          <div class="lead">
+            <h2 id="develop-title"><span class="count" aria-hidden="true">03</span>Watch it develop.</h2>
+            <p>A roll has 12 frames. Open a finished roll and all 12 develop together.</p>
+            <p>Change your mind, and develop a photo again in another film.</p>
+            <p class="small">Negatives live in the app and not in your phone's backup, so deleting the app removes them.</p>
+          </div>
+          <div class="screens">
+            <div class="screen">
+              <img src="img/roll.webp" width="720" height="1564" loading="lazy" alt="A finished roll of 12 lake photos, each in a different film.">
+            </div>
+            <div class="screen">
+              <img data-film="marigold-200" src="img/frame/marigold-200.webp" width="560" height="1217" loading="lazy" alt="One frame and its settings, with film labels for developing it again.">
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="closing" aria-labelledby="closing-title">
+        <div>
+          <h2 id="closing-title">The film is the edit.</h2>
+          <div class="act">
+            <a class="beta" href="https://testflight.apple.com/join/GRAm83mQ">Try on TestFlight</a>
+            <p>Free for iPhone.<br>No subscription, no adverts, no account.</p>
+          </div>
+        </div>
+        <div class="scan">
+          <img src="img/testflight.svg" width="148" height="148" loading="lazy" alt="QR code for the Slow Film beta on TestFlight.">
+          <p>Scan with your iPhone</p>
         </div>
       </section>
     </main>
@@ -159,58 +218,5 @@
       </nav>
     </footer>
   </div>
-
-  <dialog id="scan" aria-labelledby="scan-title">
-    <button class="close" autofocus aria-label="Close the QR code" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-    </button>
-    <div class="scan-body">
-      <h2 id="scan-title">Scan with your iPhone</h2>
-      <img src="img/testflight.svg" width="222" height="222" loading="lazy" alt="QR code for the Slow Film beta on TestFlight.">
-      <a class="beta" href="https://testflight.apple.com/join/GRAm83mQ">Open in TestFlight</a>
-      <p>Free for iPhone.</p>
-    </div>
-  </dialog>
-
-  <dialog id="app" aria-label="Inside Slow Film">
-    <button class="close" autofocus aria-label="Close the app preview" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-    </button>
-    <div class="inside">
-      <div class="tabs" role="group" aria-label="App screens">
-        <button type="button" aria-pressed="true" aria-controls="camera">Camera</button>
-        <button type="button" aria-pressed="false" aria-controls="roll">Roll</button>
-        <button type="button" aria-pressed="false" aria-controls="frame">Frame</button>
-      </div>
-      <div class="slides" aria-live="polite">
-        <figure id="camera">
-          <img data-film="marigold-200" src="img/phone/marigold-200.webp" width="660" height="1434" loading="lazy" alt="The Slow Film camera with the light meter, the focal lengths and the film labels.">
-          <figcaption>
-            <h3>The film is the edit.</h3>
-            <p>The viewfinder shows the film before you shoot. Take the photo and it goes straight to Photos.</p>
-          </figcaption>
-        </figure>
-        <figure id="roll" hidden>
-          <img src="img/roll.webp" width="720" height="1564" loading="lazy" alt="A finished roll of 12 lake photos, each in a different film.">
-          <figcaption>
-            <h3>A roll has 12 frames.</h3>
-            <p>Open a finished roll and all 12 frames develop together. Save or share the roll as 1 picture.</p>
-          </figcaption>
-        </figure>
-        <figure id="frame" hidden>
-          <img src="img/frame.webp" width="720" height="1564" loading="lazy" alt="One frame and its settings, with film labels for developing it again.">
-          <figcaption>
-            <h3>Develop it again.</h3>
-            <p>Change your mind, and develop a photo again in another film.</p>
-            <p class="small">Negatives live in the app and not in your phone's backup, so deleting the app removes them.</p>
-          </figcaption>
-        </figure>
-      </div>
-      <div class="facts">
-        <a class="beta" href="https://testflight.apple.com/join/GRAm83mQ">Try on TestFlight</a>
-        <p>Free for iPhone. No subscription, no adverts, no account.</p>
-      </div>
-    </div>
-  </dialog>
 </body>
 </html>
