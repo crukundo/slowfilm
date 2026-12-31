@@ -156,6 +156,13 @@ final class CameraSession: NSObject, @unchecked Sendable {
             throw error
         }
 
+        // A camera may come back as it was left. Free it, so a hold never outlives a change of lens.
+        if (try? device.lockForConfiguration()) != nil {
+            if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
+            if device.isExposureModeSupported(.continuousAutoExposure) { device.exposureMode = .continuousAutoExposure }
+            device.unlockForConfiguration()
+        }
+
         let capture = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
         rotation = capture
         if let connection = videoOutput.connection(with: .video) {
@@ -220,13 +227,18 @@ final class CameraSession: NSObject, @unchecked Sendable {
 
     @MainActor
     private func readDeviceTurn() {
-        switch UIDevice.current.orientation {
-        case .portrait: setDeviceTurn(0)
-        case .landscapeLeft: setDeviceTurn(90)
-        case .portraitUpsideDown: setDeviceTurn(180)
-        case .landscapeRight: setDeviceTurn(270)
         // Lying flat says nothing about the turn. Keep the last one.
-        default: break
+        if let turn = Self.turn(for: UIDevice.current.orientation) { setDeviceTurn(turn) }
+    }
+
+    /// How far a phone is turned from upright, in degrees. A phone lying flat gives no answer.
+    static func turn(for orientation: UIDeviceOrientation) -> CGFloat? {
+        switch orientation {
+        case .portrait: 0
+        case .landscapeLeft: 90
+        case .portraitUpsideDown: 180
+        case .landscapeRight: 270
+        default: nil
         }
     }
 
@@ -329,6 +341,23 @@ final class CameraSession: NSObject, @unchecked Sendable {
                 device.exposurePointOfInterest = sensor
                 device.exposureMode = .continuousAutoExposure
             }
+            device.unlockForConfiguration()
+        }
+    }
+
+    /// Focuses and meters at a point, then holds both there. The next `focus` frees them.
+    /// Returns once they are held. Focus holds by itself after `focus`, so this holds exposure.
+    func hold(atViewPoint point: CGPoint, mirrored: Bool) async {
+        focus(atViewPoint: point, mirrored: mirrored)
+        // The camera takes a moment to start adjusting. Then wait for it to settle, for 1.5 seconds at most.
+        for check in 1...15 {
+            try? await Task.sleep(for: .milliseconds(100))
+            if check >= 3, let device, !device.isAdjustingFocus, !device.isAdjustingExposure { break }
+        }
+        guard !Task.isCancelled else { return }
+        queue.async {
+            guard let device = self.device, (try? device.lockForConfiguration()) != nil else { return }
+            if device.isExposureModeSupported(.locked) { device.exposureMode = .locked }
             device.unlockForConfiguration()
         }
     }

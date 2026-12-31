@@ -75,6 +75,15 @@ final class CameraModel {
     private(set) var stock: FilmStock
     /// Exposure compensation in stops.
     private(set) var exposureBias: Double = 0
+    /// Exposure compensation runs 2 stops either way, in thirds of a stop.
+    static let exposureThirds = -6...6
+    /// Whether focus and exposure are held at a point. A hold lasts until the next tap or change of camera.
+    enum Hold { case free, settling, held }
+    private(set) var hold = Hold.free
+    @ObservationIgnored private var holding: Task<Void, Never>?
+    /// How far the controls turn to stay upright when the phone is turned, in degrees.
+    /// The screen itself stays put, as in the phone's own camera.
+    private(set) var turn: Double = 0
     private(set) var reading: MeterReading?
     private(set) var isCapturing = false
     /// Frames still in the darkroom.
@@ -103,6 +112,10 @@ final class CameraModel {
     private(set) var mirrorSelfies: Bool
     /// Fires the flash with each photo.
     private(set) var flash: Bool
+    /// Shows ISO, shutter time, aperture and light level above the viewfinder.
+    private(set) var showMeter: Bool
+    /// Names lenses by focal length. Off names them as the phone's own camera does: 0.5×, 1×, 2×.
+    private(set) var lensesInMillimetres: Bool
     /// True when the camera in use has a flash.
     private(set) var canFlash = false
     var notice: String?
@@ -142,6 +155,8 @@ final class CameraModel {
         static let filmPreview = "filmPreview"
         static let mirrorSelfies = "mirrorSelfies"
         static let flash = "flash"
+        static let showMeter = "showMeter"
+        static let lensesInMillimetres = "lensesInMillimetres"
         static let focalLength = "focalLength"
         static let frontFocalLength = "frontFocalLength"
     }
@@ -157,6 +172,8 @@ final class CameraModel {
         defaults.set(choices.filmPreview, forKey: Key.filmPreview)
         defaults.set(choices.mirrorSelfies, forKey: Key.mirrorSelfies)
         defaults.set(choices.flash, forKey: Key.flash)
+        defaults.set(choices.showMeter, forKey: Key.showMeter)
+        defaults.set(choices.lensesInMillimetres, forKey: Key.lensesInMillimetres)
     }
 
     /// Passes the choices to the camera on the Lock Screen, which cannot read them from the app.
@@ -166,7 +183,7 @@ final class CameraModel {
             stockID: stock.id, focalLength: defaults.integer(forKey: Key.focalLength),
             frontFocalLength: defaults.integer(forKey: Key.frontFocalLength),
             proRAW: proRAW, showGrid: showGrid, filmPreview: filmPreview, mirrorSelfies: mirrorSelfies,
-            flash: flash)
+            flash: flash, showMeter: showMeter, lensesInMillimetres: lensesInMillimetres)
         Task { try? await OpenCamera.updateAppContext(choices) }
     }
 
@@ -179,6 +196,8 @@ final class CameraModel {
         filmPreview = defaults.object(forKey: Key.filmPreview) as? Bool ?? true
         mirrorSelfies = defaults.object(forKey: Key.mirrorSelfies) as? Bool ?? true
         flash = defaults.bool(forKey: Key.flash)
+        showMeter = defaults.bool(forKey: Key.showMeter)
+        lensesInMillimetres = defaults.bool(forKey: Key.lensesInMillimetres)
 
         let film = FilmDeveloper(context: FilmDeveloper.makeContext(device: MTLCreateSystemDefaultDevice()))
         self.film = film
@@ -190,6 +209,8 @@ final class CameraModel {
             film.prepare([first] + Stocks.all)
         }
         shareChoices()
+        UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+        followTurn()
         if handoff != nil {
             session.followDeviceTurn()
         } else {
@@ -242,8 +263,7 @@ final class CameraModel {
             frontLenses = Lens.frontOptions(deviceID: front.uniqueID, nativeFocalLength: CameraSession.equivalentFocalLength(front))
         }
         lenses = backLenses
-        let main = lenses.filter { !$0.isCrop }.min { abs($0.focalLength - 24) < abs($1.focalLength - 24) }
-        guard let initial = lenses.first(where: { $0.focalLength == wanted }) ?? main else {
+        guard let initial = lenses.first(where: { $0.focalLength == wanted }) ?? mainLens else {
             status = .failed("No camera was found on this device.")
             return
         }
@@ -270,6 +290,7 @@ final class CameraModel {
 
     func resume() {
         isActive = true
+        followTurn()
         guard !Self.isSimulated, status == .ready else { return }
         session.start()
         startMeter()
@@ -296,6 +317,7 @@ final class CameraModel {
         shareChoices()
         UISelectionFeedbackGenerator().selectionChanged()
         guard previous?.deviceID != newLens.deviceID else { return }
+        release()
         if Self.isSimulated {
             // No camera to restart here. Show the same transition, so it can be judged.
             isSwitchingCamera = true
@@ -316,14 +338,34 @@ final class CameraModel {
         UISelectionFeedbackGenerator().selectionChanged()
     }
 
+    /// Moves to the next film in the strip, or the one before. Stops at either end.
+    func stepStock(by offset: Int) {
+        guard let index = Stocks.all.firstIndex(where: { $0.id == stock.id }) else { return }
+        select(Stocks.all[min(max(index + offset, 0), Stocks.all.count - 1)])
+    }
+
     func setProRAW(_ enabled: Bool) {
         proRAW = enabled
         defaults.set(enabled, forKey: Key.proRAW)
         shareChoices()
-        if let lens, !Self.isSimulated { reconfigure(for: lens) }
+        if let lens, !Self.isSimulated {
+            release()
+            reconfigure(for: lens)
+        }
     }
 
     var canFlip: Bool { !frontLenses.isEmpty }
+
+    /// The back lens the phone's own camera calls 1×: the real lens nearest 24 mm.
+    private var mainLens: Lens? {
+        backLenses.filter { !$0.isCrop }.min { abs($0.focalLength - 24) < abs($1.focalLength - 24) }
+    }
+
+    /// A lens's zoom as the phone's own camera counts it. The main back lens is 1, and so is the selfie camera's own lens.
+    func magnification(of lens: Lens) -> Double {
+        let base = lens.isFront ? lens.nativeFocalLength : mainLens?.focalLength ?? lens.nativeFocalLength
+        return Double(lens.focalLength) / Double(base)
+    }
 
     /// Switches between the back cameras and the selfie camera.
     func flip() {
@@ -358,6 +400,18 @@ final class CameraModel {
         UISelectionFeedbackGenerator().selectionChanged()
     }
 
+    func setShowMeter(_ enabled: Bool) {
+        showMeter = enabled
+        defaults.set(enabled, forKey: Key.showMeter)
+        shareChoices()
+    }
+
+    func setLensesInMillimetres(_ enabled: Bool) {
+        lensesInMillimetres = enabled
+        defaults.set(enabled, forKey: Key.lensesInMillimetres)
+        shareChoices()
+    }
+
     func setShowGrid(_ enabled: Bool) {
         showGrid = enabled
         defaults.set(enabled, forKey: Key.showGrid)
@@ -380,10 +434,22 @@ final class CameraModel {
         }
     }
 
-    /// Moves exposure compensation in thirds of a stop, within 2 stops either way.
+    /// Reads which way up the phone is held, and turns the controls the short way round to match.
+    func followTurn() {
+        guard let wanted = CameraSession.turn(for: UIDevice.current.orientation) else { return }
+        let change = (Double(wanted) - turn).truncatingRemainder(dividingBy: 360)
+        turn += change > 180 ? change - 360 : change < -180 ? change + 360 : change
+    }
+
+    /// Sets exposure compensation in thirds of a stop.
+    func setExposure(thirds: Int) {
+        let range = Self.exposureThirds
+        setExposureBias(Double(min(max(thirds, range.lowerBound), range.upperBound)) / 3)
+    }
+
+    /// Moves exposure compensation by thirds of a stop.
     func adjustExposure(thirds: Int) {
-        let steps = (exposureBias * 3).rounded() + Double(thirds)
-        setExposureBias(min(max(steps, -6), 6) / 3)
+        setExposure(thirds: Int((exposureBias * 3).rounded()) + thirds)
     }
 
     func resetExposure() { setExposureBias(0) }
@@ -391,13 +457,44 @@ final class CameraModel {
     private func setExposureBias(_ stops: Double) {
         guard stops != exposureBias else { return }
         exposureBias = stops
-        UISelectionFeedbackGenerator().selectionChanged()
+        // A whole stop lands harder than the thirds between.
+        if stops == stops.rounded() {
+            UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+        } else {
+            UISelectionFeedbackGenerator().selectionChanged()
+        }
         if !Self.isSimulated { session.setExposureBias(stops) }
     }
 
-    /// Focuses and meters at a point on the full frame, 0 to 1 from the top left.
+    /// Focuses and meters at a point on the full frame, 0 to 1 from the top left. Ends a hold.
     func focus(atViewPoint point: CGPoint) {
+        release()
         if !Self.isSimulated { session.focus(atViewPoint: point, mirrored: isFront) }
+    }
+
+    /// Focuses and meters at a point, then holds both there.
+    func hold(atViewPoint point: CGPoint) {
+        release()
+        hold = .settling
+        let mirrored = isFront
+        holding = Task {
+            if Self.isSimulated {
+                // No camera to settle here. Wait as long, so the mark can be judged.
+                try? await Task.sleep(for: .milliseconds(400))
+            } else {
+                await session.hold(atViewPoint: point, mirrored: mirrored)
+            }
+            guard !Task.isCancelled else { return }
+            hold = .held
+            UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+            AccessibilityNotification.Announcement("Focus and exposure held").post()
+        }
+    }
+
+    private func release() {
+        holding?.cancel()
+        holding = nil
+        hold = .free
     }
 
     // MARK: Shutter

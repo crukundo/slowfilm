@@ -10,9 +10,23 @@ import SwiftUI
 /// close guide to the result, not an exact match.
 struct Viewfinder: View {
     @Environment(CameraModel.self) private var camera
+    /// Where the focus mark sits, 0 to 1 across the viewfinder from the top left.
     @State private var focusPoint: CGPoint?
     @State private var focusCount = 0
     @State private var blackout = false
+    /// Where the finger went down. Empty when nothing touches the viewfinder.
+    @GestureState private var touchStart: CGPoint?
+    @State private var holdTimer: Task<Void, Never>?
+    /// True once this touch has held focus, so lifting the finger does nothing more.
+    @State private var touchHeld = false
+
+    /// How long a finger rests before focus and exposure hold.
+    private static let holdTime = Duration.milliseconds(500)
+    /// A finger that moves less than this has not moved.
+    private static let slop: CGFloat = 10
+    /// A sideways move this long changes the film.
+    private static let swipe: CGFloat = 48
+    private static let centre = CGPoint(x: 0.5, y: 0.5)
 
     var body: some View {
         GeometryReader { proxy in
@@ -26,8 +40,8 @@ struct Viewfinder: View {
                 if camera.showGrid { ThirdsGrid() }
 
                 if let focusPoint {
-                    FocusReticle()
-                        .position(focusPoint)
+                    FocusMark(held: camera.hold == .held)
+                        .position(x: focusPoint.x * proxy.size.width, y: focusPoint.y * proxy.size.height)
                         .id(focusCount)
                         .transition(.opacity)
                 }
@@ -37,32 +51,79 @@ struct Viewfinder: View {
             .frame(width: proxy.size.width, height: proxy.size.height)
             .clipped()
             .contentShape(Rectangle())
-            .onTapGesture { location in
-                focus(at: location, in: proxy.size, zoom: zoom)
+            .gesture(touches(in: proxy.size))
+            .onChange(of: touchStart) { _, start in
+                holdTimer?.cancel()
+                guard let start else { return }
+                touchHeld = false
+                let point = CGPoint(x: start.x / proxy.size.width, y: start.y / proxy.size.height)
+                holdTimer = Task {
+                    try? await Task.sleep(for: Self.holdTime)
+                    guard !Task.isCancelled else { return }
+                    touchHeld = true
+                    focus(at: point, hold: true)
+                }
             }
         }
         .aspectRatio(Theme.frameShape, contentMode: .fit)
         .clipShape(Theme.shape(Theme.Radius.surface))
         .onChange(of: camera.shutterCount) { blink() }
-        .task(id: focusCount) {
-            guard focusPoint != nil else { return }
+        // The mark fades soon after a tap. It stays for as long as focus is held.
+        .task(id: MarkLife(count: focusCount, hold: camera.hold)) {
+            guard focusPoint != nil, camera.hold == .free else { return }
             try? await Task.sleep(for: .seconds(1.2))
             if !Task.isCancelled { withAnimation(.easeOut(duration: 0.25)) { focusPoint = nil } }
         }
         .accessibilityElement()
         .accessibilityLabel("Viewfinder")
+        .accessibilityValue(camera.hold == .held ? "Focus and exposure held" : "")
         .accessibilityHint("Focuses and meters on the centre.")
-        // VoiceOver cannot point at a place in the picture, so its tap uses the centre.
-        .accessibilityAction { camera.focus(atViewPoint: CGPoint(x: 0.5, y: 0.5)) }
+        // VoiceOver cannot point at a place in the picture, so its actions use the centre.
+        .accessibilityAction { focus(at: Self.centre, hold: false) }
+        .accessibilityAction(named: "Hold focus and exposure") { focus(at: Self.centre, hold: true) }
     }
 
-    private func focus(at location: CGPoint, in size: CGSize, zoom: Double) {
-        focusPoint = location
+    /// One gesture reads every touch, so a tap, a hold and a swipe never compete.
+    /// A tap focuses. A finger that rests holds focus and exposure. A sideways swipe changes the film.
+    private func touches(in size: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .updating($touchStart) { value, start, _ in start = start ?? value.startLocation }
+            .onChanged { value in
+                if Self.length(value.translation) > Self.slop { holdTimer?.cancel() }
+            }
+            .onEnded { value in
+                guard !touchHeld else { return }
+                let move = value.translation
+                if Self.length(move) <= Self.slop {
+                    let start = value.startLocation
+                    focus(at: CGPoint(x: start.x / size.width, y: start.y / size.height), hold: false)
+                } else {
+                    // Sideways as the photographer sees it, whichever way the phone is held.
+                    let turn = camera.turn * .pi / 180
+                    let across = move.width * cos(turn) + move.height * sin(turn)
+                    let along = move.height * cos(turn) - move.width * sin(turn)
+                    // A swipe to the left brings the next film, as the strip below runs.
+                    if abs(across) >= Self.swipe, abs(across) > abs(along) * 2 { camera.stepStock(by: across < 0 ? 1 : -1) }
+                }
+            }
+    }
+
+    private static func length(_ move: CGSize) -> CGFloat { hypot(move.width, move.height) }
+
+    /// Focuses at a point on the viewfinder, 0 to 1 from the top left.
+    private func focus(at point: CGPoint, hold: Bool) {
+        focusPoint = point
         focusCount += 1
         // Undo the crop enlargement to find the point on the full frame.
-        let x = (size.width / 2 + (location.x - size.width / 2) / zoom) / size.width
-        let y = (size.height / 2 + (location.y - size.height / 2) / zoom) / size.height
-        camera.focus(atViewPoint: CGPoint(x: x, y: y))
+        let zoom = camera.lens?.zoom ?? 1
+        let onFrame = CGPoint(x: 0.5 + (point.x - 0.5) / zoom, y: 0.5 + (point.y - 0.5) / zoom)
+        if hold { camera.hold(atViewPoint: onFrame) } else { camera.focus(atViewPoint: onFrame) }
+    }
+
+    /// Restarts the mark's fade when a new mark appears or a hold ends.
+    private struct MarkLife: Equatable {
+        let count: Int
+        let hold: CameraModel.Hold
     }
 
     private func blink() {
@@ -90,17 +151,46 @@ private struct ThirdsGrid: View {
     }
 }
 
-private struct FocusReticle: View {
+/// 4 corners around a small cross. The corners join into a square when focus is held.
+private struct FocusMark: View {
+    let held: Bool
     @State private var settled = false
 
     var body: some View {
-        Theme.shape(Theme.Radius.small)
-            .stroke(Theme.accent, lineWidth: 1.5)
+        Outline(reach: held ? 1 : 0.4)
+            .stroke(Theme.accent, style: StrokeStyle(lineWidth: 1.5, lineCap: .square))
             .frame(width: 72, height: 72)
             .scaleEffect(settled ? 1 : 1.35)
             .opacity(settled ? 1 : 0.4)
+            .animation(Theme.Motion.move, value: held)
             .onAppear { withAnimation(Theme.Motion.slide) { settled = true } }
             .allowsHitTesting(false)
+    }
+
+    private struct Outline: Shape {
+        /// How far each corner's arms reach towards the middle of a side. 1 closes the square.
+        var reach: Double
+        var animatableData: Double {
+            get { reach }
+            set { reach = newValue }
+        }
+
+        func path(in rect: CGRect) -> Path {
+            var path = Path()
+            let arm = rect.width / 2 * reach
+            for (x, y) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+                let corner = CGPoint(x: rect.midX + x * rect.width / 2, y: rect.midY + y * rect.height / 2)
+                path.move(to: CGPoint(x: corner.x - x * arm, y: corner.y))
+                path.addLine(to: corner)
+                path.addLine(to: CGPoint(x: corner.x, y: corner.y - y * arm))
+            }
+            let cross = rect.width / 12
+            path.move(to: CGPoint(x: rect.midX - cross, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.midX + cross, y: rect.midY))
+            path.move(to: CGPoint(x: rect.midX, y: rect.midY - cross))
+            path.addLine(to: CGPoint(x: rect.midX, y: rect.midY + cross))
+            return path
+        }
     }
 }
 

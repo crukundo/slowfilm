@@ -15,20 +15,17 @@ struct CameraScreen: View {
     @ScaledMetric(relativeTo: .caption2) private var tagLift: CGFloat = 24
     /// The contact sheet button and the button that flips the camera, either side of the shutter.
     private let sideButton: CGFloat = 52
-    /// A round mark on the viewfinder. The tap area around it is 44 points.
-    private let markSize: CGFloat = 40
 
     var body: some View {
         ZStack {
             Theme.ink.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                MeterBar()
+                topBar
 
                 Viewfinder()
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { viewfinderFrame = $0 }
-                    .overlay(alignment: .topLeading) { flashButton.padding(Theme.Space.small) }
-                    .overlay(alignment: .topTrailing) { optionsMenu.padding(Theme.Space.small) }
+                    .overlay(alignment: [.bottom, .leading, .top, .trailing][quarter]) { meter }
                     .overlay { statusOverlay }
                     .padding(.horizontal, Theme.Space.small)
 
@@ -43,6 +40,7 @@ struct CameraScreen: View {
                 .allowsHitTesting(false)
         }
         .dynamicTypeSize(Theme.cameraTextSizes)
+        .animation(reduceMotion ? nil : Theme.Motion.move, value: quarter)
         .task { await camera.start() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { camera.resume() } else if phase == .background { camera.pause() }
@@ -54,8 +52,48 @@ struct CameraScreen: View {
         }
         // A camera shortcut was used while the app was open.
         .onReceive(NotificationCenter.default.publisher(for: .openCamera)) { _ in showRoll = false }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+            camera.followTurn()
+        }
         .sheet(isPresented: $showRoll) { ContactSheetScreen() }
         .notice("Something went wrong", message: Bindable(camera).notice)
+    }
+
+    /// Flash, exposure compensation and options. They sit above the picture, not on it.
+    private var topBar: some View {
+        HStack(spacing: Theme.Space.small) {
+            flashButton
+            ExposureRuler()
+                .frame(maxWidth: .infinity)
+            optionsMenu
+        }
+        .padding(.horizontal, Theme.Space.small)
+        .frame(height: Theme.touch)
+    }
+
+    /// How many quarter turns the phone has made from upright: 0 to 3.
+    private var quarter: Int {
+        (Int((camera.turn / 90).rounded()) % 4 + 4) % 4
+    }
+
+    /// The meter's reading, for the photographer who asks for it. It runs along the foot of the
+    /// picture as they hold the phone, where a camera's finder shows its reading.
+    @ViewBuilder
+    private var meter: some View {
+        if camera.showMeter {
+            MeterReadout()
+                .padding(.horizontal, Theme.Space.medium)
+                .background(Theme.scrim, in: Capsule())
+                .fixedSize()
+                .rotationEffect(.degrees(camera.turn))
+                // On its side the reading is as wide as it was tall.
+                .frame(width: quarter % 2 == 1 ? Theme.compact : nil)
+                .padding(Theme.Space.small)
+                .allowsHitTesting(false)
+                // A turn moves it to another edge. It fades there, not slides.
+                .id(quarter)
+                .transition(.opacity)
+        }
     }
 
     @ViewBuilder
@@ -69,9 +107,10 @@ struct CameraScreen: View {
         Spacer(minLength: 0)
 
         // The labels carry their own margin above and below.
-        FilmPicker(selection: camera.stock) { camera.select($0) }
+        FilmPicker(selection: camera.stock, turn: camera.turn) { camera.select($0) }
 
-        Spacer(minLength: 0)
+        // The labels and the shutter are the 2 largest things here. Keep them apart.
+        Spacer(minLength: Theme.Space.small)
 
         bottomBar
             .padding(.horizontal, Theme.Space.wide)
@@ -84,7 +123,7 @@ struct CameraScreen: View {
             Button { openRoll() } label: {
                 ZStack {
                     if let latest = store.frames.first {
-                        FrameThumbnail(frame: latest, size: .button)
+                        FrameThumbnail(frame: latest, size: .button).upright()
                     } else {
                         Theme.panel
                         Image(systemName: "film").foregroundStyle(Theme.dim)
@@ -130,6 +169,7 @@ struct CameraScreen: View {
                 Image(systemName: "arrow.triangle.2.circlepath")
                     .font(Theme.icon)
                     .foregroundStyle(Theme.text)
+                    .upright()
                     .frame(width: sideButton, height: sideButton)
                     .background(Theme.panel, in: Circle())
             }
@@ -169,6 +209,8 @@ struct CameraScreen: View {
         Menu {
             Toggle("Film look in viewfinder", isOn: Binding(get: { camera.filmPreview }, set: { camera.setFilmPreview($0) }))
             Toggle("Grid", isOn: Binding(get: { camera.showGrid }, set: { camera.setShowGrid($0) }))
+            Toggle("Light meter", isOn: Binding(get: { camera.showMeter }, set: { camera.setShowMeter($0) }))
+            Toggle("Lenses in millimetres", isOn: Binding(get: { camera.lensesInMillimetres }, set: { camera.setLensesInMillimetres($0) }))
             Toggle("Mirror saved selfies", isOn: Binding(get: { camera.mirrorSelfies }, set: { camera.setMirrorSelfies($0) }))
             if !CameraModel.isSimulated {
                 Toggle("ProRAW", isOn: Binding(get: { camera.proRAW }, set: { camera.setProRAW($0) }))
@@ -179,10 +221,12 @@ struct CameraScreen: View {
         .accessibilityLabel("Options")
     }
 
-    /// Hidden on a camera with no flash.
+    /// Empty on a camera with no flash. It keeps its place, so the exposure control stays in the middle.
     @ViewBuilder
     private var flashButton: some View {
-        if camera.canFlash {
+        if !camera.canFlash {
+            Color.clear.frame(width: Theme.touch, height: Theme.touch)
+        } else {
             Button { camera.setFlash(!camera.flash) } label: {
                 mark(camera.flash ? "bolt.fill" : "bolt.slash", tint: camera.flash ? Theme.accent : Theme.text)
                     .contentTransition(.symbolEffect(.replace))
@@ -196,10 +240,8 @@ struct CameraScreen: View {
     private func mark(_ symbol: String, tint: Color = Theme.text) -> some View {
         Image(systemName: symbol)
             .font(Theme.icon)
-            .imageScale(.small)
             .foregroundStyle(tint)
-            .frame(width: markSize, height: markSize)
-            .background(Theme.scrim, in: Circle())
+            .upright()
             .touchTarget()
     }
 

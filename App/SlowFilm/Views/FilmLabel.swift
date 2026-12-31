@@ -36,7 +36,8 @@ struct FilmLabelStyle {
     ]
 }
 
-/// A film stock as a small label: its name, its speed and a mark for its family.
+/// A film stock as a small square label: its name, its speed and a mark for its family.
+/// It is square so it can turn to face the photographer when the phone is turned.
 ///
 /// The mark shows the family without relying on colour:
 /// - negative: a cut corner, like the start of a roll
@@ -54,7 +55,7 @@ struct FilmLabel: View {
 
     var body: some View {
         let style = FilmLabelStyle.of(stock)
-        let shape = LabelShape(radius: 8 * unit, cut: stock.kind == .colourNegative ? 14 * unit : 0)
+        let shape = LabelShape(radius: 8 * unit, cut: stock.kind == .colourNegative ? 10 * unit : 0)
 
         ZStack(alignment: .topLeading) {
             style.ground
@@ -62,19 +63,19 @@ struct FilmLabel: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(title.uppercased())
                     .font(Theme.mono(11 * unit, .bold))
-                    .tracking(0.4 * unit)
                 Spacer(minLength: 0)
                 Text(figure)
-                    .font(Theme.mono(18 * unit, .bold))
+                    .font(Theme.mono(20 * unit, .bold))
             }
             .foregroundStyle(style.text)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .padding(.leading, textInset * unit)
-            .padding(.top, 5 * unit)
-            .padding(.bottom, 3 * unit)
+            .padding(.trailing, 3 * unit)
+            .padding(.top, 6 * unit)
+            .padding(.bottom, (stock.kind == .blackAndWhite ? 10 : 3) * unit)
         }
-        .frame(width: 88 * unit, height: 48 * unit)
+        .frame(width: side * unit, height: side * unit)
         .clipShape(shape)
         .overlay { if style.outlined { shape.stroke(Theme.hairline, lineWidth: 1) } }
         // Room for the ring that marks the chosen film. It also widens the tap area.
@@ -86,6 +87,9 @@ struct FilmLabel: View {
             }
         }
     }
+
+    /// The label's width and height, before the text size setting.
+    private let side: CGFloat = 64
 
     /// The first word of the stock's name.
     private var title: String {
@@ -119,7 +123,7 @@ struct FilmLabel: View {
                 .padding(3 * unit)
         case .cinema:
             VStack(spacing: 3.5 * unit) {
-                ForEach(0..<4, id: \.self) { _ in
+                ForEach(0..<5, id: \.self) { _ in
                     RoundedRectangle(cornerRadius: 1.5 * unit, style: .continuous)
                         .fill(style.holes)
                         .frame(width: 5 * unit, height: 7 * unit)
@@ -128,12 +132,12 @@ struct FilmLabel: View {
             .padding(.leading, 4 * unit)
             .padding(.top, 5 * unit)
         case .blackAndWhite:
-            HStack(spacing: 0) {
+            VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                VStack(spacing: 0) {
+                HStack(spacing: 0) {
                     ForEach(Self.greys.indices, id: \.self) { Self.greys[$0] }
                 }
-                .frame(width: 8 * unit)
+                .frame(height: 8 * unit)
             }
         }
     }
