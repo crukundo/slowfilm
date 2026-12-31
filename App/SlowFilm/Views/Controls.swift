@@ -170,21 +170,30 @@ struct LensPicker: View {
 
     var body: some View {
         let inMillimetres = camera.lensesInMillimetres
+        // A name is known by its first lens: its focal length, or its zoom in tenths. The back and
+        // selfie cameras share the names they have in common, so those stay when the camera flips.
+        let names = camera.lensStops.map { stop in
+            LensName(id: inMillimetres ? stop[0].focalLength : Int((camera.magnification(of: stop[0]) * 10).rounded()),
+                     stop: stop)
+        }
         HStack(spacing: Theme.Space.hair) {
             // Every choice has the same width, so nothing shifts when the choice changes.
-            ForEach(camera.lensStops, id: \.first) { stop in
+            ForEach(names) { name in
+                let stop = name.stop
                 // A name with crops behind it shows the one in use.
                 let inUse = stop.first { $0 == camera.lens }
                 let selected = inUse != nil
                 let lens = inUse ?? stop[0]
                 let times = camera.magnification(of: lens)
+                let label = inMillimetres ? "\(lens.focalLength)" : Format.zoom(times)
                 Button { camera.select(from: stop) } label: {
-                    Text(inMillimetres ? "\(lens.focalLength)" : Format.zoom(times))
+                    Text(label)
                         .font(Theme.readout)
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                         .foregroundStyle(selected ? Theme.accent : (lens.isCrop ? Theme.dim : Theme.text))
+                        .rolls(on: label)
                         .upright()
                         .frame(width: Theme.touch, height: Theme.touch)
                         .background {
@@ -200,6 +209,10 @@ struct LensPicker: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // A name the other camera lacks goes quickly, so it never sits under the one that grows in.
+                .transition(reduceMotion ? .identity : .asymmetric(
+                    insertion: .scale(scale: 0.8).combined(with: .opacity),
+                    removal: .opacity.animation(Theme.Motion.press)))
                 .accessibilityLabel((inMillimetres ? "\(lens.focalLength) millimetres" : Format.spokenZoom(times))
                     + (lens.isCrop ? ", cropped" : ""))
                 .accessibilityHint(selected && stop.count > 1 ? "Steps through this lens's crops." : "")
@@ -216,6 +229,11 @@ struct LensPicker: View {
         }
         .animation(reduceMotion ? nil : Theme.Motion.slide, value: camera.lens)
     }
+}
+
+private struct LensName: Identifiable {
+    let id: Int
+    let stop: [Lens]
 }
 
 /// A strip of film stocks, each shown as its label.

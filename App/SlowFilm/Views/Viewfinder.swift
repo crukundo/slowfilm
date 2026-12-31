@@ -24,7 +24,7 @@ struct Viewfinder: View {
     private static let holdTime = Duration.milliseconds(500)
     /// A finger that moves less than this has not moved.
     private static let slop: CGFloat = 10
-    /// A sideways move this long changes the film. It must run this many times further across than along.
+    /// A move this long across the screen changes the film. It must run this many times further across than up or down.
     private static let swipe: CGFloat = 48
     private static let swipeLean: CGFloat = 2
     /// How long the mark stays after a tap.
@@ -92,7 +92,7 @@ struct Viewfinder: View {
     }
 
     /// One gesture reads every touch, so a tap, a hold and a swipe never compete.
-    /// A tap focuses. A finger that rests holds focus and exposure. A sideways swipe changes the film.
+    /// A tap focuses. A finger that rests holds focus and exposure. A swipe along the film strip changes the film.
     private func touches(in size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .updating($touchStart) { value, start, _ in start = start ?? value.startLocation }
@@ -104,15 +104,10 @@ struct Viewfinder: View {
                 let move = value.translation
                 if Self.length(move) <= Self.slop {
                     focus(at: Self.unit(value.startLocation, in: size), hold: false)
-                } else {
-                    // Sideways as the photographer sees it, whichever way the phone is held.
-                    let turn = camera.turn * .pi / 180
-                    let across = move.width * cos(turn) + move.height * sin(turn)
-                    let along = move.height * cos(turn) - move.width * sin(turn)
-                    // A swipe to the left brings the next film, as the strip below runs.
-                    if abs(across) >= Self.swipe, abs(across) > abs(along) * Self.swipeLean {
-                        camera.stepStock(by: across < 0 ? 1 : -1)
-                    }
+                } else if abs(move.width) >= Self.swipe, abs(move.width) > abs(move.height) * Self.swipeLean {
+                    // The swipe runs the way the film strip below runs, however the phone is held.
+                    // The strip does not turn, so the finger and the films move together.
+                    camera.stepStock(by: move.width < 0 ? 1 : -1)
                 }
             }
     }
