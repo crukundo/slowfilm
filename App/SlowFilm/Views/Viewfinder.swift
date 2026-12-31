@@ -145,7 +145,9 @@ private struct ThirdsGrid: View {
                     path.addLine(to: CGPoint(x: proxy.size.width, y: y))
                 }
             }
-            .stroke(Theme.text.opacity(0.28), lineWidth: 0.5)
+            // As the phone's own camera draws it: a clear light line, with a dark edge so it shows on a bright sky.
+            .stroke(Theme.text.opacity(0.6), lineWidth: 1)
+            .shadow(color: .black.opacity(0.35), radius: 1)
         }
         .allowsHitTesting(false)
     }
