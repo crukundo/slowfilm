@@ -52,9 +52,9 @@ IF YOU WANT MORE CONTROL
 
 - a meter that shows ISO, shutter time, aperture and light level
 - exposure compensation in thirds of a stop
-- real lenses by focal length, with classic lengths such as 28, 35 and 48 mm
+- zoom buttons for the lenses on your iPhone, with extra crops a tap away
 - RAW capture, with ProRAW as an option
-- a selfie camera, with mirrored selfies if you want them
+- a selfie camera with a mirrored preview
 
 PRIVATE
 
@@ -120,7 +120,7 @@ No login details or sample files are needed.
 5. Tap a frame. Under "Develop again", tap another film, then tap "Save to Photos".
 6. At the top of the frame screen, the share button opens the iOS share sheet and the delete button removes the frame's negative.
 
-Other controls on the camera screen: flash and options on the viewfinder, exposure compensation at the top right, lens buttons by focal length, and the selfie camera at the bottom right.
+Flash, exposure compensation and settings sit above the viewfinder. Swipe up or down on the picture to adjust exposure. The zoom buttons sit below the film dial, with the selfie camera button at the bottom right.
 
 The app includes a Lock Screen camera, built with Apple's LockedCameraCapture framework. To try it, add the Slow Film control to the Lock Screen, lock the phone and press the control. Photos taken there develop when the phone is unlocked and the app opens. The same control works in Control Centre and on the Action button.
 

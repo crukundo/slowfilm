@@ -107,16 +107,10 @@ final class CameraModel {
     private(set) var isSwitchingCamera = false
     private(set) var proRAW: Bool
     private(set) var showGrid: Bool
-    /// Draws the viewfinder through the chosen stock. Off shows the plain scene.
-    private(set) var filmPreview: Bool
-    /// Saves selfies flipped left to right, as the viewfinder shows them.
-    private(set) var mirrorSelfies: Bool
     /// Fires the flash with each photo.
     private(set) var flash: Bool
     /// Shows ISO, shutter time, aperture and light level on the viewfinder, beside the exposure ruler.
     private(set) var showMeter: Bool
-    /// Names lenses by focal length. Off names them as the phone's own camera does: 0.5×, 1×, 2×.
-    private(set) var lensesInMillimetres: Bool
     /// True when the camera in use has a flash.
     private(set) var canFlash = false
     var notice: String?
@@ -158,7 +152,7 @@ final class CameraModel {
 
     /// A choice that is on or off. Each is saved under its own name.
     enum Switch: String {
-        case proRAW, showGrid, filmPreview, mirrorSelfies, flash, showMeter, lensesInMillimetres
+        case proRAW, showGrid, flash, showMeter
     }
 
     /// The names the photographer's other choices are saved under.
@@ -176,11 +170,8 @@ final class CameraModel {
         defaults.set(choices.frontFocalLength, forKey: Key.frontFocalLength)
         defaults.set(choices.proRAW, forKey: Switch.proRAW.rawValue)
         defaults.set(choices.showGrid, forKey: Switch.showGrid.rawValue)
-        defaults.set(choices.filmPreview, forKey: Switch.filmPreview.rawValue)
-        defaults.set(choices.mirrorSelfies, forKey: Switch.mirrorSelfies.rawValue)
         defaults.set(choices.flash, forKey: Switch.flash.rawValue)
         defaults.set(choices.showMeter, forKey: Switch.showMeter.rawValue)
-        defaults.set(choices.lensesInMillimetres, forKey: Switch.lensesInMillimetres.rawValue)
     }
 
     /// Passes the choices to the camera on the Lock Screen, which cannot read them from the app.
@@ -189,8 +180,7 @@ final class CameraModel {
         let choices = CameraChoices(
             stockID: stock.id, focalLength: defaults.integer(forKey: Key.focalLength),
             frontFocalLength: defaults.integer(forKey: Key.frontFocalLength),
-            proRAW: proRAW, showGrid: showGrid, filmPreview: filmPreview, mirrorSelfies: mirrorSelfies,
-            flash: flash, showMeter: showMeter, lensesInMillimetres: lensesInMillimetres)
+            proRAW: proRAW, showGrid: showGrid, flash: flash, showMeter: showMeter)
         Task { try? await OpenCamera.updateAppContext(choices) }
     }
 
@@ -200,11 +190,8 @@ final class CameraModel {
         stock = Stocks.find(defaults.string(forKey: Key.stock) ?? "") ?? Stocks.lantern400
         proRAW = defaults.bool(forKey: Switch.proRAW.rawValue)
         showGrid = defaults.bool(forKey: Switch.showGrid.rawValue)
-        filmPreview = defaults.object(forKey: Switch.filmPreview.rawValue) as? Bool ?? true
-        mirrorSelfies = defaults.object(forKey: Switch.mirrorSelfies.rawValue) as? Bool ?? true
         flash = defaults.bool(forKey: Switch.flash.rawValue)
         showMeter = defaults.bool(forKey: Switch.showMeter.rawValue)
-        lensesInMillimetres = defaults.bool(forKey: Switch.lensesInMillimetres.rawValue)
 
         let film = FilmDeveloper(context: FilmDeveloper.makeContext(device: MTLCreateSystemDefaultDevice()))
         self.film = film
@@ -341,21 +328,20 @@ final class CameraModel {
         reconfigure(for: newLens)
     }
 
-    /// The lens names the row shows. Named by zoom, a real lens and its small crops share
-    /// 1 name, as on the phone's own camera. Named by focal length, each has its own.
+    /// The lens names the row shows. On the back, a real lens and its small crops share 1 name,
+    /// as on the phone's own camera. A 2× crop has a name of its own. The selfie camera has
+    /// 1 real lens, so each of its crops has a name.
     var lensStops: [[Lens]] {
+        guard !isFront else { return lenses.map { [$0] } }
         var stops: [[Lens]] = []
-        if !lensesInMillimetres {
-            for lens in lenses {
-                if lens.isCrop, lens.zoom < 2, stops.last?.first?.deviceID == lens.deviceID {
-                    stops[stops.count - 1].append(lens)
-                } else {
-                    stops.append([lens])
-                }
+        for lens in lenses {
+            if lens.isCrop, lens.zoom < 2, stops.last?.first?.deviceID == lens.deviceID {
+                stops[stops.count - 1].append(lens)
+            } else {
+                stops.append([lens])
             }
         }
-        // A single name would hide that there is a choice, as on the selfie camera.
-        return stops.count > 1 ? stops : lenses.map { [$0] }
+        return stops
     }
 
     /// Picks the first lens under a name. On the name already chosen, steps through its crops.
@@ -384,11 +370,8 @@ final class CameraModel {
         switch choice {
         case .proRAW: proRAW = enabled
         case .showGrid: showGrid = enabled
-        case .filmPreview: filmPreview = enabled
-        case .mirrorSelfies: mirrorSelfies = enabled
         case .flash: flash = enabled
         case .showMeter: showMeter = enabled
-        case .lensesInMillimetres: lensesInMillimetres = enabled
         }
         defaults.set(enabled, forKey: choice.rawValue)
         shareChoices()
@@ -512,7 +495,6 @@ final class CameraModel {
         let reading = reading
         // What the viewfinder shows at this instant. The photo is developed to the same brightness.
         let viewfinder = viewfinderReading(zoom: lens.zoom)
-        let mirrored = lens.isFront && mirrorSelfies
         let flash = flash && canFlash
 
         Task {
@@ -540,7 +522,7 @@ final class CameraModel {
             isCapturing = false
             let shot = Shot(
                 date: Date(), stockID: stock.id, focalLength: lens.focalLength,
-                nativeFocalLength: lens.nativeFocalLength, zoom: lens.zoom, isFront: lens.isFront, mirrored: mirrored,
+                nativeFocalLength: lens.nativeFocalLength, zoom: lens.zoom, isFront: lens.isFront, mirrored: false,
                 exposureBias: bias, iso: reading?.iso ?? 0, shutter: reading?.shutter ?? 0,
                 aperture: reading?.aperture ?? 0, viewfinder: viewfinder, isRAW: negative.isRAW,
                 negativeKind: negative.kind, flash: negative.flash ? true : nil)

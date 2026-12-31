@@ -9,6 +9,8 @@ import SwiftUI
 struct FilmPicker: View {
     /// The shutter that the film in the middle becomes.
     struct Shutter {
+        /// The dial's scale. It is the one that fits all 5 films between the screen's edges.
+        let unit: CGFloat
         /// Frames taken on this roll. Nil where the roll is not known.
         let shots: Int?
         let isBusy: Bool
@@ -26,7 +28,8 @@ struct FilmPicker: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 1 at the standard text size. The dial grows with its labels.
-    @ScaledMetric(relativeTo: .caption2) private var unit: CGFloat = 1
+    @ScaledMetric(relativeTo: .caption2) private var textScale: CGFloat = 1
+    private var unit: CGFloat { shutter?.unit ?? textScale }
     /// Where the dial stands, counted in films. It runs on past either end of the list.
     @State private var position: Double
     /// The film nearest the middle as the dial is drawn, which lags `position` while the dial turns.
@@ -276,6 +279,22 @@ private struct Touch: UIGestureRecognizerRepresentable {
     }
 }
 
+/// The width of the rows above and below the picture. Their end buttons line up with the dial's 2 outer films.
+struct CameraBar: ViewModifier {
+    private static let span = DialLayout(isShutter: true).rest(DialLayout.shownEachSide) * 2
+    let unit: CGFloat
+
+    init(width: CGFloat, scale: CGFloat) {
+        // Larger text grows the dial only until its outer films near the screen's edges.
+        let available = width - 2 * Theme.Space.medium - Theme.touch
+        unit = min(scale, max(0, available) / Self.span)
+    }
+
+    func body(content: Content) -> some View {
+        content.frame(width: Self.span * unit + Theme.touch, height: Theme.touch)
+    }
+}
+
 /// The dial's sizes, in points at the standard text size.
 private struct DialLayout {
     let isShutter: Bool
@@ -409,7 +428,7 @@ private struct DialFilm: View {
                 // The words change over halfway out.
                 .opacity(max(0, 1 - squareness * 2))
             }
-            FilmLabel(stock: stock)
+            FilmLabel(stock: stock, scale: unit)
                 .opacity(max(0, squareness * 2 - 1))
         }
         .frame(width: side, height: side)

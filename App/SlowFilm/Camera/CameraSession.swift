@@ -173,6 +173,11 @@ final class CameraSession: NSObject, @unchecked Sendable {
                 connection.isVideoMirrored = device.position == .front
             }
         }
+        // A saved selfie is never flipped, so writing in it reads the right way round.
+        if let photo = output.connection(with: .video), photo.isVideoMirroringSupported {
+            photo.automaticallyAdjustsVideoMirroring = false
+            photo.isVideoMirrored = false
+        }
         session.commitConfiguration()
 
         // These depend on the format the session has just chosen. Setting them

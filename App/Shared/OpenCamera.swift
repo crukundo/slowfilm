@@ -9,11 +9,8 @@ struct CameraChoices: Codable, Sendable {
     var frontFocalLength: Int
     var proRAW: Bool
     var showGrid: Bool
-    var filmPreview: Bool
-    var mirrorSelfies: Bool
     var flash: Bool
     var showMeter: Bool
-    var lensesInMillimetres: Bool
 }
 
 /// Opens the camera. The phone runs this from a control on the Lock Screen or in Control Centre,

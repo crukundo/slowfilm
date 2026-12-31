@@ -20,6 +20,18 @@ struct Viewfinder: View {
     /// True once this touch has held focus, so lifting the finger does nothing more.
     @State private var touchHeld = false
 
+    /// What a moving finger is doing. It is set once for each touch, so a swipe that curves keeps its job.
+    private enum Drag {
+        case film
+        /// `start` is the exposure when the pull began, in thirds. `from` is how far the finger had moved by then.
+        case exposure(start: Int, from: CGFloat)
+    }
+    @State private var drag: Drag?
+    /// A finger travels this far up or down before exposure follows it. A tap that drifts stops short of it.
+    private static let exposurePull: CGFloat = 24
+    /// Each third of a stop takes this much more travel.
+    private static let exposureStep: CGFloat = 32
+
     /// How long a finger rests before focus and exposure hold.
     private static let holdTime = Duration.milliseconds(500)
     /// A finger that moves less than this has not moved.
@@ -36,9 +48,8 @@ struct Viewfinder: View {
             let zoom = camera.lens?.zoom ?? 1
             ZStack {
                 LiveView(camera: camera,
-                         look: LiveFilmView.Look(stock: camera.stock, filmOn: camera.filmPreview,
-                                                 zoom: zoom, mirrored: camera.isFront,
-                                                 switching: camera.isSwitchingCamera))
+                         look: LiveFilmView.Look(stock: camera.stock, zoom: zoom, mirrored: camera.isFront,
+                                                 bias: camera.exposureBias, switching: camera.isSwitchingCamera))
 
                 if camera.showGrid {
                     // As the phone's own camera draws it: a clear light line, with a dark edge so it shows on a bright sky.
@@ -62,6 +73,7 @@ struct Viewfinder: View {
             .gesture(touches(in: proxy.size))
             .onChange(of: touchStart) { _, start in
                 holdTimer?.cancel()
+                drag = nil
                 guard let start else { return }
                 touchHeld = false
                 let point = Self.unit(start, in: proxy.size)
@@ -91,23 +103,43 @@ struct Viewfinder: View {
         .accessibilityAction(named: "Hold focus and exposure") { focus(at: Self.centre, hold: true) }
     }
 
-    /// One gesture reads every touch, so a tap, a hold and a swipe never compete.
-    /// A tap focuses. A finger that rests holds focus and exposure. A swipe along the film dial changes the film.
+    /// One gesture reads every touch, so a tap, a hold, a swipe and a pull never compete.
+    /// A tap focuses. A finger that rests holds focus and exposure. A swipe along the film dial
+    /// changes the film. A pull across it changes exposure. The dial does not turn with the phone,
+    /// so neither do these directions.
     private func touches(in size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .updating($touchStart) { value, start, _ in start = start ?? value.startLocation }
             .onChanged { value in
-                if Self.length(value.translation) > Self.slop { holdTimer?.cancel() }
+                guard !touchHeld, Self.length(value.translation) > Self.slop else { return }
+                holdTimer?.cancel()
+                let move = value.translation
+                if drag == nil {
+                    if abs(move.width) > abs(move.height) * Self.swipeLean {
+                        drag = .film
+                    } else if abs(move.height) >= Self.exposurePull, abs(move.height) > abs(move.width) * Self.swipeLean {
+                        drag = .exposure(start: camera.exposureThirds, from: move.height)
+                    }
+                }
+                if case let .exposure(start, from) = drag {
+                    // Up is brighter. The count starts where the pull was recognised.
+                    camera.setExposure(thirds: start - Int(((move.height - from) / Self.exposureStep).rounded()))
+                }
             }
             .onEnded { value in
                 guard !touchHeld else { return }
                 let move = value.translation
-                if Self.length(move) <= Self.slop {
-                    focus(at: Self.unit(value.startLocation, in: size), hold: false)
-                } else if abs(move.width) >= Self.swipe, abs(move.width) > abs(move.height) * Self.swipeLean {
-                    // The swipe runs the way the film dial below runs, however the phone is held.
-                    // The dial does not turn, so the finger and the films move together.
-                    camera.stepStock(by: move.width < 0 ? 1 : -1)
+                switch drag {
+                case .film:
+                    if abs(move.width) >= Self.swipe {
+                        camera.stepStock(by: move.width < 0 ? 1 : -1)
+                    }
+                case .exposure:
+                    break
+                case nil:
+                    if Self.length(move) <= Self.slop {
+                        focus(at: Self.unit(value.startLocation, in: size), hold: false)
+                    }
                 }
             }
     }
@@ -237,11 +269,11 @@ private struct LiveView: UIViewRepresentable {
 final class LiveFilmView: MTKView, MTKViewDelegate {
     struct Look: Equatable {
         var stock: FilmStock
-        var filmOn: Bool
         /// Crop for the chosen focal length.
         var zoom: Double
         /// Only used for the simulator's still scene. Live frames arrive already mirrored.
         var mirrored: Bool
+        var bias: Double
         /// True while the session restarts on another real camera.
         var switching: Bool
     }
@@ -250,7 +282,7 @@ final class LiveFilmView: MTKView, MTKViewDelegate {
         didSet {
             guard look != oldValue else { return }
             if let look, look.switching != (oldValue?.switching ?? false) { setSwitching(look.switching) }
-            if let look, let oldValue, look.stock != oldValue.stock || look.filmOn != oldValue.filmOn {
+            if let look, let oldValue, look.stock != oldValue.stock {
                 // A change of film fades in. The old look is drawn under the new one for a moment.
                 fadeFrom = oldValue
                 fadeStart = nil
@@ -406,6 +438,10 @@ final class LiveFilmView: MTKView, MTKViewDelegate {
             image = CIImage(cvPixelBuffer: buffer)
         } else if let still {
             image = look.mirrored ? still.oriented(.upMirrored) : still
+            // The simulator has no sensor to respond to exposure changes.
+            if look.bias != 0 {
+                image = image.applyingFilter("CIExposureAdjust", parameters: [kCIInputEVKey: look.bias])
+            }
         } else {
             return
         }
@@ -433,7 +469,6 @@ final class LiveFilmView: MTKView, MTKViewDelegate {
         let seed = frameNumber
         let scene = image
         func developed(as look: Look) -> CIImage {
-            guard look.filmOn else { return scene }
             var settings = DevelopSettings()
             // The camera has already set exposure for the live feed.
             settings.autoExposure = false

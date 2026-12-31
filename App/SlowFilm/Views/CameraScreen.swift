@@ -8,11 +8,14 @@ struct CameraScreen: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showRoll = false
+    @State private var showOptions = false
     /// Where a new photo takes off and where it lands, on the screen.
     @State private var viewfinderFrame = CGRect.zero
     @State private var thumbnailFrame = CGRect.zero
     /// How far the finished-roll tag sits above the contact sheet button: its own height and a small gap.
     @ScaledMetric(relativeTo: .caption2) private var tagLift: CGFloat = 24
+    /// 1 at the standard text size. The film dial grows with larger text, and the rows above and below keep in line with it.
+    @ScaledMetric(relativeTo: .caption2) private var dialScale: CGFloat = 1
     /// The contact sheet button and the button that flips the camera, either side of the lens names.
     private let sideButton = Theme.touch
 
@@ -20,18 +23,21 @@ struct CameraScreen: View {
         ZStack {
             Theme.ink.ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                topBar
+            GeometryReader { room in
+                let bar = CameraBar(width: room.size.width, scale: dialScale)
+                VStack(spacing: 0) {
+                    topBar.modifier(bar)
 
-                Viewfinder()
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { viewfinderFrame = $0 }
-                    .overlay(alignment: [.top, .topTrailing, .top, .topLeading][quarter]) { meter }
-                    .overlay { statusOverlay }
-                    .padding(.horizontal, Theme.Space.small)
+                    Viewfinder()
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { viewfinderFrame = $0 }
+                        .overlay(alignment: [.top, .topTrailing, .top, .topLeading][quarter]) { meter }
+                        .overlay { statusOverlay }
+                        .padding(.horizontal, Theme.Space.small)
 
-                VStack(spacing: 0) { controls }
-                    // The viewfinder takes the space it needs first. The controls take what is left.
-                    .layoutPriority(-1)
+                    VStack(spacing: 0) { controls(bar) }
+                        // The viewfinder takes the space it needs first. The controls take what is left.
+                        .layoutPriority(-1)
+                }
             }
 
             // Above everything, so the picture passes over the controls on its way.
@@ -49,10 +55,16 @@ struct CameraScreen: View {
         // The volume buttons and Camera Control take a photo. A camera on the Lock Screen must
         // answer them, or the phone closes it.
         .onCameraCaptureEvent(isEnabled: !showRoll) { event in
-            if event.phase == .ended { camera.shoot() }
+            if event.phase == .ended {
+                showOptions = false
+                camera.shoot()
+            }
         }
         // A camera shortcut was used while the app was open.
-        .onReceive(NotificationCenter.default.publisher(for: .openCamera)) { _ in showRoll = false }
+        .onReceive(NotificationCenter.default.publisher(for: .openCamera)) { _ in
+            showOptions = false
+            showRoll = false
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
             camera.followTurn()
         }
@@ -62,14 +74,12 @@ struct CameraScreen: View {
 
     /// Flash, exposure compensation and options. They sit above the picture, not on it.
     private var topBar: some View {
-        HStack(spacing: Theme.Space.small) {
+        HStack(spacing: 0) {
             flashButton
             ExposureRuler()
                 .frame(maxWidth: .infinity)
             optionsMenu
         }
-        .padding(.horizontal, Theme.Space.small)
-        .frame(height: Theme.touch)
     }
 
     /// How many quarter turns the phone has made from upright: 0 to 3.
@@ -97,7 +107,7 @@ struct CameraScreen: View {
     }
 
     @ViewBuilder
-    private var controls: some View {
+    private func controls(_ bar: CameraBar) -> some View {
         // The 2 rows share the spare height, so a taller phone gives each of them more room.
         // The viewfinder shows the film's look, so no words describe it here.
         Spacer(minLength: Theme.Space.small)
@@ -105,81 +115,74 @@ struct CameraScreen: View {
         // The film in the middle is the shutter. The Lock Screen camera cannot see the roll, so it shows no count.
         FilmPicker(
             selection: camera.stock, turn: camera.turn,
-            shutter: .init(shots: camera.handoff == nil ? store.shotsOnRoll : nil,
+            shutter: .init(unit: bar.unit, shots: camera.handoff == nil ? store.shotsOnRoll : nil,
                            isBusy: camera.isCapturing || camera.status != .ready) { camera.shoot() }
         ) { camera.select($0) }
 
         Spacer(minLength: Theme.Space.small)
 
         // The shutter sits next to the picture. The smaller controls go below it.
-        HStack(spacing: Theme.Space.hair) {
+        HStack(spacing: 0) {
             rollButton
-            Spacer(minLength: 0)
-            LensPicker().layoutPriority(1)
-            Spacer(minLength: 0)
+            LensPicker().frame(maxWidth: .infinity)
             flipButton
         }
-        .padding(.horizontal, Theme.Space.large)
+        .modifier(bar)
 
         Spacer(minLength: Theme.Space.hair)
     }
 
-    @ViewBuilder
     private var rollButton: some View {
-            Button { openRoll() } label: {
-                ZStack {
-                    if let latest = store.frames.first {
-                        FrameThumbnail(frame: latest, size: .button).upright()
-                    } else {
-                        Theme.panel
-                        Image(systemName: "film").foregroundStyle(Theme.dim)
-                    }
-                    // A new photo shows its negative here while it develops. See `ShotFlight`.
-                    // Anything else in the darkroom shows a spinner.
-                    if camera.developing > 0, !camera.showsNegative {
-                        Theme.scrim
-                        ProgressView().tint(Theme.text)
-                    }
+        Button { openRoll() } label: {
+            ZStack {
+                if let latest = store.frames.first {
+                    FrameThumbnail(frame: latest, size: .button).upright()
+                } else {
+                    Theme.panel
+                    Image(systemName: "film").foregroundStyle(Theme.dim)
                 }
-                .frame(width: sideButton, height: sideButton)
-                .clipShape(Theme.shape(Theme.Radius.control))
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { thumbnailFrame = $0 }
-                .overlay {
-                    Theme.shape(Theme.Radius.control).strokeBorder(Theme.hairline, lineWidth: 1)
+                // A new photo shows its negative here while it develops. See `ShotFlight`.
+                // Anything else in the darkroom shows a spinner.
+                if camera.developing > 0, !camera.showsNegative {
+                    Theme.scrim
+                    ProgressView().tint(Theme.text)
                 }
             }
-            .accessibilityLabel(rollLabel)
-            .accessibilityValue(store.finishedRoll.map { "Roll \($0) is finished" } ?? "")
-            .accessibilityHint(camera.handoff == nil ? "" : "Unlocks the phone and opens Slow Film.")
-            .overlay(alignment: .topLeading) {
-                if let tag {
-                    // A button of its own, because a button only answers taps inside its own frame.
-                    Button { openRoll() } label: { EdgeTag(text: tag) }
-                        .fixedSize()
-                        .offset(y: -tagLift)
-                        .transition(.scale(scale: 0.8, anchor: .bottomLeading).combined(with: .opacity))
-                        // The contact sheet button already says this.
-                        .accessibilityHidden(true)
-                }
+            .frame(width: sideButton, height: sideButton)
+            .clipShape(Theme.shape(Theme.Radius.control))
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { thumbnailFrame = $0 }
+            .overlay {
+                Theme.shape(Theme.Radius.control).strokeBorder(Theme.hairline, lineWidth: 1)
             }
-            .animation(reduceMotion ? nil : Theme.Motion.move, value: tag != nil)
-            .onChange(of: store.finishedRoll) { _, roll in
-                if let roll { AccessibilityNotification.Announcement("Roll \(roll) is finished").post() }
+        }
+        .accessibilityLabel(rollLabel)
+        .accessibilityValue(store.finishedRoll.map { "Roll \($0) is finished" } ?? "")
+        .accessibilityHint(camera.handoff == nil ? "" : "Unlocks the phone and opens Slow Film.")
+        .overlay(alignment: .topLeading) {
+            if let tag {
+                // A button of its own, because a button only answers taps inside its own frame.
+                Button { openRoll() } label: { EdgeTag(text: tag) }
+                    .fixedSize()
+                    .offset(y: -tagLift)
+                    .transition(.scale(scale: 0.8, anchor: .bottomLeading).combined(with: .opacity))
+                    // The contact sheet button already says this.
+                    .accessibilityHidden(true)
             }
-
+        }
+        .animation(reduceMotion ? nil : Theme.Motion.move, value: tag != nil)
+        .onChange(of: store.finishedRoll) { _, roll in
+            if let roll { AccessibilityNotification.Announcement("Roll \(roll) is finished").post() }
+        }
     }
 
     private var flipButton: some View {
-            Button { camera.flip() } label: {
-                Image(systemName: "arrow.triangle.2.circlepath")
-                    .font(Theme.icon)
-                    .foregroundStyle(Theme.text)
-                    .upright()
-                    .frame(width: sideButton, height: sideButton)
-                    .background(Theme.panel, in: Circle())
-            }
-            .disabled(!camera.canFlip || camera.status != .ready)
-            .accessibilityLabel(camera.isFront ? "Switch to back camera" : "Switch to selfie camera")
+        Button { camera.flip() } label: {
+            mark("arrow.triangle.2.circlepath")
+                .rotationEffect(.degrees(camera.isFront && !reduceMotion ? 180 : 0))
+                .animation(reduceMotion ? nil : Theme.Motion.move, value: camera.isFront)
+        }
+        .disabled(!camera.canFlip || camera.status != .ready)
+        .accessibilityLabel(camera.isFront ? "Switch to back camera" : "Switch to selfie camera")
     }
 
     /// Opens the contact sheets. From the Lock Screen they are out of reach, so this opens the app.
@@ -210,21 +213,15 @@ struct CameraScreen: View {
     }
 
     private var optionsMenu: some View {
-        Menu {
-            toggle("Film look in viewfinder", camera.filmPreview, .filmPreview)
-            toggle("Grid", camera.showGrid, .showGrid)
-            toggle("Light meter", camera.showMeter, .showMeter)
-            toggle("Lenses in millimetres", camera.lensesInMillimetres, .lensesInMillimetres)
-            toggle("Mirror saved selfies", camera.mirrorSelfies, .mirrorSelfies)
-            if !CameraModel.isSimulated { toggle("ProRAW", camera.proRAW, .proRAW) }
-        } label: {
-            mark("slider.horizontal.3")
+        Button { showOptions = true } label: {
+            mark("slider.horizontal.3", tint: showOptions ? Theme.accent : Theme.text)
         }
-        .accessibilityLabel("Options")
-    }
-
-    private func toggle(_ title: String, _ isOn: Bool, _ choice: CameraModel.Switch) -> some View {
-        Toggle(title, isOn: Binding(get: { isOn }, set: { camera.set(choice, to: $0) }))
+        .accessibilityLabel("Settings")
+        .popover(isPresented: $showOptions, arrowEdge: .top) {
+            CameraSettings()
+                .presentationCompactAdaptation(.popover)
+                .presentationBackground(Theme.panel)
+        }
     }
 
     /// Empty on a camera with no flash. It keeps its place, so the exposure control stays in the middle.
@@ -291,6 +288,55 @@ struct CameraScreen: View {
             .padding(Theme.Space.wide)
         }
         .clipShape(Theme.shape(Theme.Radius.surface))
+    }
+}
+
+/// The camera's settings. They open over the camera and stay open, so several can change in 1 visit.
+private struct CameraSettings: View {
+    @Environment(CameraModel.self) private var camera
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                heading("Viewfinder")
+                Spacer()
+                Button("Done") { dismiss() }
+                    .font(Theme.body.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+                    .touchTarget()
+            }
+            toggle("Grid", camera.showGrid, .showGrid)
+            toggle("Light meter", camera.showMeter, .showMeter)
+
+            if !CameraModel.isSimulated {
+                Divider().overlay(Theme.hairline).padding(.vertical, Theme.Space.medium)
+                heading("Saved photos")
+                    .padding(.bottom, Theme.Space.tight)
+                toggle("ProRAW", camera.proRAW, .proRAW)
+            }
+        }
+        .font(Theme.body)
+        .foregroundStyle(Theme.text)
+        .tint(Theme.accent)
+        .padding(.horizontal, Theme.Space.large)
+        .padding(.top, Theme.Space.tight)
+        .padding(.bottom, Theme.Space.medium)
+        .frame(idealWidth: Theme.settingsWidth)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func heading(_ title: String) -> some View {
+        Text(title.uppercased())
+            .font(Theme.edgePrint)
+            .foregroundStyle(Theme.dim)
+            .capsLabel()
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func toggle(_ title: String, _ isOn: Bool, _ choice: CameraModel.Switch) -> some View {
+        Toggle(title, isOn: Binding(get: { isOn }, set: { camera.set(choice, to: $0) }))
+            .frame(minHeight: Theme.touch)
     }
 }
 

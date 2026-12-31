@@ -9,6 +9,7 @@ struct Shot: Codable {
     let nativeFocalLength: Int
     let zoom: Double
     let isFront: Bool
+    /// True for a selfie from a build that saved them flipped. A Lock Screen shot from then may still wait to develop.
     let mirrored: Bool
     let exposureBias: Double
     let iso: Double

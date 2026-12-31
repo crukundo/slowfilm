@@ -12,14 +12,16 @@ enum Format {
         value > 0 ? String(format: "ƒ%.1f", value) : "ƒ--"
     }
 
+    /// Exposure compensation in stops, with its sign: +0.3, −1.0. The minus is a true minus sign,
+    /// as wide as the plus, so the number does not shift.
     static func bias(_ stops: Double) -> String {
-        abs(stops) < 0.01 ? "0.0" : String(format: "%+.1f", stops)
+        abs(stops) < 0.01 ? "0.0" : String(format: "%+.1f", stops).replacingOccurrences(of: "-", with: "−")
     }
 
-    /// Zoom as the phone's own camera writes it: 0.5×, 1.2×, 2×.
-    /// From 2 up it is a whole number, so a 100 mm lens beside a 24 mm one reads 4×.
-    static func zoom(_ times: Double) -> String {
-        zoomNumber(times) + "×"
+    /// Zoom as the phone's own camera writes it: 0.5, 1.2, 2. From 2 up it is a whole number.
+    /// Only the lens in use carries the × sign.
+    static func zoom(_ times: Double, selected: Bool) -> String {
+        zoomNumber(times) + (selected ? "×" : "")
     }
 
     private static func zoomNumber(_ times: Double) -> String {
@@ -67,7 +69,7 @@ struct MeterReadout: View {
                     Text("ISO \(Int(reading.iso.rounded()))")
                     Text(Format.shutter(reading.shutter))
                     Text(Format.aperture(reading.aperture))
-                    Text(String(format: "EV %.1f", reading.ev100)).foregroundStyle(Theme.dim)
+                    Text(String(format: "EV %.1f", reading.ev100))
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Meter")
@@ -76,7 +78,7 @@ struct MeterReadout: View {
                 // The reading changes 4 times a second. This stops VoiceOver from repeating it.
                 .accessibilityAddTraits(.updatesFrequently)
             } else {
-                Text("Metering").foregroundStyle(Theme.dim)
+                Text("Metering")
             }
         }
         .font(Theme.readout)
@@ -99,57 +101,63 @@ struct ExposureRuler: View {
     /// A mark's size: a third of a stop, a whole stop, and the chosen value.
     private let third = CGSize(width: 1.5, height: 6)
     private let stop = CGSize(width: 1.5, height: 12)
-    private let chosen = CGSize(width: 3, height: 20)
+    private let chosen = CGSize(width: 3, height: 17)
     /// How near 0 a finger must come, in thirds of a stop, to land on it. Other marks take half
     /// a third. 0 takes more, because it is the value people return to most.
     private let zeroCatch: CGFloat = 0.85
 
     var body: some View {
         let current = camera.exposureThirds
-        HStack(spacing: Theme.Space.tight) {
-            Text(Format.bias(camera.exposureBias))
+        let neutral = current == 0
+        HStack(spacing: 0) {
+            Text(neutral ? "−2" : Format.bias(camera.exposureBias))
                 .font(Theme.readout)
-                .monospacedDigit()
-                .foregroundStyle(current == 0 ? Theme.text : Theme.accent)
+                .foregroundStyle(neutral ? Theme.dim : Theme.accent)
                 .rolls(value: camera.exposureBias)
                 .upright()
                 .frame(width: Theme.touch)
 
             GeometryReader { proxy in
-                let gap = proxy.size.width / CGFloat(steps.count - 1)
+                // The end marks have half a step to spare. The gesture stays clear of reset and focus.
+                let gap = proxy.size.width / CGFloat(steps.count)
                 ZStack {
                     ForEach(steps, id: \.self) { step in
-                        let size = step == current ? chosen : (step % 3 == 0 ? stop : third)
+                        let major = step.isMultiple(of: 3)
+                        let size = step == current ? chosen : (major ? stop : third)
+                        let active = neutral ? Theme.text : Theme.accent
                         Capsule()
-                            .fill(step == current ? Theme.accent : (step % 3 == 0 ? Theme.text : Theme.dim))
+                            .fill(step == current ? active : Theme.dim)
                             .frame(width: size.width, height: size.height)
-                            .position(x: CGFloat(step - steps.lowerBound) * gap, y: proxy.size.height / 2)
+                            .position(x: (CGFloat(step - steps.lowerBound) + 0.5) * gap, y: proxy.size.height / 2)
                     }
                 }
                 .animation(reduceMotion ? nil : Theme.Motion.press, value: current)
-                // A finger can land a little outside the end marks.
-                .contentShape(Rectangle().inset(by: -Theme.Space.medium))
+                .contentShape(Rectangle())
                 .gesture(DragGesture(minimumDistance: 0).onChanged { value in
-                    let thirds = value.location.x / gap + CGFloat(steps.lowerBound)
+                    guard gap > 0 else { return }
+                    let thirds = (value.location.x - proxy.size.width / 2) / gap
                     camera.setExposure(thirds: abs(thirds) < zeroCatch ? 0 : Int(thirds.rounded()))
                 })
             }
             .frame(height: Theme.touch)
-            .padding(.horizontal, Theme.Space.small)
 
-            // It shows only when there is something to undo. It keeps its place, as wide
-            // as the number, so 0 on the ruler stays in the middle of the screen.
-            Button { camera.setExposure(thirds: 0) } label: {
-                Image(systemName: "arrow.counterclockwise")
-                    .font(Theme.icon)
-                    .foregroundStyle(Theme.accent)
+            // The scale stays fixed when the range labels give way to the value and reset.
+            if neutral {
+                Text("+2")
+                    .font(Theme.readout)
+                    .foregroundStyle(Theme.dim)
                     .upright()
                     .touchTarget()
+            } else {
+                Button { camera.setExposure(thirds: 0) } label: {
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(Theme.icon)
+                        .foregroundStyle(Theme.accent)
+                        .upright()
+                        .touchTarget()
+                }
+                .accessibilityLabel("Reset exposure to 0")
             }
-            .accessibilityLabel("Reset exposure to 0")
-            .opacity(current == 0 ? 0 : 1)
-            .disabled(current == 0)
-            .animation(reduceMotion ? nil : Theme.Motion.quick, value: current == 0)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Exposure compensation")
@@ -161,74 +169,64 @@ struct ExposureRuler: View {
     }
 }
 
-/// The lenses, named as the phone's own camera names them, or by focal length in 35 mm terms.
-/// Dimmer ones are crops of a real lens.
+/// The lenses, named as the phone's own camera names them. Every name has the same tap area,
+/// so nothing shifts when the choice changes. Dots under a name show the crops it holds.
 struct LensPicker: View {
     @Environment(CameraModel.self) private var camera
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var highlight
 
     var body: some View {
-        let inMillimetres = camera.lensesInMillimetres
-        // A name is known by its first lens: its focal length, or its zoom in tenths. The back and
-        // selfie cameras share the names they have in common, so those stay when the camera flips.
+        // A name is known by its zoom in tenths. The back and selfie cameras share the names
+        // they have in common, so those stay in place when the camera flips.
         let names = camera.lensStops.map { stop in
-            LensName(id: inMillimetres ? stop[0].focalLength : Int((camera.magnification(of: stop[0]) * 10).rounded()),
-                     stop: stop)
+            LensName(id: Int((camera.magnification(of: stop[0]) * 10).rounded()), stop: stop)
         }
-        HStack(spacing: Theme.Space.hair) {
-            // Every choice has the same width, so nothing shifts when the choice changes.
+        HStack(spacing: 0) {
             ForEach(names) { name in
-                let stop = name.stop
-                // A name with crops behind it shows the one in use.
-                let inUse = stop.first { $0 == camera.lens }
-                let selected = inUse != nil
-                let lens = inUse ?? stop[0]
-                let times = camera.magnification(of: lens)
-                let label = inMillimetres ? "\(lens.focalLength)" : Format.zoom(times)
-                Button { camera.select(from: stop) } label: {
-                    Text(label)
-                        .font(Theme.readout)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .foregroundStyle(selected ? Theme.accent : (lens.isCrop ? Theme.dim : Theme.text))
-                        .rolls(on: label)
-                        .upright()
-                        .frame(maxWidth: Theme.touch)
-                        .frame(height: Theme.touch)
-                        .background {
-                            if selected {
-                                // The mark is shorter than the tap area around it.
-                                Capsule()
-                                    .fill(Theme.panel)
-                                    .frame(height: Theme.compact)
-                                    .matchedGeometryEffect(id: "selected", in: highlight)
-                                    .upright()
-                            }
-                        }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                // A name the other camera lacks goes quickly, so it never sits under the one that grows in.
-                .transition(reduceMotion ? .identity : .asymmetric(
-                    insertion: .scale(scale: 0.8).combined(with: .opacity),
-                    removal: .opacity.animation(Theme.Motion.press)))
-                .accessibilityLabel((inMillimetres ? "\(lens.focalLength) millimetres" : Format.spokenZoom(times))
-                    + (lens.isCrop ? ", cropped" : ""))
-                .accessibilityHint(selected && stop.count > 1 ? "Steps through this lens's crops." : "")
-                .accessibilityAddTraits(selected ? .isSelected : [])
-            }
-            if inMillimetres {
-                Text("mm")
-                    .font(Theme.fine)
-                    .foregroundStyle(Theme.dim)
-                    .upright()
-                    .padding(.leading, Theme.Space.tight)
-                    .accessibilityHidden(true)
+                lensButton(name.stop)
+                    .transition(reduceMotion ? .identity : .asymmetric(
+                        insertion: .scale(scale: 0.8).combined(with: .opacity),
+                        removal: .opacity.animation(Theme.Motion.press)))
             }
         }
         .animation(reduceMotion ? nil : Theme.Motion.slide, value: camera.lens)
+    }
+
+    private func lensButton(_ stop: [Lens]) -> some View {
+        let index = stop.firstIndex { $0 == camera.lens }
+        let selected = index != nil
+        let lens = stop[index ?? 0]
+        let times = camera.magnification(of: lens)
+        let label = Format.zoom(times, selected: selected)
+        let spoken = Format.spokenZoom(times)
+        return Button { camera.select(from: stop) } label: {
+            Text(label)
+                .font(selected ? Theme.selectedLens : Theme.readout)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .foregroundStyle(selected ? Theme.accent : Theme.text)
+                .rolls(on: label)
+                .frame(width: Theme.touch, height: Theme.touch)
+                .overlay(alignment: .bottom) {
+                    // A name with nothing behind it needs no dot. Its colour already says it is chosen.
+                    if stop.count > 1 {
+                        HStack(spacing: Theme.Space.hair) {
+                            ForEach(stop.indices, id: \.self) { i in
+                                Circle()
+                                    .fill(i == index ? Theme.accent : Theme.dim)
+                                    .frame(width: Theme.Space.tight, height: Theme.Space.tight)
+                            }
+                        }
+                        .padding(.bottom, Theme.Space.small)
+                    }
+                }
+                .upright()
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(spoken + (lens.isCrop ? ", cropped" : ""))
+        .accessibilityHint(selected && stop.count > 1 ? "Select again to cycle through \(stop.count) zoom levels." : "")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

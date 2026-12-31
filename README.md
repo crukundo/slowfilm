@@ -56,14 +56,14 @@ The project file is generated from `App/project.yml`. After adding or removing s
 - counts the roll on the shutter's ring: 12 marks, and 1 turns amber for each frame taken
 - turns its icons, numbers and film labels to face you when you turn the phone
 - shows the camera's meter reading if you turn it on: ISO, shutter time, aperture and EV, beside the exposure ruler
-- sets exposure compensation on a ruler, in thirds of a stop
-- changes film when you swipe across the viewfinder
+- sets exposure compensation in thirds of a stop: slide the ruler, or pull up or down on the viewfinder
+- changes film when you swipe across the viewfinder, along the film dial
 - holds focus and exposure where you rest a finger, until you tap again
-- offers each real lens, plus crops of it, named as the iPhone's camera names them: 0.5×, 1×, 2×
-- keeps the row short: tap 1× again for the 1.2× and 1.5× crops
-- names lenses by focal length instead if you ask, such as 28, 35 and 48 mm
+- names each lens as the iPhone's camera does: 0.5×, 1×, 2× and, on phones that have them, 4× and 8×
+- keeps the row short: tap 1× again for the 1.2× and 1.5× crops, and dots show which is in use
+- keeps the settings open over the camera, so you can change several in 1 visit
 - switches to the selfie camera, with cropped lengths of its own
-- saves selfies mirrored, as the viewfinder shows them, unless you turn that off
+- shows the selfie view as a mirror, and saves the photo unflipped, so writing in it reads the right way round
 - develops each photo to the brightness the viewfinder showed when you pressed the shutter
 - rolls off bright areas, such as a window behind the subject, to the level the viewfinder showed
 - captures Bayer RAW, with ProRAW as an option
@@ -71,7 +71,9 @@ The project file is generated from `App/project.yml`. After adding or removing s
 - shows each new photo as a negative on the contact sheet button, until the photo is developed
 - keeps every negative, so you can develop a frame again in another stock
 - lets you swipe from frame to frame, with each frame's lens, ISO, shutter, aperture and light level under the photo
+- shows a photo full screen when you tap it or turn the phone on its side
 - lays frames out as contact sheets, 12 to a roll, in the order you shot them
+- gives every frame a square mount on the sheet, so a photo taken sideways is as large as an upright one
 - shows a whole roll at once, or larger frames when you pinch out
 - marks a finished roll: when you open its contact sheet, all 12 frames develop from negatives
 - works with VoiceOver: every control has a spoken name, and the app says when a photo is saved or a roll is finished

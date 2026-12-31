@@ -13,6 +13,8 @@ struct FrameScreen: View {
     @State private var frameID: UUID
     /// The page the photo strip rests on. It is nil for a moment while the strip moves.
     @State private var pageID: UUID?
+    /// True while the photo fills the screen. The strip is then in the cover, not on this screen.
+    @State private var fullScreen = false
     @State private var choice: FilmStock?
     /// The frame developed in the stock being tried. It sits over the saved photo.
     @State private var preview: UIImage?
@@ -64,6 +66,14 @@ struct FrameScreen: View {
         }
         // The screen shrinks back to whichever frame is on show, not only the one that was tapped.
         .zoomDestination(frameID, in: zoom)
+        .onChange(of: sideways, initial: true) { _, turned in
+            if turned, canExpand { fullScreen = true }
+        }
+        .fullScreenCover(isPresented: $fullScreen) {
+            if let frame = store.frame(frameID) {
+                fullScreenPhotos(frame)
+            }
+        }
     }
 
     private func content(_ frame: Frame) -> some View {
@@ -71,7 +81,18 @@ struct FrameScreen: View {
         let changed = stock.id != frame.stockID
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                photos(showing: frame, stock: stock)
+                Group {
+                    // Only 1 strip is on screen at a time. 2 strips would both steer `pageID`,
+                    // and the one out of sight would fall behind the one in use.
+                    if fullScreen {
+                        photo(frame)
+                    } else {
+                        photos(showing: frame, stock: stock, expanded: false)
+                    }
+                }
+                // The strip takes the shape of the photo on show, so a photo taken sideways leaves no empty bands.
+                .aspectRatio(aspectRatio(of: frame), contentMode: .fit)
+                .animation(reduceMotion ? nil : Theme.Motion.move, value: aspectRatio(of: frame))
                 readout(frame)
                 develop(frame, stock: stock, changed: changed)
                     .padding(.top, Theme.Space.medium)
@@ -102,15 +123,6 @@ struct FrameScreen: View {
                 .accessibilityLabel("Delete frame")
             }
         }
-        .onChange(of: pageID) { _, page in
-            guard let page, page != frameID else { return }
-            // A different frame: drop anything left from the last one.
-            frameID = page
-            onShow(page)
-            choice = nil
-            show(nil, in: nil, fading: false)
-            saveStage = .ready
-        }
         .onChange(of: saveStage) { _, stage in
             // These start once the empty button and the hidden negative are on screen, so both have a start to move from.
             guard stage == .working, !reduceMotion else { return }
@@ -131,8 +143,58 @@ struct FrameScreen: View {
 
     // MARK: Photos
 
+    /// The photo's width over its height. A frame with no size on record takes the camera's shape.
+    private func aspectRatio(of frame: Frame) -> CGFloat {
+        guard frame.pixelWidth > 0, frame.pixelHeight > 0 else { return Theme.frameShape }
+        return CGFloat(frame.pixelWidth) / CGFloat(frame.pixelHeight)
+    }
+
+    /// True when the phone is held on its side.
+    private var sideways: Bool { !Int((camera.turn / 90).rounded()).isMultiple(of: 2) }
+
+    /// False while something else has the screen: a save, the share sheet or a message.
+    private var canExpand: Bool {
+        saveStage != .working && !isSharing && shareFile == nil && !confirmDelete && problem == nil
+    }
+
+    /// The photo strip alone, filling the screen. The app stays upright, so the strip turns with
+    /// the phone. The photo and the direction of a swipe then both follow the photographer.
+    private func fullScreenPhotos(_ frame: Frame) -> some View {
+        GeometryReader { room in
+            let size = room.size
+            photos(showing: frame, stock: choice ?? frame.stock, expanded: true)
+                .frame(width: sideways ? size.height : size.width, height: sideways ? size.width : size.height)
+                .rotationEffect(.degrees(camera.turn))
+                .position(x: size.width / 2, y: size.height / 2)
+        }
+        .background(Theme.stage)
+        .ignoresSafeArea()
+        .statusBarHidden()
+        .persistentSystemOverlays(.hidden)
+        .onChange(of: sideways) { _, turned in
+            if !turned { closeFullScreen() }
+        }
+        // VoiceOver stays on the photo, not on the screens underneath.
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) { closeFullScreen() }
+    }
+
+    private func toggleFullScreen() {
+        if fullScreen {
+            closeFullScreen()
+        } else if canExpand {
+            fullScreen = true
+        }
+    }
+
+    private func closeFullScreen() {
+        // The strip on this screen is made again at `pageID`, which is empty while a swipe is under way.
+        pageID = frameID
+        fullScreen = false
+    }
+
     /// Every frame side by side, in shooting order. Swipe to move along the roll.
-    private func photos(showing frame: Frame, stock: FilmStock) -> some View {
+    private func photos(showing frame: Frame, stock: FilmStock, expanded: Bool) -> some View {
         let frames = store.inOrder
         let place = (frames.firstIndex { $0.id == frame.id } ?? 0) + 1
         return ScrollView(.horizontal) {
@@ -148,11 +210,22 @@ struct FrameScreen: View {
         .scrollPosition(id: $pageID)
         .scrollIndicators(.hidden)
         .scrollDisabled(saveStage == .working)
-        // The strip takes its height from its width. Each photo fills the strip.
-        .aspectRatio(Theme.frameShape, contentMode: .fit)
+        .onChange(of: pageID) { _, page in
+            guard let page, page != frameID else { return }
+            // A different frame: drop anything left from the last one.
+            frameID = page
+            onShow(page)
+            choice = nil
+            show(nil, in: nil, fading: false)
+            saveStage = .ready
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { toggleFullScreen() }
         .accessibilityElement()
         .accessibilityLabel("Photo \(place) of \(frames.count)")
         .accessibilityValue("Frame \(frame.number ?? 0), \(stock.name)")
+        .accessibilityHint(expanded ? "Closes full screen." : "Shows the photo full screen.")
+        .accessibilityAction { toggleFullScreen() }
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: step(1)

@@ -2,8 +2,8 @@ import FilmKit
 import SwiftUI
 
 private enum Sheet {
-    /// Frames across when the whole roll shows: 3 rows of 4, like a printed sheet.
-    static let wholeRoll = 4
+    /// Frames across when the whole roll shows: 4 rows of 3. The saved sheet is laid out the same way.
+    static let wholeRoll = 3
     /// Frames across when you look closer.
     static let larger = 2
 }
@@ -40,11 +40,11 @@ private struct SheetCell: View {
 
     var body: some View {
         VStack(spacing: Theme.Space.tight) {
-            Color.clear
-                .aspectRatio(Theme.frameShape, contentMode: .fit)
+            // The mount is square, so a photo taken sideways prints as large as an upright one.
+            Theme.panel
+                .aspectRatio(1, contentMode: .fit)
                 .overlay {
                     if let image {
-                        // A photo taken with the phone on its side keeps its shape and sits in the middle.
                         Image(uiImage: image)
                             .resizable()
                             .scaledToFit()
@@ -55,8 +55,6 @@ private struct SheetCell: View {
                                         .animation(Theme.Motion.develop.delay(developDelay), value: showsNegative)
                                 }
                             }
-                    } else {
-                        Theme.panel
                     }
                 }
                 .zoomSource(frame.id, in: zoom)
@@ -92,9 +90,9 @@ private struct EmptySlot: View {
 
     var body: some View {
         VStack(spacing: Theme.Space.tight) {
-            Theme.shape(Theme.Radius.small)
+            Rectangle()
                 .strokeBorder(Theme.hairline, lineWidth: 1)
-                .aspectRatio(Theme.frameShape, contentMode: .fit)
+                .aspectRatio(1, contentMode: .fit)
             // Keeps the row as tall as a row of photos.
             Text("00")
                 .font(font)
@@ -383,7 +381,7 @@ private struct RollSection: View {
     }
 }
 
-/// The contact sheet as a single picture: 3 rows of 4 frames on a 4:5 sheet.
+/// The contact sheet as a single picture: 4 rows of 3 frames on a 4:5 sheet.
 ///
 /// This is a picture, not a screen. Its sizes are fixed so every saved sheet matches,
 /// however many frames the roll holds.
@@ -396,23 +394,25 @@ private struct SheetPrint: View {
 
     /// Pixels for each point of the picture.
     static let scale: CGFloat = 2
-    /// The longest side each frame is loaded at, in pixels. A frame is drawn 382 pixels wide and 509 tall.
+    /// The longest side each frame is loaded at, in pixels. Each photo prints at 404 pixels on its long edge.
     static let picturePixels = 600
 
     /// 4:5. It saves as 1,728 by 2,160 pixels.
     private static let size = CGSize(width: 864, height: 1080)
     private static let margin: CGFloat = 32
     private static let gap: CGFloat = 12
-    /// Between the heading and the frames, and between rows of frames.
-    private static let rowGap: CGFloat = 32
-    private static let frameWidth = (size.width - 2 * margin - CGFloat(Sheet.wholeRoll - 1) * gap) / CGFloat(Sheet.wholeRoll)
+    /// Between the heading and the frames.
+    private static let headGap: CGFloat = 20
+    /// A mount's side. 4 rows of this size leave room for the frame numbers, the heading and the wordmark.
+    private static let frameWidth: CGFloat = 202
+    private static let gridWidth = CGFloat(Sheet.wholeRoll) * (frameWidth + gap) - gap
     private static let edgePrint = Theme.mono(12, .semibold)
 
     private let columns = Array(repeating: GridItem(.fixed(frameWidth), spacing: gap), count: Sheet.wholeRoll)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: Self.rowGap) {
+            VStack(alignment: .leading, spacing: Self.headGap) {
                 HStack(alignment: .firstTextBaseline, spacing: 14) {
                     Text(Roll.name(roll.index))
                         .font(Theme.mono(26, .bold))
@@ -422,7 +422,7 @@ private struct SheetPrint: View {
                         .font(.system(size: 15))
                         .foregroundStyle(Theme.dim)
                 }
-                LazyVGrid(columns: columns, spacing: Self.rowGap) {
+                LazyVGrid(columns: columns, spacing: Self.gap) {
                     ForEach(roll.frames) { frame in
                         SheetCell(frame: frame, image: images[frame.id], font: Self.edgePrint)
                     }
@@ -434,8 +434,9 @@ private struct SheetPrint: View {
             Wordmark(size: 15)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .padding(Self.margin)
-        .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
+        .frame(width: Self.gridWidth)
+        .padding(.vertical, Self.margin)
+        .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
         .background(Theme.ink)
     }
 }

@@ -46,9 +46,12 @@ struct FilmLabelStyle {
 /// - mono: a scale of greys
 struct FilmLabel: View {
     let stock: FilmStock
+    /// The dial supplies its fitted scale. Standalone labels follow the text setting.
+    var scale: CGFloat? = nil
 
     /// 1 at the standard text size. The whole label grows with the phone's text size setting.
-    @ScaledMetric(relativeTo: .caption2) private var unit: CGFloat = 1
+    @ScaledMetric(relativeTo: .caption2) private var textScale: CGFloat = 1
+    private var unit: CGFloat { scale ?? textScale }
     /// The label's width and height, before the text size setting.
     static let side: CGFloat = 64
     static let corner: CGFloat = 8

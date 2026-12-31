@@ -32,6 +32,10 @@ enum Theme {
     static let guide = paper.opacity(0.6)
     /// A dark wash over a picture, so a symbol on top stays readable.
     static let scrim = Color.black.opacity(0.45)
+    /// Behind a photo that fills the screen. It is pure black, so the screen's own edge and cut-out disappear.
+    static let stage = Color.black
+    /// The ground behind a readout that sits on a picture. It is nearly solid, so the numbers read on any scene.
+    static let plate = ink.opacity(0.82)
 
     /// How a negative looks: dark where the scene was bright, low in contrast,
     /// and seen through the colour of the film's base.
@@ -73,6 +77,8 @@ enum Theme {
     static let label = mono(15, .bold, relativeTo: .subheadline)
     /// Meter readings and other numbers: 13 points.
     static let readout = mono(13, .medium, relativeTo: .footnote)
+    /// The lens in use, which carries an × sign: 14 points.
+    static let selectedLens = mono(14, .bold, relativeTo: .footnote)
     /// Small readouts, such as a unit or an axis: 11 points. Nothing on screen is smaller.
     static let fine = mono(11, .medium, relativeTo: .caption2)
     /// The print under a frame on a contact sheet: 11 points, semibold.
@@ -137,9 +143,11 @@ enum Theme {
 
     /// The smallest size for anything you tap: 44 points each way.
     static let touch: CGFloat = 44
+    /// The width the camera's settings ask for: 308 points.
+    static let settingsWidth: CGFloat = 308
     /// The height of a small control's mark: 32 points. Its tap area is still 44 points.
     static let compact: CGFloat = 32
-    /// Every photo sits in an upright 3 by 4 space, the shape of a photo taken with the phone upright.
+    /// The viewfinder has the shape of a photo taken with the phone upright.
     static let frameShape: CGFloat = 3.0 / 4.0
 
     /// The camera's controls sit in a fixed space, so their text grows only this far.
@@ -376,10 +384,9 @@ extension View {
         tracking(1.5)
     }
 
-    /// A frosted dark capsule behind a readout that sits on the picture, so it reads on any scene.
+    /// A dark plate behind a readout that sits on the picture, so it reads on any scene.
     func plate() -> some View {
-        background(.thinMaterial, in: Capsule())
-            .environment(\.colorScheme, .dark)
+        background(Theme.plate, in: Theme.shape(Theme.Radius.control))
     }
 
     /// A symbol button's tap area: at least 44 points each way.
