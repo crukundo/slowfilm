@@ -28,6 +28,8 @@ enum Theme {
     static let onAccent = ink
     /// A thin line around a picture or a control.
     static let hairline = paper.opacity(0.18)
+    /// A guide line drawn over a picture, such as the grid.
+    static let guide = paper.opacity(0.6)
     /// A dark wash over a picture, so a symbol on top stays readable.
     static let scrim = Color.black.opacity(0.45)
 
@@ -369,6 +371,12 @@ extension View {
     /// Spaces out a capital label, as the wordmark is spaced.
     func capsLabel() -> some View {
         tracking(1.5)
+    }
+
+    /// A frosted dark capsule behind a readout that sits on the picture, so it reads on any scene.
+    func plate() -> some View {
+        background(.thinMaterial, in: Capsule())
+            .environment(\.colorScheme, .dark)
     }
 
     /// A symbol button's tap area: at least 44 points each way.

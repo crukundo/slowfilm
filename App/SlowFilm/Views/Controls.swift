@@ -90,59 +90,74 @@ struct MeterReadout: View {
 }
 
 /// Exposure compensation as a ruler of thirds of a stop. Drag along it, or tap a mark, to set a value.
-/// The number beside it resets to 0.
+/// The arrow at its end returns it to 0.
 struct ExposureRuler: View {
     @Environment(CameraModel.self) private var camera
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let steps = CameraModel.exposureThirds
-    /// Mark heights: a third of a stop, a whole stop, and the chosen value.
-    private let third: CGFloat = 6
-    private let stop: CGFloat = 12
-    private let chosen: CGFloat = 20
+    private let steps = CameraModel.exposureRange
+    /// A mark's size: a third of a stop, a whole stop, and the chosen value.
+    private let third = CGSize(width: 1.5, height: 6)
+    private let stop = CGSize(width: 1.5, height: 12)
+    private let chosen = CGSize(width: 3, height: 20)
+    /// How near 0 a finger must come, in thirds of a stop, to land on it. Other marks take half
+    /// a third. 0 takes more, because it is the value people return to most.
+    private let zeroCatch: CGFloat = 0.85
 
     var body: some View {
-        let current = Int((camera.exposureBias * 3).rounded())
+        let current = camera.exposureThirds
         HStack(spacing: Theme.Space.tight) {
-            Button { camera.resetExposure() } label: {
-                Text(Format.bias(camera.exposureBias))
-                    .font(Theme.readout)
-                    .monospacedDigit()
-                    .foregroundStyle(current == 0 ? Theme.text : Theme.accent)
-                    .rolls(value: camera.exposureBias)
-                    .upright()
-                    .touchTarget()
-            }
+            Text(Format.bias(camera.exposureBias))
+                .font(Theme.readout)
+                .monospacedDigit()
+                .foregroundStyle(current == 0 ? Theme.text : Theme.accent)
+                .rolls(value: camera.exposureBias)
+                .upright()
+                .frame(width: Theme.touch)
 
             GeometryReader { proxy in
                 let gap = proxy.size.width / CGFloat(steps.count - 1)
                 ZStack {
                     ForEach(steps, id: \.self) { step in
+                        let size = step == current ? chosen : (step % 3 == 0 ? stop : third)
                         Capsule()
                             .fill(step == current ? Theme.accent : (step % 3 == 0 ? Theme.text : Theme.dim))
-                            .frame(width: step == current ? 3 : 1.5,
-                                   height: step == current ? chosen : (step % 3 == 0 ? stop : third))
+                            .frame(width: size.width, height: size.height)
                             .position(x: CGFloat(step - steps.lowerBound) * gap, y: proxy.size.height / 2)
                     }
                 }
-                .animation(Theme.Motion.press, value: current)
+                .animation(reduceMotion ? nil : Theme.Motion.press, value: current)
+                // A finger can land a little outside the end marks.
                 .contentShape(Rectangle().inset(by: -Theme.Space.medium))
                 .gesture(DragGesture(minimumDistance: 0).onChanged { value in
-                    camera.setExposure(thirds: steps.lowerBound + Int((value.location.x / gap).rounded()))
+                    let thirds = value.location.x / gap + CGFloat(steps.lowerBound)
+                    camera.setExposure(thirds: abs(thirds) < zeroCatch ? 0 : Int(thirds.rounded()))
                 })
             }
             .frame(height: Theme.touch)
             .padding(.horizontal, Theme.Space.small)
 
-            // As wide as the number, so 0 on the ruler sits in the middle of the screen.
-            Color.clear.frame(width: Theme.touch)
+            // It shows only when there is something to undo. It keeps its place, as wide
+            // as the number, so 0 on the ruler stays in the middle of the screen.
+            Button { camera.setExposure(thirds: 0) } label: {
+                Image(systemName: "arrow.counterclockwise")
+                    .font(Theme.icon)
+                    .foregroundStyle(Theme.accent)
+                    .upright()
+                    .touchTarget()
+            }
+            .accessibilityLabel("Reset exposure to 0")
+            .opacity(current == 0 ? 0 : 1)
+            .disabled(current == 0)
+            .animation(reduceMotion ? nil : Theme.Motion.quick, value: current == 0)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Exposure compensation")
         .accessibilityValue("\(Format.bias(camera.exposureBias)) stops")
         .accessibilityAdjustableAction { direction in
-            camera.adjustExposure(thirds: direction == .increment ? 1 : -1)
+            camera.setExposure(thirds: current + (direction == .increment ? 1 : -1))
         }
-        .accessibilityAction(named: "Reset to 0") { camera.resetExposure() }
+        .accessibilityAction(named: "Reset to 0") { camera.setExposure(thirds: 0) }
     }
 }
 
@@ -150,16 +165,21 @@ struct ExposureRuler: View {
 /// Dimmer ones are crops of a real lens.
 struct LensPicker: View {
     @Environment(CameraModel.self) private var camera
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var highlight
 
     var body: some View {
         let inMillimetres = camera.lensesInMillimetres
         HStack(spacing: Theme.Space.hair) {
             // Every choice has the same width, so nothing shifts when the choice changes.
-            ForEach(camera.lenses) { lens in
-                let selected = lens == camera.lens
-                Button { camera.select(lens) } label: {
-                    Text(inMillimetres ? "\(lens.focalLength)" : Format.zoom(camera.magnification(of: lens)))
+            ForEach(camera.lensStops, id: \.first) { stop in
+                // A name with crops behind it shows the one in use.
+                let inUse = stop.first { $0 == camera.lens }
+                let selected = inUse != nil
+                let lens = inUse ?? stop[0]
+                let times = camera.magnification(of: lens)
+                Button { camera.select(from: stop) } label: {
+                    Text(inMillimetres ? "\(lens.focalLength)" : Format.zoom(times))
                         .font(Theme.readout)
                         .monospacedDigit()
                         .lineLimit(1)
@@ -180,8 +200,9 @@ struct LensPicker: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel((inMillimetres ? "\(lens.focalLength) millimetres" : Format.spokenZoom(camera.magnification(of: lens)))
+                .accessibilityLabel((inMillimetres ? "\(lens.focalLength) millimetres" : Format.spokenZoom(times))
                     + (lens.isCrop ? ", cropped" : ""))
+                .accessibilityHint(selected && stop.count > 1 ? "Steps through this lens's crops." : "")
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
             if inMillimetres {
@@ -193,8 +214,7 @@ struct LensPicker: View {
                     .accessibilityHidden(true)
             }
         }
-        .animation(Theme.Motion.slide, value: camera.lens)
-        .frame(height: Theme.touch)
+        .animation(reduceMotion ? nil : Theme.Motion.slide, value: camera.lens)
     }
 }
 
@@ -216,7 +236,7 @@ struct FilmPicker: View {
                         let selected = stock.id == selection.id
                         Button { onSelect(stock) } label: {
                             FilmLabel(stock: stock, isChosen: selected, ring: ring)
-                                .rotationEffect(.degrees(turn))
+                                .modifier(Turned(degrees: turn))
                         }
                         .buttonStyle(PressScale())
                         .id(stock.id)
@@ -229,7 +249,6 @@ struct FilmPicker: View {
                 .padding(.horizontal, Theme.Space.small)
                 // The ring slides to the chosen label. With reduced motion it moves at once.
                 .animation(reduceMotion ? nil : Theme.Motion.slide, value: selection.id)
-                .animation(reduceMotion ? nil : Theme.Motion.move, value: turn)
             }
             .onAppear { proxy.scrollTo(selection.id, anchor: .center) }
             .onChange(of: selection.id) { _, id in
@@ -262,15 +281,24 @@ struct ShutterButton: View {
     }
 }
 
-/// Keeps a control upright when the phone is turned.
-private struct Upright: ViewModifier {
-    @Environment(CameraModel.self) private var camera
+/// Turns a control about its middle. The turn glides, unless the phone is set to reduce motion.
+private struct Turned: ViewModifier {
+    let degrees: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
-            .rotationEffect(.degrees(camera.turn))
-            .animation(reduceMotion ? nil : Theme.Motion.move, value: camera.turn)
+            .rotationEffect(.degrees(degrees))
+            .animation(reduceMotion ? nil : Theme.Motion.move, value: degrees)
+    }
+}
+
+/// Keeps a control upright when the phone is turned.
+private struct Upright: ViewModifier {
+    @Environment(CameraModel.self) private var camera
+
+    func body(content: Content) -> some View {
+        content.modifier(Turned(degrees: camera.turn))
     }
 }
 

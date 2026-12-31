@@ -53,11 +53,12 @@ The project file is generated from `App/project.yml`. After adding or removing s
 - draws the viewfinder through the chosen film stock, so you see the look as you shoot
 - shows each film stock as a square label, with a paper white ring around the chosen one
 - turns its icons, numbers and film labels to face you when you turn the phone
-- shows the camera's meter reading if you turn it on: ISO, shutter time, aperture and EV, along the foot of the picture
+- shows the camera's meter reading if you turn it on: ISO, shutter time, aperture and EV, beside the exposure ruler
 - sets exposure compensation on a ruler, in thirds of a stop
 - changes film when you swipe across the viewfinder
 - holds focus and exposure where you rest a finger, until you tap again
 - offers each real lens, plus crops of it, named as the iPhone's camera names them: 0.5×, 1×, 2×
+- keeps the row short: tap 1× again for the 1.2× and 1.5× crops
 - names lenses by focal length instead if you ask, such as 28, 35 and 48 mm
 - switches to the selfie camera, with cropped lengths of its own
 - saves selfies mirrored, as the viewfinder shows them, unless you turn that off

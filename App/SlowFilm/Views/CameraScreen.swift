@@ -25,7 +25,7 @@ struct CameraScreen: View {
 
                 Viewfinder()
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { viewfinderFrame = $0 }
-                    .overlay(alignment: [.bottom, .leading, .top, .trailing][quarter]) { meter }
+                    .overlay(alignment: [.top, .topTrailing, .top, .topLeading][quarter]) { meter }
                     .overlay { statusOverlay }
                     .padding(.horizontal, Theme.Space.small)
 
@@ -40,6 +40,7 @@ struct CameraScreen: View {
                 .allowsHitTesting(false)
         }
         .dynamicTypeSize(Theme.cameraTextSizes)
+        // The meter fades to its new place when the phone is turned.
         .animation(reduceMotion ? nil : Theme.Motion.move, value: quarter)
         .task { await camera.start() }
         .onChange(of: scenePhase) { _, phase in
@@ -76,23 +77,22 @@ struct CameraScreen: View {
         (Int((camera.turn / 90).rounded()) % 4 + 4) % 4
     }
 
-    /// The meter's reading, for the photographer who asks for it. It runs along the foot of the
-    /// picture as they hold the phone, where a camera's finder shows its reading.
+    /// The meter's reading, on the edge of the picture beside the exposure ruler. Upright it is
+    /// under the ruler. On its side it faces the photographer, in the corner at the ruler's upper end.
     @ViewBuilder
     private var meter: some View {
         if camera.showMeter {
-            MeterReadout()
-                .padding(.horizontal, Theme.Space.medium)
-                .background(Theme.scrim, in: Capsule())
-                .fixedSize()
-                .rotationEffect(.degrees(camera.turn))
-                // On its side the reading is as wide as it was tall.
-                .frame(width: quarter % 2 == 1 ? Theme.compact : nil)
-                .padding(Theme.Space.small)
-                .allowsHitTesting(false)
-                // A turn moves it to another edge. It fades there, not slides.
-                .id(quarter)
-                .transition(.opacity)
+            TurnedRoom(sideways: quarter % 2 == 1) {
+                MeterReadout()
+                    .padding(.horizontal, Theme.Space.medium)
+                    .plate()
+                    .rotationEffect(.degrees(camera.turn))
+            }
+            .padding(Theme.Space.small)
+            .allowsHitTesting(false)
+            // A turn moves it to another place. It fades there, not slides.
+            .id(quarter)
+            .transition(.opacity)
         }
     }
 
@@ -207,18 +207,20 @@ struct CameraScreen: View {
 
     private var optionsMenu: some View {
         Menu {
-            Toggle("Film look in viewfinder", isOn: Binding(get: { camera.filmPreview }, set: { camera.setFilmPreview($0) }))
-            Toggle("Grid", isOn: Binding(get: { camera.showGrid }, set: { camera.setShowGrid($0) }))
-            Toggle("Light meter", isOn: Binding(get: { camera.showMeter }, set: { camera.setShowMeter($0) }))
-            Toggle("Lenses in millimetres", isOn: Binding(get: { camera.lensesInMillimetres }, set: { camera.setLensesInMillimetres($0) }))
-            Toggle("Mirror saved selfies", isOn: Binding(get: { camera.mirrorSelfies }, set: { camera.setMirrorSelfies($0) }))
-            if !CameraModel.isSimulated {
-                Toggle("ProRAW", isOn: Binding(get: { camera.proRAW }, set: { camera.setProRAW($0) }))
-            }
+            toggle("Film look in viewfinder", camera.filmPreview, .filmPreview)
+            toggle("Grid", camera.showGrid, .showGrid)
+            toggle("Light meter", camera.showMeter, .showMeter)
+            toggle("Lenses in millimetres", camera.lensesInMillimetres, .lensesInMillimetres)
+            toggle("Mirror saved selfies", camera.mirrorSelfies, .mirrorSelfies)
+            if !CameraModel.isSimulated { toggle("ProRAW", camera.proRAW, .proRAW) }
         } label: {
             mark("slider.horizontal.3")
         }
         .accessibilityLabel("Options")
+    }
+
+    private func toggle(_ title: String, _ isOn: Bool, _ choice: CameraModel.Switch) -> some View {
+        Toggle(title, isOn: Binding(get: { isOn }, set: { camera.set(choice, to: $0) }))
     }
 
     /// Empty on a camera with no flash. It keeps its place, so the exposure control stays in the middle.
@@ -227,7 +229,7 @@ struct CameraScreen: View {
         if !camera.canFlash {
             Color.clear.frame(width: Theme.touch, height: Theme.touch)
         } else {
-            Button { camera.setFlash(!camera.flash) } label: {
+            Button { camera.set(.flash, to: !camera.flash) } label: {
                 mark(camera.flash ? "bolt.fill" : "bolt.slash", tint: camera.flash ? Theme.accent : Theme.text)
                     .contentTransition(.symbolEffect(.replace))
             }
@@ -285,6 +287,20 @@ struct CameraScreen: View {
             .padding(Theme.Space.wide)
         }
         .clipShape(Theme.shape(Theme.Radius.surface))
+    }
+}
+
+/// Gives a view that is drawn turned the room it takes. On its side, its width and height swap.
+private struct TurnedRoom: Layout {
+    let sideways: Bool
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let size = subviews.first?.sizeThatFits(.unspecified) ?? .zero
+        return sideways ? CGSize(width: size.height, height: size.width) : size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: .unspecified)
     }
 }
 

@@ -1,5 +1,4 @@
 import AVFoundation
-import UIKit
 
 /// What the camera's own meter has chosen.
 struct MeterReading: Equatable {
@@ -59,9 +58,8 @@ final class CameraSession: NSObject, @unchecked Sendable {
 
     private let lock = NSLock()
     private var liveAngle: CGFloat = 90
-    /// How far the phone is turned from upright, in degrees. Nil unless `followDeviceTurn` was called.
+    /// How far the phone is turned from upright, in degrees. Nil unless `setDeviceTurn` was called.
     private var deviceTurn: CGFloat?
-    private var turnObservation: NSObjectProtocol?
     private var newestFrame: CVPixelBuffer?
     private var currentDevice: AVCaptureDevice?
     private var flashSupported = false
@@ -157,11 +155,7 @@ final class CameraSession: NSObject, @unchecked Sendable {
         }
 
         // A camera may come back as it was left. Free it, so a hold never outlives a change of lens.
-        if (try? device.lockForConfiguration()) != nil {
-            if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
-            if device.isExposureModeSupported(.continuousAutoExposure) { device.exposureMode = .continuousAutoExposure }
-            device.unlockForConfiguration()
-        }
+        Self.free(device)
 
         let capture = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
         rotation = capture
@@ -209,40 +203,11 @@ final class CameraSession: NSObject, @unchecked Sendable {
         lock.unlock()
     }
 
-    /// Reads which way up the phone is held from the device, for the photos it takes.
+    /// Says how far the phone is turned from upright, in degrees, for the photos it takes.
     ///
     /// The Lock Screen camera needs this. There the system's own angle for a level
     /// photo stays at 0, however the phone is held.
-    @MainActor
-    func followDeviceTurn() {
-        UIDevice.current.beginGeneratingDeviceOrientationNotifications()
-        setDeviceTurn(0)
-        readDeviceTurn()
-        turnObservation = NotificationCenter.default.addObserver(
-            forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.readDeviceTurn() }
-        }
-    }
-
-    @MainActor
-    private func readDeviceTurn() {
-        // Lying flat says nothing about the turn. Keep the last one.
-        if let turn = Self.turn(for: UIDevice.current.orientation) { setDeviceTurn(turn) }
-    }
-
-    /// How far a phone is turned from upright, in degrees. A phone lying flat gives no answer.
-    static func turn(for orientation: UIDeviceOrientation) -> CGFloat? {
-        switch orientation {
-        case .portrait: 0
-        case .landscapeLeft: 90
-        case .portraitUpsideDown: 180
-        case .landscapeRight: 270
-        default: nil
-        }
-    }
-
-    private func setDeviceTurn(_ turn: CGFloat) {
+    func setDeviceTurn(_ turn: CGFloat) {
         lock.lock()
         deviceTurn = turn
         lock.unlock()
@@ -345,21 +310,37 @@ final class CameraSession: NSObject, @unchecked Sendable {
         }
     }
 
+    /// A hold looks at the camera every 0.1 seconds. The camera takes a moment to start adjusting,
+    /// so the third look is the first that counts. The fifteenth is the last, at 1.5 seconds.
+    private static let settleStep = Duration.milliseconds(100)
+    private static let settleChecks = 3...15
+
     /// Focuses and meters at a point, then holds both there. The next `focus` frees them.
     /// Returns once they are held. Focus holds by itself after `focus`, so this holds exposure.
     func hold(atViewPoint point: CGPoint, mirrored: Bool) async {
         focus(atViewPoint: point, mirrored: mirrored)
-        // The camera takes a moment to start adjusting. Then wait for it to settle, for 1.5 seconds at most.
-        for check in 1...15 {
-            try? await Task.sleep(for: .milliseconds(100))
-            if check >= 3, let device, !device.isAdjustingFocus, !device.isAdjustingExposure { break }
+        for check in 1...Self.settleChecks.upperBound {
+            // A new tap cancels the hold. Stop at once.
+            guard (try? await Task.sleep(for: Self.settleStep)) != nil else { return }
+            if Self.settleChecks.contains(check), let device, !device.isAdjustingFocus, !device.isAdjustingExposure { break }
         }
-        guard !Task.isCancelled else { return }
         queue.async {
             guard let device = self.device, (try? device.lockForConfiguration()) != nil else { return }
             if device.isExposureModeSupported(.locked) { device.exposureMode = .locked }
             device.unlockForConfiguration()
         }
+    }
+
+    /// Ends a hold. Focus and exposure follow the scene again.
+    func free() {
+        queue.async { if let device = self.device { Self.free(device) } }
+    }
+
+    private static func free(_ device: AVCaptureDevice) {
+        guard (try? device.lockForConfiguration()) != nil else { return }
+        if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
+        if device.isExposureModeSupported(.continuousAutoExposure) { device.exposureMode = .continuousAutoExposure }
+        device.unlockForConfiguration()
     }
 
     // MARK: Capture

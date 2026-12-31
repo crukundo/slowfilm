@@ -52,10 +52,15 @@ struct FilmLabel: View {
 
     /// 1 at the standard text size. The whole label grows with the phone's text size setting.
     @ScaledMetric(relativeTo: .caption2) private var unit: CGFloat = 1
+    /// The label's width and height, before the text size setting.
+    private let side: CGFloat = 64
+    private let corner: CGFloat = 8
+    /// The room around the label for the ring that marks the chosen film.
+    private let ringGap: CGFloat = 4
 
     var body: some View {
         let style = FilmLabelStyle.of(stock)
-        let shape = LabelShape(radius: 8 * unit, cut: stock.kind == .colourNegative ? 10 * unit : 0)
+        let shape = LabelShape(radius: corner * unit, cut: stock.kind == .colourNegative ? 10 * unit : 0)
 
         ZStack(alignment: .topLeading) {
             style.ground
@@ -78,18 +83,15 @@ struct FilmLabel: View {
         .frame(width: side * unit, height: side * unit)
         .clipShape(shape)
         .overlay { if style.outlined { shape.stroke(Theme.hairline, lineWidth: 1) } }
-        // Room for the ring that marks the chosen film. It also widens the tap area.
-        .padding(4 * unit)
+        // The gap also widens the tap area.
+        .padding(ringGap * unit)
         .overlay {
             if isChosen {
-                Theme.shape(12 * unit).strokeBorder(Theme.text, lineWidth: 2 * unit)
+                Theme.shape((corner + ringGap) * unit).strokeBorder(Theme.text, lineWidth: 2 * unit)
                     .matchedGeometryEffect(id: "ring", in: ring)
             }
         }
     }
-
-    /// The label's width and height, before the text size setting.
-    private let side: CGFloat = 64
 
     /// The first word of the stock's name.
     private var title: String {

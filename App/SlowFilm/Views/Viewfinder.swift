@@ -24,8 +24,11 @@ struct Viewfinder: View {
     private static let holdTime = Duration.milliseconds(500)
     /// A finger that moves less than this has not moved.
     private static let slop: CGFloat = 10
-    /// A sideways move this long changes the film.
+    /// A sideways move this long changes the film. It must run this many times further across than along.
     private static let swipe: CGFloat = 48
+    private static let swipeLean: CGFloat = 2
+    /// How long the mark stays after a tap.
+    private static let markTime = Duration.seconds(1.2)
     private static let centre = CGPoint(x: 0.5, y: 0.5)
 
     var body: some View {
@@ -37,7 +40,12 @@ struct Viewfinder: View {
                                                  zoom: zoom, mirrored: camera.isFront,
                                                  switching: camera.isSwitchingCamera))
 
-                if camera.showGrid { ThirdsGrid() }
+                if camera.showGrid {
+                    // As the phone's own camera draws it: a clear light line, with a dark edge so it shows on a bright sky.
+                    ThirdsGrid()
+                        .stroke(Theme.guide, lineWidth: 1)
+                        .shadow(color: Theme.scrim, radius: 1)
+                }
 
                 if let focusPoint {
                     FocusMark(held: camera.hold == .held)
@@ -56,7 +64,7 @@ struct Viewfinder: View {
                 holdTimer?.cancel()
                 guard let start else { return }
                 touchHeld = false
-                let point = CGPoint(x: start.x / proxy.size.width, y: start.y / proxy.size.height)
+                let point = Self.unit(start, in: proxy.size)
                 holdTimer = Task {
                     try? await Task.sleep(for: Self.holdTime)
                     guard !Task.isCancelled else { return }
@@ -71,8 +79,8 @@ struct Viewfinder: View {
         // The mark fades soon after a tap. It stays for as long as focus is held.
         .task(id: MarkLife(count: focusCount, hold: camera.hold)) {
             guard focusPoint != nil, camera.hold == .free else { return }
-            try? await Task.sleep(for: .seconds(1.2))
-            if !Task.isCancelled { withAnimation(.easeOut(duration: 0.25)) { focusPoint = nil } }
+            try? await Task.sleep(for: Self.markTime)
+            if !Task.isCancelled { withAnimation(Theme.Motion.slide) { focusPoint = nil } }
         }
         .accessibilityElement()
         .accessibilityLabel("Viewfinder")
@@ -95,20 +103,26 @@ struct Viewfinder: View {
                 guard !touchHeld else { return }
                 let move = value.translation
                 if Self.length(move) <= Self.slop {
-                    let start = value.startLocation
-                    focus(at: CGPoint(x: start.x / size.width, y: start.y / size.height), hold: false)
+                    focus(at: Self.unit(value.startLocation, in: size), hold: false)
                 } else {
                     // Sideways as the photographer sees it, whichever way the phone is held.
                     let turn = camera.turn * .pi / 180
                     let across = move.width * cos(turn) + move.height * sin(turn)
                     let along = move.height * cos(turn) - move.width * sin(turn)
                     // A swipe to the left brings the next film, as the strip below runs.
-                    if abs(across) >= Self.swipe, abs(across) > abs(along) * 2 { camera.stepStock(by: across < 0 ? 1 : -1) }
+                    if abs(across) >= Self.swipe, abs(across) > abs(along) * Self.swipeLean {
+                        camera.stepStock(by: across < 0 ? 1 : -1)
+                    }
                 }
             }
     }
 
     private static func length(_ move: CGSize) -> CGFloat { hypot(move.width, move.height) }
+
+    /// A place on the viewfinder as 0 to 1 each way, from the top left.
+    private static func unit(_ point: CGPoint, in size: CGSize) -> CGPoint {
+        CGPoint(x: point.x / size.width, y: point.y / size.height)
+    }
 
     /// Focuses at a point on the viewfinder, 0 to 1 from the top left.
     private func focus(at point: CGPoint, hold: Bool) {
@@ -132,24 +146,19 @@ struct Viewfinder: View {
     }
 }
 
-private struct ThirdsGrid: View {
-    var body: some View {
-        GeometryReader { proxy in
-            Path { path in
-                for step in 1...2 {
-                    let x = proxy.size.width * CGFloat(step) / 3
-                    let y = proxy.size.height * CGFloat(step) / 3
-                    path.move(to: CGPoint(x: x, y: 0))
-                    path.addLine(to: CGPoint(x: x, y: proxy.size.height))
-                    path.move(to: CGPoint(x: 0, y: y))
-                    path.addLine(to: CGPoint(x: proxy.size.width, y: y))
-                }
-            }
-            // As the phone's own camera draws it: a clear light line, with a dark edge so it shows on a bright sky.
-            .stroke(Theme.text.opacity(0.6), lineWidth: 1)
-            .shadow(color: .black.opacity(0.35), radius: 1)
+/// The lines that split the picture into thirds each way.
+private struct ThirdsGrid: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        for step in 1...2 {
+            let x = rect.minX + rect.width * CGFloat(step) / 3
+            let y = rect.minY + rect.height * CGFloat(step) / 3
+            path.move(to: CGPoint(x: x, y: rect.minY))
+            path.addLine(to: CGPoint(x: x, y: rect.maxY))
+            path.move(to: CGPoint(x: rect.minX, y: y))
+            path.addLine(to: CGPoint(x: rect.maxX, y: y))
         }
-        .allowsHitTesting(false)
+        return path
     }
 }
 
@@ -157,16 +166,21 @@ private struct ThirdsGrid: View {
 private struct FocusMark: View {
     let held: Bool
     @State private var settled = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private let side: CGFloat = 72
+    /// How far each corner's arms reach before focus is held.
+    private let open = 0.4
 
     var body: some View {
-        Outline(reach: held ? 1 : 0.4)
+        Outline(reach: held ? 1 : open)
             .stroke(Theme.accent, style: StrokeStyle(lineWidth: 1.5, lineCap: .square))
-            .frame(width: 72, height: 72)
+            .frame(width: side, height: side)
+            // It lands from a little larger and fainter.
             .scaleEffect(settled ? 1 : 1.35)
             .opacity(settled ? 1 : 0.4)
-            .animation(Theme.Motion.move, value: held)
-            .onAppear { withAnimation(Theme.Motion.slide) { settled = true } }
-            .allowsHitTesting(false)
+            .animation(reduceMotion ? nil : Theme.Motion.move, value: held)
+            .onAppear { withAnimation(reduceMotion ? nil : Theme.Motion.slide) { settled = true } }
     }
 
     private struct Outline: Shape {
