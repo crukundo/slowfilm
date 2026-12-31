@@ -51,7 +51,9 @@ The project file is generated from `App/project.yml`. After adding or removing s
 ### What the app does
 
 - draws the viewfinder through the chosen film stock, so you see the look as you shoot
-- shows each film stock as a square label, with a paper white ring around the chosen one
+- shows the film stocks as a dial of square labels that loops: slide it, and the film in the middle is the chosen one
+- makes the chosen film the shutter: it fills a round button in its own colour, and a tap on it takes the photo
+- counts the roll on the shutter's ring: 12 marks, and 1 turns amber for each frame taken
 - turns its icons, numbers and film labels to face you when you turn the phone
 - shows the camera's meter reading if you turn it on: ISO, shutter time, aperture and EV, beside the exposure ruler
 - sets exposure compensation on a ruler, in thirds of a stop

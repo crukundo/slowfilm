@@ -22,6 +22,7 @@
 		46EA9AD09D970BB59D9D7DA5 /* Darkroom.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39D79B9CEAAA6F25D76F44D1 /* Darkroom.swift */; };
 		4A4DED5052F79BC846DA8860 /* FrameScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A256D27E603149D32A3F7BA6 /* FrameScreen.swift */; };
 		4CEEA0B5C4B56F657F5B738A /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 76D2C24E124F3302D09E4FA1 /* OFL.txt */; };
+		503A91E50BDCC0A4291FFF89 /* FilmPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D657F619F89E1C09AA1B3B0 /* FilmPicker.swift */; };
 		51D53A2EAC927E1E13D08618 /* ShotFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEE11BEADA11C4AA334504B0 /* ShotFlight.swift */; };
 		520E97E3688A040EB404931F /* OpenCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7396D05F3AA893F73F374405 /* OpenCamera.swift */; };
 		53DA6A52648FAFE76BA1AA21 /* FrameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22D1565E58EB49EA60CCC697 /* FrameStore.swift */; };
@@ -31,6 +32,7 @@
 		6AA075D4D0C36FBA672B1249 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA47EE1618D0189128F22A91 /* Theme.swift */; };
 		72222FE4FCFF42DA3CDDF566 /* IBMPlexMono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0AA7E89834F1DC987AB66798 /* IBMPlexMono-Bold.ttf */; };
 		72C28366D75FC48E211D1AE9 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 11A1D8ED2B25A58E73D4178E /* PrivacyInfo.xcprivacy */; };
+		738A7C10E47685706DD6EF14 /* FilmPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D657F619F89E1C09AA1B3B0 /* FilmPicker.swift */; };
 		76F6B2D4F08B86C90F293F76 /* CameraSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38B48D448BCC91BA2B3CC683 /* CameraSession.swift */; };
 		7734F3DA81D45CBFB41B77F2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B93C1BD3DA121571508FB211 /* Assets.xcassets */; };
 		79380E943B0ACBF09568C6CE /* IBMPlexMono-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F568A0321D4B64633E7AB97A /* IBMPlexMono-SemiBold.ttf */; };
@@ -108,6 +110,7 @@
 /* Begin PBXFileReference section */
 		057CF55B3AD3F12778C049CF /* CameraControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraControl.swift; sourceTree = "<group>"; };
 		0AA7E89834F1DC987AB66798 /* IBMPlexMono-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexMono-Bold.ttf"; sourceTree = "<group>"; };
+		0D657F619F89E1C09AA1B3B0 /* FilmPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmPicker.swift; sourceTree = "<group>"; };
 		11A1D8ED2B25A58E73D4178E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		1A786BF1E8882292429C6198 /* Lens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lens.swift; sourceTree = "<group>"; };
 		22D1565E58EB49EA60CCC697 /* FrameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameStore.swift; sourceTree = "<group>"; };
@@ -236,6 +239,7 @@
 				67969078F8B18E1B13839A9E /* CameraScreen.swift */,
 				FB44671CBCDBE5A8380651D2 /* Controls.swift */,
 				FAD9A7E8F042D819DCCCD7CC /* FilmLabel.swift */,
+				0D657F619F89E1C09AA1B3B0 /* FilmPicker.swift */,
 				A256D27E603149D32A3F7BA6 /* FrameScreen.swift */,
 				EC593548A2C2B50A749374E7 /* RollScreen.swift */,
 				FB5B7EB5FFDD3EB9E0511B8E /* ShareSheet.swift */,
@@ -445,6 +449,7 @@
 				B452C855B9FB9014634CA4F7 /* Controls.swift in Sources */,
 				9B5A0D3239D0B69B17A7D7A6 /* Darkroom.swift in Sources */,
 				8615DC3EAE83A813DEC0B4C6 /* FilmLabel.swift in Sources */,
+				738A7C10E47685706DD6EF14 /* FilmPicker.swift in Sources */,
 				7DF9D2B7FB23CEECA2FDFDFD /* FrameScreen.swift in Sources */,
 				32BDEAFC9E082EDDEDDA5012 /* FrameStore.swift in Sources */,
 				EBC51F745A02A00BD8DC224F /* Lens.swift in Sources */,
@@ -469,6 +474,7 @@
 				B60F7D7C57CE84E0C3AF17F4 /* Controls.swift in Sources */,
 				46EA9AD09D970BB59D9D7DA5 /* Darkroom.swift in Sources */,
 				C859F39305B668A7075C8DFA /* FilmLabel.swift in Sources */,
+				503A91E50BDCC0A4291FFF89 /* FilmPicker.swift in Sources */,
 				4A4DED5052F79BC846DA8860 /* FrameScreen.swift in Sources */,
 				53DA6A52648FAFE76BA1AA21 /* FrameStore.swift in Sources */,
 				95BCCE0B0CBFED5BDCCB867C /* Lens.swift in Sources */,
@@ -567,7 +573,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -625,7 +631,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;

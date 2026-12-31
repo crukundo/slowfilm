@@ -272,7 +272,8 @@ struct FrameScreen: View {
             .frame(minHeight: Theme.compact)
             .padding(.horizontal, Theme.Space.large)
 
-            FilmPicker(selection: stock) { choose($0, for: frame) }
+            // A changed film takes a moment to develop, so only the film the dial rests on is shown.
+            FilmPicker(selection: stock, choosesInPassing: false) { choose($0, for: frame) }
                 .allowsHitTesting(saveStage != .working)
 
             // The photo above shows the film's look, so no words describe it here.

@@ -127,6 +127,13 @@ final class FrameStore {
 
     var nextNumber: Int { (frames.first?.number ?? 0) + 1 }
 
+    /// How many frames of the current roll are taken: 0 to 12.
+    /// A full roll stays at 12 until the next photo starts a new one.
+    var shotsOnRoll: Int {
+        let taken = nextNumber - 1
+        return taken == 0 ? 0 : (taken - 1) % Roll.length + 1
+    }
+
     /// Newest roll first.
     var rolls: [Roll] {
         Dictionary(grouping: inOrder) { (($0.number ?? 1) - 1) / Roll.length }

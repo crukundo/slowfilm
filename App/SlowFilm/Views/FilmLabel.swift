@@ -46,30 +46,25 @@ struct FilmLabelStyle {
 /// - mono: a scale of greys
 struct FilmLabel: View {
     let stock: FilmStock
-    let isChosen: Bool
-    /// Shared by a strip of labels, so 1 ring slides from one label to the next.
-    let ring: Namespace.ID
 
     /// 1 at the standard text size. The whole label grows with the phone's text size setting.
     @ScaledMetric(relativeTo: .caption2) private var unit: CGFloat = 1
     /// The label's width and height, before the text size setting.
-    private let side: CGFloat = 64
-    private let corner: CGFloat = 8
-    /// The room around the label for the ring that marks the chosen film.
-    private let ringGap: CGFloat = 4
+    static let side: CGFloat = 64
+    static let corner: CGFloat = 8
 
     var body: some View {
         let style = FilmLabelStyle.of(stock)
-        let shape = LabelShape(radius: corner * unit, cut: stock.kind == .colourNegative ? 10 * unit : 0)
+        let shape = LabelShape(radius: Self.corner * unit, cut: stock.kind == .colourNegative ? 10 * unit : 0)
 
         ZStack(alignment: .topLeading) {
             style.ground
             mark(style)
             VStack(alignment: .leading, spacing: 0) {
-                Text(title.uppercased())
+                Text(stock.shortName.uppercased())
                     .font(Theme.mono(11 * unit, .bold))
                 Spacer(minLength: 0)
-                Text(figure)
+                Text(stock.speedMark)
                     .font(Theme.mono(20 * unit, .bold))
             }
             .foregroundStyle(style.text)
@@ -80,28 +75,9 @@ struct FilmLabel: View {
             .padding(.top, 6 * unit)
             .padding(.bottom, (stock.kind == .blackAndWhite ? 10 : 3) * unit)
         }
-        .frame(width: side * unit, height: side * unit)
+        .frame(width: Self.side * unit, height: Self.side * unit)
         .clipShape(shape)
         .overlay { if style.outlined { shape.stroke(Theme.hairline, lineWidth: 1) } }
-        // The gap also widens the tap area.
-        .padding(ringGap * unit)
-        .overlay {
-            if isChosen {
-                Theme.shape((corner + ringGap) * unit).strokeBorder(Theme.text, lineWidth: 2 * unit)
-                    .matchedGeometryEffect(id: "ring", in: ring)
-            }
-        }
-    }
-
-    /// The first word of the stock's name.
-    private var title: String {
-        stock.name.split(separator: " ").first.map(String.init) ?? stock.name
-    }
-
-    /// The stock's speed as its name gives it, such as 400 or 800T.
-    private var figure: String {
-        let words = stock.name.split(separator: " ")
-        return words.count > 1 ? String(words[words.count - 1]) : "\(stock.iso)"
     }
 
     /// How far the text sits from the left edge, clear of the family's mark.
@@ -148,6 +124,19 @@ struct FilmLabel: View {
     private static let greys = [
         Theme.paper, Color(hex: 0xBDB8AF), Color(hex: 0x85817A), Color(hex: 0x4A4744), Theme.ink,
     ]
+}
+
+extension FilmStock {
+    /// The first word of the stock's name.
+    var shortName: String {
+        name.split(separator: " ").first.map(String.init) ?? name
+    }
+
+    /// The stock's speed as its name gives it, such as 400 or 800T.
+    var speedMark: String {
+        let words = name.split(separator: " ")
+        return words.count > 1 ? String(words[words.count - 1]) : "\(iso)"
+    }
 }
 
 /// A rounded rectangle. A negative stock's label has its top right corner cut off.

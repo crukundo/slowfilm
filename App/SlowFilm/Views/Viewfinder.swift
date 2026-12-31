@@ -92,7 +92,7 @@ struct Viewfinder: View {
     }
 
     /// One gesture reads every touch, so a tap, a hold and a swipe never compete.
-    /// A tap focuses. A finger that rests holds focus and exposure. A swipe along the film strip changes the film.
+    /// A tap focuses. A finger that rests holds focus and exposure. A swipe along the film dial changes the film.
     private func touches(in size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .updating($touchStart) { value, start, _ in start = start ?? value.startLocation }
@@ -105,8 +105,8 @@ struct Viewfinder: View {
                 if Self.length(move) <= Self.slop {
                     focus(at: Self.unit(value.startLocation, in: size), hold: false)
                 } else if abs(move.width) >= Self.swipe, abs(move.width) > abs(move.height) * Self.swipeLean {
-                    // The swipe runs the way the film strip below runs, however the phone is held.
-                    // The strip does not turn, so the finger and the films move together.
+                    // The swipe runs the way the film dial below runs, however the phone is held.
+                    // The dial does not turn, so the finger and the films move together.
                     camera.stepStock(by: move.width < 0 ? 1 : -1)
                 }
             }

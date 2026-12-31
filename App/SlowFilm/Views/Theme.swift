@@ -161,7 +161,10 @@ enum Theme {
         /// 0.2 seconds: a change in place, such as a digit or a button that appears.
         static let quick = Animation.snappy(duration: 0.2)
         /// 0.25 seconds: a mark slides to a new choice.
-        static let slide = Animation.snappy(duration: 0.25)
+        static let slideTime = 0.25
+        static let slide = Animation.snappy(duration: slideTime)
+        /// 0.3 seconds, with a little bounce: a pressed control springs back.
+        static let spring = Animation.spring(duration: 0.3, bounce: 0.45)
         /// 0.3 seconds: a larger change, such as the next photo or a new size of frame.
         static let move = Animation.snappy(duration: 0.3)
         /// 0.35 seconds: one picture fades into another.

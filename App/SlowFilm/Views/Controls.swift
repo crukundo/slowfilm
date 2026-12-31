@@ -195,7 +195,8 @@ struct LensPicker: View {
                         .foregroundStyle(selected ? Theme.accent : (lens.isCrop ? Theme.dim : Theme.text))
                         .rolls(on: label)
                         .upright()
-                        .frame(width: Theme.touch, height: Theme.touch)
+                        .frame(maxWidth: Theme.touch)
+                        .frame(height: Theme.touch)
                         .background {
                             if selected {
                                 // The mark is shorter than the tap area around it.
@@ -236,71 +237,8 @@ private struct LensName: Identifiable {
     let stop: [Lens]
 }
 
-/// A strip of film stocks, each shown as its label.
-struct FilmPicker: View {
-    let selection: FilmStock
-    /// How far the labels turn to stay upright, in degrees. Only the camera turns them.
-    var turn: Double = 0
-    let onSelect: (FilmStock) -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var ring
-
-    var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                // Each label carries its own margin, so the gap here is small.
-                HStack(spacing: Theme.Space.hair) {
-                    ForEach(Stocks.all) { stock in
-                        let selected = stock.id == selection.id
-                        Button { onSelect(stock) } label: {
-                            FilmLabel(stock: stock, isChosen: selected, ring: ring)
-                                .modifier(Turned(degrees: turn))
-                        }
-                        .buttonStyle(PressScale())
-                        .id(stock.id)
-                        // Short, because VoiceOver reads it for all 14 films. No screen shows it.
-                        .accessibilityLabel("\(stock.name), \(Theme.family(stock.kind))")
-                        .accessibilityValue(stock.summary)
-                        .accessibilityAddTraits(selected ? .isSelected : [])
-                    }
-                }
-                .padding(.horizontal, Theme.Space.small)
-                // The ring slides to the chosen label. With reduced motion it moves at once.
-                .animation(reduceMotion ? nil : Theme.Motion.slide, value: selection.id)
-            }
-            .onAppear { proxy.scrollTo(selection.id, anchor: .center) }
-            .onChange(of: selection.id) { _, id in
-                withAnimation(reduceMotion ? nil : Theme.Motion.slide) { proxy.scrollTo(id, anchor: .center) }
-            }
-        }
-    }
-}
-
-/// An amber ring with a disc inside it, larger than any other control.
-/// It is the only amber control at rest, so the eye finds it first.
-struct ShutterButton: View {
-    let isBusy: Bool
-    let action: () -> Void
-
-    private let ring: CGFloat = 84
-    private let disc: CGFloat = 66
-
-    var body: some View {
-        Button(action: action) {
-            ZStack {
-                Circle().strokeBorder(Theme.accent, lineWidth: 4).frame(width: ring, height: ring)
-                Circle().fill(Theme.text).frame(width: disc, height: disc)
-            }
-            .opacity(isBusy ? 0.5 : 1)
-        }
-        .buttonStyle(PressScale())
-        .disabled(isBusy)
-        .accessibilityLabel("Take photo")
-    }
-}
-
 /// Turns a control about its middle. The turn glides, unless the phone is set to reduce motion.
-private struct Turned: ViewModifier {
+struct Turned: ViewModifier {
     let degrees: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -323,14 +261,6 @@ private struct Upright: ViewModifier {
 extension View {
     /// Turns a small control to face the photographer, whichever way the phone is held.
     func upright() -> some View { modifier(Upright()) }
-}
-
-private struct PressScale: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.92 : 1)
-            .animation(Theme.Motion.press, value: configuration.isPressed)
-    }
 }
 
 /// Loads a frame's picture off the main thread, caches it and hands it to the content.

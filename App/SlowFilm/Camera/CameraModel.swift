@@ -372,10 +372,11 @@ final class CameraModel {
         tick.selectionChanged()
     }
 
-    /// Moves to the next film in the strip, or the one before. Stops at either end.
+    /// Moves to the next film on the dial, or the one before. The dial loops.
     func stepStock(by offset: Int) {
         guard let index = Stocks.all.firstIndex(where: { $0.id == stock.id }) else { return }
-        select(Stocks.all[min(max(index + offset, 0), Stocks.all.count - 1)])
+        let count = Stocks.all.count
+        select(Stocks.all[((index + offset) % count + count) % count])
     }
 
     /// Turns a choice on or off, saves it and shares it with the camera on the Lock Screen.

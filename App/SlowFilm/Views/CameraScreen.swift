@@ -13,8 +13,8 @@ struct CameraScreen: View {
     @State private var thumbnailFrame = CGRect.zero
     /// How far the finished-roll tag sits above the contact sheet button: its own height and a small gap.
     @ScaledMetric(relativeTo: .caption2) private var tagLift: CGFloat = 24
-    /// The contact sheet button and the button that flips the camera, either side of the shutter.
-    private let sideButton: CGFloat = 52
+    /// The contact sheet button and the button that flips the camera, either side of the lens names.
+    private let sideButton = Theme.touch
 
     var body: some View {
         ZStack {
@@ -98,28 +98,34 @@ struct CameraScreen: View {
 
     @ViewBuilder
     private var controls: some View {
-        // The 3 rows share the spare height, so a taller phone gives each of them more room.
+        // The 2 rows share the spare height, so a taller phone gives each of them more room.
         // The viewfinder shows the film's look, so no words describe it here.
-        Spacer(minLength: Theme.Space.hair)
-
-        LensPicker()
-
-        Spacer(minLength: 0)
-
-        // The labels carry their own margin above and below.
-        FilmPicker(selection: camera.stock, turn: camera.turn) { camera.select($0) }
-
-        // The labels and the shutter are the 2 largest things here. Keep them apart.
         Spacer(minLength: Theme.Space.small)
 
-        bottomBar
-            .padding(.horizontal, Theme.Space.wide)
+        // The film in the middle is the shutter. The Lock Screen camera cannot see the roll, so it shows no count.
+        FilmPicker(
+            selection: camera.stock, turn: camera.turn,
+            shutter: .init(shots: camera.handoff == nil ? store.shotsOnRoll : nil,
+                           isBusy: camera.isCapturing || camera.status != .ready) { camera.shoot() }
+        ) { camera.select($0) }
 
-        Spacer(minLength: Theme.Space.tight)
+        Spacer(minLength: Theme.Space.small)
+
+        // The shutter sits next to the picture. The smaller controls go below it.
+        HStack(spacing: Theme.Space.hair) {
+            rollButton
+            Spacer(minLength: 0)
+            LensPicker().layoutPriority(1)
+            Spacer(minLength: 0)
+            flipButton
+        }
+        .padding(.horizontal, Theme.Space.large)
+
+        Spacer(minLength: Theme.Space.hair)
     }
 
-    private var bottomBar: some View {
-        HStack {
+    @ViewBuilder
+    private var rollButton: some View {
             Button { openRoll() } label: {
                 ZStack {
                     if let latest = store.frames.first {
@@ -161,10 +167,9 @@ struct CameraScreen: View {
                 if let roll { AccessibilityNotification.Announcement("Roll \(roll) is finished").post() }
             }
 
-            Spacer()
-            ShutterButton(isBusy: camera.isCapturing || camera.status != .ready) { camera.shoot() }
-            Spacer()
+    }
 
+    private var flipButton: some View {
             Button { camera.flip() } label: {
                 Image(systemName: "arrow.triangle.2.circlepath")
                     .font(Theme.icon)
@@ -175,7 +180,6 @@ struct CameraScreen: View {
             }
             .disabled(!camera.canFlip || camera.status != .ready)
             .accessibilityLabel(camera.isFront ? "Switch to back camera" : "Switch to selfie camera")
-        }
     }
 
     /// Opens the contact sheets. From the Lock Screen they are out of reach, so this opens the app.
